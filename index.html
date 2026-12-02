@@ -84,7 +84,12 @@
 <p id="lab-file-status" class="lab-hint" aria-live="polite"></p>
 <p><label for="lab-text">The text to ask about. Blank lines separate paragraphs.</label></p>
 <textarea id="lab-text" rows="12"></textarea>
+<h3>How the text is cut into chunks</h3>
+<p class="lab-slider"><label for="lab-size" class="lab-label">Chunk size</label> <input type="range" id="lab-size" min="10" max="200" step="10" value="120" aria-describedby="lab-slider-hint"> <output id="lab-size-out" for="lab-size">120 words</output></p>
+<p class="lab-slider"><label for="lab-overlap" class="lab-label">Overlap</label> <input type="range" id="lab-overlap" min="0" max="60" step="5" value="30" aria-describedby="lab-slider-hint"> <output id="lab-overlap-out" for="lab-overlap">30 words</output></p>
+<p id="lab-slider-hint" class="lab-hint" aria-live="polite">A paragraph longer than the size is cut into windows that share the overlap's words. The overlap is at most half the size.</p>
 <p id="lab-chunks" class="lab-hint" aria-live="polite">No text yet.</p>
+<p id="lab-embed-text" class="mono" aria-live="polite"></p>
 </section>
 <section class="lab-step">
 <h2>4. Ask</h2>
@@ -95,10 +100,17 @@
 <h3>Retrieved: the 3 chunks closest in meaning to the question</h3>
 <p class="lab-hint">The score is the cosine similarity of the chunk's embedding and the question's: 1 is the same meaning, 0 unrelated.</p>
 <ol id="lab-retrieved" class="lab-log"></ol>
+<h3>The map: every chunk, placed by meaning</h3>
+<p id="lab-map-status" class="mono" aria-live="polite">The map appears once the embedder is loaded (step 2b) and there's text (step 3).</p>
+<figure class="lab-map">
+<svg id="lab-map" viewBox="0 0 400 300" role="img" aria-labelledby="lab-map-caption"></svg>
+<figcaption id="lab-map-caption" class="lab-hint">Each dot is a chunk, numbered as in the list below. The embedder turns every chunk into 384 numbers; this map keeps only the two directions along which the chunks differ most (PCA), so it shows a rough sketch: chunks about similar things tend to sit close. <strong>Distance on the map isn't the score.</strong> The score is measured in all 384 numbers, so the closest dot to the question here isn't always the best match. The question is the ◆ Q, joined by lines to the 3 chunks retrieved, which are marked with their scores. Hover over a dot for its text.</figcaption>
+</figure>
 <details>
 <summary>Every chunk, by score</summary>
 <ol id="lab-ranked" class="lab-log"></ol>
 </details>
+<p id="lab-stale" class="lab-hint lab-stale-note" hidden>The chunks changed since this answer, and the lists and map above are for the new ones. Ask again for an answer from them.</p>
 <h3>The prompt the model sees</h3>
 <pre id="lab-prompt" class="lab-out"></pre>
 <h3>The answer</h3>

@@ -4,8 +4,10 @@
 // that did other damage, the cove's boats, the keepers' later years. The
 // answer stays in paragraph 4 alone ("the 1938 hurricane that washed away
 // the boathouse"), sharing no word with the question but "the", so finding
-// it takes meaning, not keywords. Every paragraph is under
-// CHUNK_DEFAULTS.size words, so by default each is one chunk.
+// it takes meaning, not keywords. Every paragraph but the last is under
+// CHUNK_DEFAULTS.size words, so by default each is one chunk. The last, the
+// lens's restoration, is longer, so the defaults cut it into two chunks that
+// overlap: something for the overlap slider to show.
 
 export const SAMPLE_NAME = "Harbor Point lighthouse (sample)";
 
@@ -29,4 +31,6 @@ The light shows one white flash every six seconds. In clear weather it can be se
 
 The last resident keepers left when the beacon was automated in 1958. The house stood empty until the Harbor Point Historical Society leased it in 1974 and opened the museum the following summer.
 
-Common terns nest on the outer end of the ledge. From May to July that part is roped off, and visitors are asked to keep to the path between the gate and the tower.`;
+Common terns nest on the outer end of the ledge. From May to July that part is roped off, and visitors are asked to keep to the path between the gate and the tower.
+
+By the 1990s the tower's ironwork had rusted through in places, and the lantern leaked whenever the wind came from the east. The Historical Society spent six years raising money for repairs, with bake sales, a raffle of quilts sewn by members, and a grant from the state. In 1997 a crew from Portland lifted the lantern off with a crane and trucked it to a foundry, where the cast-iron panels were stripped, patched and repainted. While it was gone, the society tracked down the original Fresnel lens, which had spent forty years in a navy warehouse in Virginia, and paid to have its prisms cleaned and its brass frame rebuilt. The lantern came back in the spring of 2001 with the old lens inside it, though the electric beacon still does the real work. On the night of the relighting, more than four hundred people stood along the path and the rocks below the tower. The lens is lit now only once a year, on the anniversary of that night, and turns slowly for an hour while volunteers explain how its prisms bend the light toward the horizon.`;

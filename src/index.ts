@@ -11,8 +11,8 @@ import { deviceDescriptor, pickAdapter, type GPU } from "./gpu";
 import {
   buildMessages,
   checkFolder,
-  CHUNK_DEFAULTS,
   chunkText,
+  clampOverlap,
   EMBEDDER,
   folderFiles,
   formatBytes,
@@ -20,6 +20,10 @@ import {
   GENERATOR,
   isTextFile,
   modelPath,
+  pca,
+  placeLabels,
+  plotScale,
+  project,
   rank,
   rows,
   TOP_K,
@@ -27,6 +31,7 @@ import {
   type Chunk,
   type ModelSpec,
   type Picked,
+  type Ranked,
 } from "./logic";
 import { SAMPLE, SAMPLE_NAME } from "./sample";
 
@@ -86,6 +91,15 @@ export async function mount(root: HTMLElement): Promise<void> {
   const prompt = el<HTMLElement>(root, "lab-prompt");
   const answer = el<HTMLElement>(root, "lab-answer");
   const speed = el<HTMLElement>(root, "lab-speed");
+  const size = el<HTMLInputElement>(root, "lab-size");
+  const overlap = el<HTMLInputElement>(root, "lab-overlap");
+  const sizeOut = el<HTMLOutputElement>(root, "lab-size-out");
+  const overlapOut = el<HTMLOutputElement>(root, "lab-overlap-out");
+  const sliderHint = el<HTMLElement>(root, "lab-slider-hint");
+  const embedText = el<HTMLElement>(root, "lab-embed-text");
+  const mapStatus = el<HTMLElement>(root, "lab-map-status");
+  const map = el<HTMLElement>(root, "lab-map") as unknown as SVGSVGElement;
+  const stale = el<HTMLElement>(root, "lab-stale");
 
   root.classList.add("lab-running");
 
@@ -176,6 +190,10 @@ export async function mount(root: HTMLElement): Promise<void> {
                 : "";
     ask.disabled = why !== "";
     askHint.textContent = why;
+    // Re-chunking mid-answer would re-embed on the GPU the generator is using.
+    size.disabled = overlap.disabled = busy;
+    if (busy) sliderHint.textContent = "The sliders wait while the model answers.";
+    else if (sliderHint.textContent === "The sliders wait while the model answers.") updateSliders("overlap");
   };
 
   /** Step 2a or 2b: check the picked folder, then load its model on the Lab's device. */
@@ -265,27 +283,239 @@ export async function mount(root: HTMLElement): Promise<void> {
     async (p) => {
       await embedder?.dispose();
       embedder = p;
-      embedded = null;
+      // New weights, new vectors: the old embeddings and question don't apply.
+      embedding = null;
+      lastQuestion = null;
+      if (p) scheduleMap(0);
+      else clearMap("Waiting for the embedder (step 2b) to load…");
     },
   );
 
-  // ---- the text: chunked as it changes, embedded on the first question about it ----
+  // ---- the text: chunked as it changes, embedded and mapped as soon as the embedder is loaded ----
   let chunks: Chunk[] = [];
-  /** The current chunks' embeddings, or null until the next Ask computes them. */
-  let embedded: Float32Array[] | null = null;
-  const rechunk = () => {
-    chunks = chunkText(text.value, CHUNK_DEFAULTS);
-    embedded = null;
+  /** The embedding run for the current chunks, shared by the map and Ask; null until one starts. */
+  let embedding: { cs: Chunk[]; done: Promise<Float32Array[] | null> } | null = null;
+  /** The last question asked, kept so a change to the chunks can re-rank against it. */
+  let lastQuestion: { text: string; vector: Float32Array } | null = null;
+  /** The embedder runs one call at a time: the map's run and Ask's question take turns. */
+  let embedQueue: Promise<unknown> = Promise.resolve();
+  let mapTimer = 0;
+  const options = () => ({ size: Number(size.value), overlap: Number(overlap.value) });
+
+  const describeChunks = () => {
+    const { size: n, overlap: o } = options();
     const paragraphs = new Set(chunks.map((c) => c.paragraph)).size;
+    const cut = chunks.length - paragraphs;
     chunksLine.textContent =
       chunks.length === 0
         ? "No text yet."
-        : `${chunks.length} chunk${chunks.length === 1 ? "" : "s"} from ${paragraphs} paragraph${paragraphs === 1 ? "" : "s"}: a paragraph of up to ${CHUNK_DEFAULTS.size} words is one chunk, a longer one is cut into ${CHUNK_DEFAULTS.size}-word chunks overlapping by ${CHUNK_DEFAULTS.overlap}.`;
+        : `${chunks.length} chunk${chunks.length === 1 ? "" : "s"} from ${paragraphs} paragraph${paragraphs === 1 ? "" : "s"}: a paragraph of up to ${n} words is one chunk, a longer one is cut into ${n}-word chunks overlapping by ${o}` +
+          (cut > 0 ? ` (${cut} more chunk${cut === 1 ? "" : "s"} than paragraphs).` : `. Every paragraph here fits in one chunk; lower the size to cut them.`);
+  };
+
+  const rechunk = () => {
+    chunks = chunkText(text.value, options());
+    embedding = null;
+    describeChunks();
     ready();
   };
+
+  /** Embeds `cs` in batches, in turn with other embedder calls; null if the chunks change first (that run is dropped). */
+  async function embedChunks(cs: Chunk[]): Promise<Float32Array[] | null> {
+    const started = performance.now();
+    const out: Float32Array[] = [];
+    for (let i = 0; i < cs.length; i += 16) {
+      if (chunks !== cs || !embedder) return null;
+      embedText.textContent = `Embedding the text: ${i} of ${cs.length} chunks…`;
+      const vs = await embed(cs.slice(i, i + 16).map((c) => c.text));
+      out.push(...vs);
+    }
+    const ms = performance.now() - started;
+    embedText.textContent = `Embedded ${cs.length} chunk${cs.length === 1 ? "" : "s"} in ${seconds(ms)} s (${(cs.length / (ms / 1000)).toFixed(0)} a second). The map is in step 4.`;
+    return out;
+  }
+
+  /** The current chunks' embeddings: the run already going for them, or a new one. */
+  function embeddings(): { cs: Chunk[]; done: Promise<Float32Array[] | null> } {
+    if (embedding?.cs !== chunks) {
+      const cs = chunks;
+      // A failed run isn't kept, so the next Ask or slider tries again.
+      const done = embedChunks(cs).catch((err: unknown) => {
+        if (embedding?.cs === cs) embedding = null;
+        throw err;
+      });
+      embedding = { cs, done };
+    }
+    return embedding;
+  }
+
+  /** Embed and map the current chunks after `delay` ms, and re-rank them against the last question. */
+  function scheduleMap(delay: number) {
+    window.clearTimeout(mapTimer);
+    if (chunks.length === 0) {
+      embedText.textContent = "";
+      clearMap("The map appears once there's text (step 3).");
+      return;
+    }
+    if (!embedder) {
+      embedText.textContent = `Load the embedder (step 2b) to embed these ${chunks.length} chunks and map them.`;
+      clearMap("The map appears once the embedder is loaded (step 2b).");
+      return;
+    }
+    mapTimer = window.setTimeout(() => void refresh(), delay);
+  }
+
+  /** Embeds the chunks if needed, then redraws the map and, after a question, the lists. */
+  async function refresh() {
+    const { cs, done } = embeddings();
+    mapStatus.textContent = `Waiting for the ${cs.length} chunks' embeddings (step 3)…`;
+    let vectors: Float32Array[] | null;
+    try {
+      vectors = await done;
+    } catch (err) {
+      embedText.textContent = `Couldn't embed the text: ${message(err)}`;
+      return;
+    }
+    if (!vectors || chunks !== cs) return; // a newer run took over
+    const all = lastQuestion ? rank(cs, vectors, lastQuestion.vector) : null;
+    if (all) {
+      showRanked(all);
+      if (answer.textContent !== "" && stale.hidden && askedWith !== cs) markStale(true);
+    }
+    drawMap(cs, vectors, all, lastQuestion?.vector ?? null);
+  }
+
+  const markStale = (on: boolean) => {
+    stale.hidden = !on;
+    prompt.classList.toggle("lab-stale", on);
+    answer.classList.toggle("lab-stale", on);
+  };
+
+  // ---- the map: PCA of the chunks' embeddings, drawn as SVG (no inline style: the CSP) ----
+  const SVG = "http://www.w3.org/2000/svg";
+  /** Above this many chunks only the top 3 get numbers; the rest have theirs in the tooltip. */
+  const LABEL_ALL = 40;
+  function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent: Element, cls?: string): SVGElementTagNameMap[K] {
+    const node = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    if (cls) node.setAttribute("class", cls);
+    parent.append(node);
+    return node;
+  }
+  const percent = (f: number) => `${Math.round(f * 100)}%`;
+  const snippet = (s: string) => (s.length > 90 ? `${s.slice(0, 90)}…` : s);
+
+  /** The last map drawn, to draw again at a new width: the SVG's user units are its CSS pixels. */
+  let lastDraw: { cs: Chunk[]; vectors: Float32Array[]; all: Ranked[] | null; q: Float32Array | null; width: number } | null = null;
+  new ResizeObserver(() => {
+    if (!lastDraw) return;
+    const width = Math.max(280, Math.round(map.getBoundingClientRect().width));
+    if (width !== lastDraw.width) drawMap(lastDraw.cs, lastDraw.vectors, lastDraw.all, lastDraw.q, true);
+  }).observe(map);
+
+  function clearMap(why: string) {
+    lastDraw = null;
+    map.replaceChildren();
+    mapStatus.textContent = why;
+  }
+
+  function drawMap(cs: Chunk[], vectors: Float32Array[], all: Ranked[] | null, q: Float32Array | null, resized = false) {
+    if (cs.length < 3) {
+      clearMap(`A map needs at least 3 chunks; this text has ${cs.length}. The scores below still work.`);
+      return;
+    }
+    const started = performance.now();
+    const fit = pca(vectors);
+    const qPoint = q ? project(fit, q) : null;
+    const ms = performance.now() - started;
+    // One user unit per CSS pixel, so the labels keep their size from a phone to a desktop.
+    const W = Math.max(280, Math.round(map.getBoundingClientRect().width || 400));
+    const H = Math.round(W * 0.7);
+    map.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const to = plotScale(qPoint ? [...fit.points, qPoint] : fit.points, { width: W, height: H, pad: 22 });
+    const scores = new Map(all?.map((r) => [r.index, r.score]));
+    const top = new Set(all?.slice(0, TOP_K).map((r) => r.index));
+    map.replaceChildren();
+    svg("rect", { x: 0.5, y: 0.5, width: W - 1, height: H - 1 }, map, "lab-map-frame");
+    svg("text", { x: W - 6, y: H - 6, "text-anchor": "end" }, map, "lab-map-axis").textContent = `→ axis 1: ${percent(fit.explained[0])} of the spread`;
+    svg("text", { x: 10, y: H - 6, transform: `rotate(-90 10 ${H - 6})` }, map, "lab-map-axis").textContent = `→ axis 2: ${percent(fit.explained[1])}`;
+    if (qPoint) {
+      const [qx, qy] = to(qPoint);
+      for (const i of top) {
+        const [x, y] = to(fit.points[i]);
+        svg("line", { x1: qx, y1: qy, x2: x, y2: y }, map, "lab-map-link");
+      }
+    }
+    // Dots first, the top 3 last so they sit on the rest; then every label, placed so none overlaps an earlier one.
+    const order = cs.map((c) => c.index).sort((a, b) => Number(top.has(a)) - Number(top.has(b)));
+    for (const i of order) {
+      const c = cs[i];
+      const [x, y] = to(fit.points[i]);
+      const g = svg("g", {}, map, top.has(i) ? "lab-pt lab-pt-top" : "lab-pt");
+      const score = scores.get(i);
+      svg("title", {}, g).textContent = `chunk ${i + 1} (¶${c.paragraph + 1})${score === undefined ? "" : `, score ${formatScore(score)}`}: ${snippet(c.text)}`;
+      svg("circle", { cx: x, cy: y, r: top.has(i) ? 6 : 4 }, g);
+    }
+    // Font sizes match style.css; a monospace glyph is about 0.62 of its size wide.
+    const labels: { at: [number, number]; text: string; cls: string; size: number }[] = [];
+    for (const r of all?.slice(0, TOP_K) ?? []) labels.push({ at: to(fit.points[r.index]), text: `${r.index + 1} · ${formatScore(r.score)}`, cls: "lab-map-label lab-map-label-top", size: 12 });
+    if (qPoint) {
+      const [qx, qy] = to(qPoint);
+      const g = svg("g", {}, map);
+      svg("title", {}, g).textContent = `the question: ${lastQuestion?.text ?? ""}`;
+      svg("path", { d: `M${qx} ${qy - 8}l8 8l-8 8l-8 -8z` }, g, "lab-map-q");
+      labels.push({ at: [qx, qy], text: "Q", cls: "lab-map-qlabel", size: 12 });
+    }
+    if (cs.length <= LABEL_ALL) for (const i of order) if (!top.has(i)) labels.push({ at: to(fit.points[i]), text: String(i + 1), cls: "lab-map-label", size: 11 });
+    const spots = placeLabels(
+      labels.map(({ at: [x, y], text, size }) => ({ x, y, width: text.length * size * 0.62, height: size })),
+      { width: W, height: H },
+      { gap: 6 },
+    );
+    labels.forEach((l, k) => {
+      svg("text", { x: spots[k].x, y: spots[k].y, "text-anchor": spots[k].anchor }, map, l.cls).textContent = l.text;
+    });
+    lastDraw = { cs, vectors, all, q, width: W };
+    if (resized) return;
+    const kept = fit.explained[0] + fit.explained[1];
+    mapStatus.textContent =
+      `Mapped ${cs.length} chunks in ${ms.toFixed(0)} ms. The two axes keep ${percent(kept)} of how the chunks differ; the other ${percent(1 - kept)} doesn't show here.` +
+      (cs.length > LABEL_ALL ? ` With this many, only the top 3 are numbered; hover over a dot for the rest.` : "") +
+      (qPoint ? "" : " Ask a question to place it on the map.");
+  }
+
+  const updateSliders = (from: "size" | "overlap") => {
+    const c = clampOverlap(Number(size.value), Number(overlap.value));
+    overlap.max = String(c.max);
+    overlap.value = String(c.overlap);
+    sizeOut.textContent = `${size.value} words`;
+    overlapOut.textContent = `${overlap.value} words`;
+    sliderHint.textContent =
+      from === "size" && c.lowered
+        ? `Overlap lowered to ${c.overlap}: it stays at most half the size.`
+        : Number(size.value) > 190
+          ? "Above about 190 words the embedder reads only the start of a chunk (it stops at 256 word pieces)."
+          : "A paragraph longer than the size is cut into windows that share the overlap's words. The overlap is at most half the size.";
+  };
+  for (const [slider, name] of [
+    [size, "size"],
+    [overlap, "overlap"],
+  ] as const) {
+    // While dragging: the new chunks, counted (instant). On release: embed and map them.
+    slider.addEventListener("input", () => {
+      updateSliders(name);
+      rechunk();
+      window.clearTimeout(mapTimer);
+      if (embedder && chunks.length > 0) embedText.textContent = `Release the slider to embed these ${chunks.length} chunks and redraw the map.`;
+    });
+    slider.addEventListener("change", () => scheduleMap(0));
+  }
+
   text.addEventListener("input", () => {
     fileStatus.textContent = "";
     rechunk();
+    if (embedder && chunks.length > 0) embedText.textContent = "Embedding when you stop typing…";
+    scheduleMap(1000);
   });
   question.addEventListener("input", ready);
   // Enter in the question asks, as a form would; not a <form>, since the CSP has form-action 'none'.
@@ -298,6 +528,7 @@ export async function mount(root: HTMLElement): Promise<void> {
     text.value = SAMPLE;
     fileStatus.textContent = `Using the ${SAMPLE_NAME}. Try "When did the storm wreck the boat shed?"`;
     rechunk();
+    scheduleMap(0);
   });
   file.addEventListener("change", async () => {
     const f = file.files?.[0];
@@ -309,20 +540,30 @@ export async function mount(root: HTMLElement): Promise<void> {
     text.value = await f.text();
     fileStatus.textContent = `Read "${f.name}", ${formatBytes(f.size)}, from your disk.`;
     rechunk();
+    scheduleMap(0);
   });
 
-  /** Embeddings of texts, mean-pooled and normalized, in batches so the status line moves on a long text. */
-  async function embed(texts: string[], onBatch?: (done: number) => void): Promise<Float32Array[]> {
-    const out: Float32Array[] = [];
-    for (let i = 0; i < texts.length; i += 16) {
-      const t = await embedder!(texts.slice(i, i + 16), { pooling: "mean", normalize: true });
-      out.push(...rows(t.data, t.dims[t.dims.length - 1]));
-      onBatch?.(out.length);
-    }
-    return out;
+  /** Embeddings of texts (at most one batch), mean-pooled and normalized, one embedder call at a time. */
+  function embed(texts: string[]): Promise<Float32Array[]> {
+    const run = embedQueue.then(async () => {
+      const t = await embedder!(texts, { pooling: "mean", normalize: true });
+      return rows(t.data, t.dims[t.dims.length - 1]);
+    });
+    embedQueue = run.catch(() => undefined);
+    return run;
   }
 
+  const showRanked = (all: Ranked[]) => {
+    const top = all.slice(0, TOP_K);
+    retrieved.replaceChildren();
+    ranked.replaceChildren();
+    for (const r of top) line(retrieved, `${formatScore(r.score)}  chunk ${r.index + 1} (¶${r.paragraph + 1}): ${r.text}`);
+    for (const r of all) line(ranked, `${formatScore(r.score)}  chunk ${r.index + 1} (¶${r.paragraph + 1}): ${r.text}`, top.includes(r) ? "lab-top" : undefined);
+  };
+
   let firstAnswer = true;
+  /** The chunks the shown answer was retrieved from. */
+  let askedWith: Chunk[] | null = null;
   const tick = ticker(speed);
   ask.addEventListener("click", async () => {
     if (!generator || !embedder) return;
@@ -333,32 +574,26 @@ export async function mount(root: HTMLElement): Promise<void> {
     prompt.textContent = "";
     answer.textContent = "";
     speed.textContent = "";
+    markStale(false);
     try {
-      // The text can change while this runs; rank what was embedded, and keep it only if it's still current.
-      const cs = chunks;
-      let vectors = embedded;
-      let note: string;
+      window.clearTimeout(mapTimer);
+      const { cs, done } = embeddings();
+      const vectors = await done;
       if (!vectors) {
-        const started = performance.now();
-        embedStatus.textContent = `Embedding the text: 0 of ${cs.length} chunks…`;
-        vectors = await embed(
-          cs.map((c) => c.text),
-          (n) => (embedStatus.textContent = `Embedding the text: ${n} of ${cs.length} chunks…`),
-        );
-        if (chunks === cs) embedded = vectors;
-        const ms = performance.now() - started;
-        note = `Embedded ${cs.length} chunk${cs.length === 1 ? "" : "s"} in ${seconds(ms)} s (${(cs.length / (ms / 1000)).toFixed(0)} a second). `;
-      } else {
-        note = `The ${cs.length} chunks were already embedded. `;
+        embedStatus.textContent = "The text changed while it was being embedded. Ask again.";
+        return;
       }
+      const qText = question.value.trim();
       const qStarted = performance.now();
-      const [q] = await embed([question.value.trim()]);
-      embedStatus.textContent = `${note}The question took ${(performance.now() - qStarted).toFixed(0)} ms.`;
+      const [q] = await embed([qText]);
+      embedStatus.textContent = `The question took ${(performance.now() - qStarted).toFixed(0)} ms to embed; the ${cs.length} chunks' embeddings are from step 3.`;
+      lastQuestion = { text: qText, vector: q };
+      askedWith = cs;
 
       const all = rank(cs, vectors, q);
+      showRanked(all);
+      drawMap(cs, vectors, all, q);
       const top = all.slice(0, TOP_K);
-      for (const r of top) line(retrieved, `${formatScore(r.score)}  chunk ${r.index + 1} (¶${r.paragraph + 1}): ${r.text}`);
-      for (const r of all) line(ranked, `${formatScore(r.score)}  chunk ${r.index + 1} (¶${r.paragraph + 1}): ${r.text}`, top.includes(r) ? "lab-top" : undefined);
 
       const messages = buildMessages(
         top.map((r) => r.text),
@@ -401,6 +636,9 @@ export async function mount(root: HTMLElement): Promise<void> {
       ready();
     }
   });
+  // A reload can bring back the sliders' and the text's last values: start from what's on the page.
+  updateSliders("overlap");
+  rechunk();
   ready();
 }
 

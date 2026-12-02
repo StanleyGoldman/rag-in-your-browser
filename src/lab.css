@@ -25,3 +25,20 @@
   .lab-good, .lab-check .lab-hit { color: #7fd38b; }
   .lab-bad, .lab-log .lab-miss { color: #ff8a80; }
 }
+.lab-slider input[type="range"] { width: min(16rem, 55%); vertical-align: middle; }
+.lab-slider output { font-family: var(--font-mono); font-size: 0.9rem; }
+.lab-map { margin: 0.5rem 0 1rem; }
+.lab-map svg { display: block; width: 100%; height: auto; border: 1px solid var(--rule); background: var(--surface); }
+.lab-map-frame { fill: none; stroke: var(--rule); }
+.lab-map-axis { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); }
+.lab-pt circle { fill: var(--surface); stroke: var(--ink-soft); stroke-width: 1.5; }
+.lab-pt-top circle { fill: var(--accent); stroke: var(--accent-deep); }
+/* Label sizes match index.ts, which places them by an estimate of their width. */
+.lab-map-label { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-soft); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.lab-map-label-top { fill: var(--accent-deep); font-weight: 700; font-size: 12px; }
+.lab-map-q { fill: var(--blue-agent); stroke: var(--surface); stroke-width: 1.5; }
+.lab-map-qlabel { font-family: var(--font-mono); font-size: 12px; font-weight: 700; fill: var(--blue-agent); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.lab-map-link { stroke: var(--blue-agent); stroke-width: 1; stroke-dasharray: 3 3; }
+.lab-stale { opacity: 0.5; }
+.lab-stale-note { font-weight: 600; }
+.lab-busy { opacity: 0.6; }

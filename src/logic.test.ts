@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { buildMessages, checkFolder, CHUNK_DEFAULTS, chunkText, cosine, EMBEDDER, folderFiles, formatBytes, formatScore, GENERATOR, isTextFile, modelPath, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
+import { buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkText, cosine, EMBEDDER, folderFiles, formatBytes, formatScore, GENERATOR, isTextFile, modelPath, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
 import { SAMPLE } from "./sample";
 
 test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs", () => {
@@ -31,9 +31,13 @@ test("chunkText with no overlap tiles the words, and clamps an overlap as big as
   expect(chunkText("  \n\n ", CHUNK_DEFAULTS)).toEqual([]);
 });
 
-test("the sample is one chunk per paragraph by default, with the boathouse in paragraph 4 alone", () => {
+test("the sample is one chunk per paragraph by default but the last, which is cut in two, with the boathouse in paragraph 4 alone", () => {
   const chunks = chunkText(SAMPLE, CHUNK_DEFAULTS);
-  expect(chunks).toHaveLength(splitParagraphs(SAMPLE).length);
+  const last = splitParagraphs(SAMPLE).length - 1;
+  expect(chunks.map((c) => c.paragraph)).toEqual([...Array(last).keys(), last, last]);
+  // The two halves of the last paragraph share 30 words: the overlap has something to show.
+  const [a, b] = chunks.slice(-2).map((c) => c.text.split(/\s+/));
+  expect(a.slice(-CHUNK_DEFAULTS.overlap)).toEqual(b.slice(0, CHUNK_DEFAULTS.overlap));
   expect(chunks.filter((c) => /boathouse|hurricane/.test(c.text)).map((c) => c.paragraph)).toEqual([3]);
 });
 
@@ -145,4 +149,82 @@ test("checkFolder says when the other model's folder was picked", () => {
   expect(checkFolder(GENERATOR, "all-minilm-l6-v2", minilm, EMBEDDER).hint).toBe(`That's the folder for the embedder (step 2b). For the generator, pick "qwen3-0.6b".`);
   const qwen = sized(GENERATOR.files.map((f) => f.path));
   expect(checkFolder(EMBEDDER, "qwen3-0.6b", qwen, GENERATOR).hint).toBe(`That's the folder for the generator (step 2a). For the embedder, pick "all-minilm-l6-v2".`);
+});
+
+test("pca finds the most spread-out direction first and says how much of the spread each axis keeps", () => {
+  // Spread 2 along x, 0.5 along y, none along z: the axes are x then y, keeping 80% and 20%.
+  const fit = pca([
+    [-2, 0, 0],
+    [2, 0, 0],
+    [0, 1, 0],
+    [0, -1, 0],
+  ]);
+  expect(fit.explained[0]).toBeCloseTo(0.8, 6);
+  expect(fit.explained[1]).toBeCloseTo(0.2, 6);
+  const pts = fit.points.map(([x, y]) => [Number(x.toFixed(6)) + 0, Number(y.toFixed(6)) + 0]);
+  expect(pts).toEqual([
+    [-2, 0],
+    [2, 0],
+    [0, 1],
+    [0, -1],
+  ]);
+});
+
+test("project places a new vector on the chunks' map without changing it", () => {
+  const fit = pca([
+    [8, 0, 3],
+    [12, 0, 3],
+    [10, 1, 3],
+    [10, -1, 3],
+  ]);
+  // The map is centred on the mean (10, 0, 3). z isn't on it, so a vector off in z lands where its x and y say.
+  expect(project(fit, [11, -0.5, 7]).map((n) => Number(n.toFixed(6)) + 0)).toEqual([1, -0.5]);
+});
+
+test("pca of one vector, or of identical ones, puts them all at the centre and claims no spread", () => {
+  expect(pca([[0.5, 0.5]])).toMatchObject({ explained: [0, 0], points: [[0, 0]] });
+  expect(pca([[1, 2], [1, 2]])).toMatchObject({ explained: [0, 0], points: [[0, 0], [0, 0]] });
+});
+
+test("plotScale fits the points in the box at one scale for both axes, centred, with y up", () => {
+  // Spans 4 by 2 into 80 by 80: x limits the scale to 20 per unit; the middle (1, 0) goes to the box's centre.
+  const to = plotScale(
+    [
+      [-1, -1],
+      [3, 1],
+    ],
+    { width: 100, height: 100, pad: 10 },
+  );
+  expect(to([1, 0])).toEqual([50, 50]);
+  expect(to([3, 1])).toEqual([90, 30]);
+  expect(to([-1, -1])).toEqual([10, 70]);
+});
+
+test("plotScale puts a single point, or none, in the centre", () => {
+  expect(plotScale([[5, 5]], { width: 100, height: 60, pad: 10 })([5, 5])).toEqual([50, 30]);
+  expect(plotScale([], { width: 100, height: 60, pad: 10 })([0, 0])).toEqual([50, 30]);
+});
+
+test("clampOverlap keeps the overlap at most half the chunk size, and says when it lowered it", () => {
+  expect(clampOverlap(120, 30)).toEqual({ overlap: 30, max: 60, lowered: false });
+  expect(clampOverlap(20, 30)).toEqual({ overlap: 10, max: 10, lowered: true });
+  expect(clampOverlap(10, 5)).toEqual({ overlap: 5, max: 5, lowered: false });
+});
+
+test("placeLabels puts each label up and to the right of its dot unless that hits an earlier label or the edge", () => {
+  const box = { width: 200, height: 100 };
+  const got = placeLabels(
+    [
+      { x: 50, y: 50, width: 40, height: 12 },
+      { x: 52, y: 50, width: 40, height: 12 }, // on top of the first: its label goes below
+      { x: 190, y: 50, width: 40, height: 12 }, // at the right edge: its label goes left
+    ],
+    box,
+    { gap: 6 },
+  );
+  expect(got).toEqual([
+    { x: 56, y: 44, anchor: "start" },
+    { x: 58, y: 68, anchor: "start" },
+    { x: 184, y: 44, anchor: "end" },
+  ]);
 });

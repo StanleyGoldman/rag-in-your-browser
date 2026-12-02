@@ -239,3 +239,144 @@ export function checkFolder(spec: ModelSpec, folder: string, files: Map<string, 
   }
   return { checks, ok, hint };
 }
+
+/** A 2-D map of high-dimensional vectors: their mean, two axes, how much of the spread each keeps, and each vector's place. */
+export type Pca = {
+  mean: Float64Array;
+  /** Unit vectors, at right angles; all zeros where the data has no spread left. */
+  axes: [Float64Array, Float64Array];
+  /** The share of the total spread (variance) along each axis, from 0 to 1. */
+  explained: [number, number];
+  /** Each vector's place along the two axes, in the input's order. */
+  points: [number, number][];
+};
+
+const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) s += a[i] * b[i];
+  return s;
+};
+
+/**
+ * Principal component analysis to two axes, by power iteration with
+ * deflation: centre the vectors, find the direction they spread along most
+ * by multiplying a start vector by the data until it settles, take that
+ * direction out of the data, and do it again for the second axis. The start
+ * is the longest remaining vector, and each axis's largest component is made
+ * positive, so the same vectors always give the same map.
+ */
+export function pca(vectors: ArrayLike<number>[]): Pca {
+  const n = vectors.length;
+  const d = n > 0 ? vectors[0].length : 0;
+  const mean = new Float64Array(d);
+  for (const v of vectors) for (let j = 0; j < d; j++) mean[j] += v[j] / n;
+  const rest = vectors.map((v) => Float64Array.from({ length: d }, (_, j) => v[j] - mean[j]));
+  const total = rest.reduce((s, r) => s + dot(r, r), 0);
+  const axes: Float64Array[] = [];
+  const explained: number[] = [];
+  for (let k = 0; k < 2; k++) {
+    let axis = new Float64Array(d);
+    const start = rest.reduce((best, r) => (dot(r, r) > dot(best, best) ? r : best), axis);
+    const norm0 = Math.sqrt(dot(start, start));
+    let spread = 0;
+    if (norm0 > 1e-12 * Math.sqrt(total || 1)) {
+      axis = start.map((x) => x / norm0);
+      for (let it = 0; it < 500; it++) {
+        const next = new Float64Array(d);
+        for (const r of rest) {
+          const p = dot(r, axis);
+          for (let j = 0; j < d; j++) next[j] += p * r[j];
+        }
+        const len = Math.sqrt(dot(next, next));
+        if (len === 0) break;
+        for (let j = 0; j < d; j++) next[j] /= len;
+        const moved = 1 - Math.abs(dot(next, axis));
+        axis = next;
+        if (moved < 1e-12) break;
+      }
+      let big = 0;
+      for (let j = 0; j < d; j++) if (Math.abs(axis[j]) > Math.abs(axis[big])) big = j;
+      if (axis[big] < 0) for (let j = 0; j < d; j++) axis[j] = -axis[j];
+      for (const r of rest) {
+        const p = dot(r, axis);
+        spread += p * p;
+        for (let j = 0; j < d; j++) r[j] -= p * axis[j];
+      }
+    }
+    axes.push(axis);
+    explained.push(total > 0 ? spread / total : 0);
+  }
+  const fit = { mean, axes: axes as [Float64Array, Float64Array], explained: explained as [number, number], points: [] as [number, number][] };
+  fit.points = vectors.map((v) => project(fit, v));
+  return fit;
+}
+
+/** Where a vector falls on a fitted map: its offset from the mean, along each axis. A question goes here, onto the chunks' map. */
+export function project(fit: Pick<Pca, "mean" | "axes">, v: ArrayLike<number>): [number, number] {
+  let x = 0;
+  let y = 0;
+  for (let j = 0; j < fit.mean.length; j++) {
+    const c = v[j] - fit.mean[j];
+    x += c * fit.axes[0][j];
+    y += c * fit.axes[1][j];
+  }
+  return [x, y];
+}
+
+/**
+ * A function from map coordinates to the plot's box (SVG user units, y
+ * down). Both axes share one scale, so the map isn't stretched; the points'
+ * bounds are centred in the box, inside `pad` on every side.
+ */
+export function plotScale(points: [number, number][], { width, height, pad }: { width: number; height: number; pad: number }): (p: [number, number]) => [number, number] {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const [x0, x1] = points.length ? [Math.min(...xs), Math.max(...xs)] : [0, 0];
+  const [y0, y1] = points.length ? [Math.min(...ys), Math.max(...ys)] : [0, 0];
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  const sx = x1 > x0 ? (width - 2 * pad) / (x1 - x0) : Infinity;
+  const sy = y1 > y0 ? (height - 2 * pad) / (y1 - y0) : Infinity;
+  const s = Math.min(sx, sy);
+  const k = Number.isFinite(s) ? s : 0;
+  return ([x, y]) => [width / 2 + (x - cx) * k, height / 2 - (y - cy) * k];
+}
+
+/** The chunk-size slider's range, in words. Above about 190 words MiniLM reads only a chunk's start (256 word pieces). */
+export const SIZE_RANGE = { min: 10, max: 200, step: 10 };
+/** The overlap slider's step; its range is 0 to half the size. */
+export const OVERLAP_STEP = 5;
+
+/** The overlap a size allows, at most half of it, so a chunk always starts at least half a chunk after the last. */
+export function clampOverlap(size: number, overlap: number): { overlap: number; max: number; lowered: boolean } {
+  const max = Math.floor(size / 2);
+  return { overlap: Math.min(overlap, max), max, lowered: overlap > max };
+}
+
+export type LabelSpot = { x: number; y: number; anchor: "start" | "end" };
+
+/**
+ * Where to put each dot's label (text baseline and anchor), in order: up and
+ * to the right of the dot, else down-right, up-left, down-left, taking the
+ * first spot that stays in the box and misses every label placed before it.
+ * When none does, up-right. `width` and `height` are the label's size.
+ */
+export function placeLabels(dots: { x: number; y: number; width: number; height: number }[], box: { width: number; height: number }, { gap }: { gap: number }): LabelSpot[] {
+  const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
+  return dots.map(({ x, y, width, height }) => {
+    const spots = [
+      { right: true, up: true },
+      { right: true, up: false },
+      { right: false, up: true },
+      { right: false, up: false },
+    ].map(({ right, up }) => {
+      const x0 = right ? x + gap : x - gap - width;
+      const y0 = up ? y - gap - height : y + gap;
+      return { rect: { x0, y0, x1: x0 + width, y1: y0 + height }, spot: { x: right ? x + gap : x - gap, y: y0 + height, anchor: right ? "start" : "end" } as LabelSpot };
+    });
+    const fits = (r: (typeof placed)[number]) => r.x0 >= 0 && r.y0 >= 0 && r.x1 <= box.width && r.y1 <= box.height && placed.every((p) => r.x1 <= p.x0 || r.x0 >= p.x1 || r.y1 <= p.y0 || r.y0 >= p.y1);
+    const chosen = spots.find((s) => fits(s.rect)) ?? spots[0];
+    placed.push(chosen.rect);
+    return chosen.spot;
+  });
+}
