@@ -11,8 +11,16 @@
 .lab-log .lab-net { opacity: 0.7; }
 .lab textarea, .lab input[type="text"] { width: 100%; box-sizing: border-box; font: inherit; }
 .lab input[type="text"] { width: calc(100% - 6rem); }
+.lab-tree { font-size: 0.85rem; line-height: 1.4; padding: 0.75rem; border: 1px solid var(--rule); overflow-x: auto; }
+.lab-label { font-weight: 600; margin-right: 0.5rem; }
+.lab-check { list-style: none; padding-left: 0; }
+.lab-check .lab-hit::before { content: "✓ "; }
+.lab-check .lab-miss::before { content: "✗ "; }
+.lab-check .lab-hit { color: #2f7d3b; }
+.lab-hint { color: var(--ink-soft); font-size: 0.9rem; }
+#lab-model-progress { width: 100%; }
 .lab-out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 2.5rem; border: 1px solid var(--rule); padding: 0.75rem; }
 @media (prefers-color-scheme: dark) {
-  .lab-good { color: #7fd38b; }
+  .lab-good, .lab-check .lab-hit { color: #7fd38b; }
   .lab-bad, .lab-log .lab-miss { color: #ff8a80; }
 }

@@ -51,9 +51,20 @@
 </section>
 <section class="lab-step">
 <h2>2. The model</h2>
-<p>Pick the folder you downloaded (<code>qwen3-0.6b</code>). The Lab reads its files from your disk; nothing is uploaded or downloaded.</p>
-<p><input type="file" id="lab-folder" webkitdirectory multiple disabled aria-describedby="lab-model-status"></p>
-<p id="lab-model-status" class="lab-status" aria-live="polite"></p>
+<p>Pick the <strong>folder</strong> the <code>hf download</code> command above made, <code>qwen3-0.6b</code>, not a file inside it. Open it in the dialog and choose it. It should look like this; other files in it are ignored:</p>
+<pre class="lab-tree">qwen3-0.6b/
+├── config.json
+├── generation_config.json
+├── tokenizer.json
+├── tokenizer_config.json
+└── onnx/
+    └── model_q4f16.onnx    about 570 MB</pre>
+<p>Your browser may ask whether to "upload" the files to this site. That's its wording for any folder picker: the Lab reads them here, in this tab, and sends nothing anywhere.</p>
+<p><label for="lab-folder" class="lab-label">The model folder</label> <input type="file" id="lab-folder" webkitdirectory multiple disabled aria-describedby="lab-model-status"></p>
+<h3>What the Lab found in it</h3>
+<ul id="lab-folder-check" class="lab-log lab-check"><li>Nothing picked yet.</li></ul>
+<p id="lab-model-status" class="lab-status" aria-live="polite">Waiting for the folder.</p>
+<p><progress id="lab-model-progress" max="1" value="0" hidden></progress></p>
 <h3>Every file the model asked for</h3>
 <ol id="lab-requests" class="lab-log"></ol>
 </section>
@@ -63,6 +74,7 @@
 <textarea id="lab-text" rows="10"></textarea>
 <p><label for="lab-question">Your question</label></p>
 <p><input type="text" id="lab-question"> <button type="button" id="lab-ask" class="btn btn-primary" disabled>Ask</button></p>
+<p id="lab-ask-hint" class="lab-hint" aria-live="polite">Load the model first (step 2).</p>
 <h3>Retrieved: the 3 paragraphs sharing the most words with the question</h3>
 <ol id="lab-retrieved" class="lab-log"></ol>
 <h3>The prompt the model sees</h3>

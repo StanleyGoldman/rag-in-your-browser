@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { buildMessages, folderFiles, formatBytes, keywords, modelPath, retrieve, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
+import { buildMessages, checkFolder, folderFiles, formatBytes, keywords, modelPath, retrieve, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
 
 test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs", () => {
   expect(splitParagraphs("one\nstill one\n\ntwo\r\n  \r\nthree\n\n\n\n")).toEqual(["one\nstill one", "two", "three"]);
@@ -55,4 +55,32 @@ test("formatBytes and tokensPerSecond", () => {
   expect(formatBytes(569789750)).toBe("569.8 MB");
   expect(tokensPerSecond(128, 4000)).toBe(32);
   expect(tokensPerSecond(5, 0)).toBe(0);
+});
+
+test("checkFolder lists each needed file with its size and says what was picked instead", () => {
+  const sized = (paths: string[]) => new Map(paths.map((p, i) => [p, { size: i + 1 }]));
+  const all = ["config.json", "generation_config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_q4f16.onnx", "vocab.json"];
+  const good = checkFolder("qwen3-0.6b", sized(all));
+  expect(good.ok).toBe(true);
+  expect(good.hint).toBeNull();
+  expect(good.checks.map((c) => [c.path, c.size])).toEqual([
+    ["config.json", 1],
+    ["generation_config.json", 2],
+    ["tokenizer.json", 3],
+    ["tokenizer_config.json", 4],
+    ["onnx/model_q4f16.onnx", 5],
+  ]);
+
+  const onnx = checkFolder("onnx", sized(["model_q4f16.onnx"]));
+  expect(onnx.ok).toBe(false);
+  expect(onnx.hint).toMatch(/inside the model folder/);
+
+  const parent = checkFolder("Downloads", sized(all.map((p) => `qwen3-0.6b/${p}`)));
+  expect(parent.hint).toBe(`The model is in "Downloads/qwen3-0.6b". Pick that folder instead of "Downloads".`);
+
+  const partial = checkFolder("qwen3-0.6b", sized(["config.json", "tokenizer.json"]));
+  expect(partial.checks.find((c) => c.path === "onnx/model_q4f16.onnx")?.size).toBeNull();
+  expect(partial.hint).toMatch(/files are missing/);
+
+  expect(checkFolder("Pictures", sized(["a.jpg"])).hint).toMatch(/doesn't look like the model folder/);
 });

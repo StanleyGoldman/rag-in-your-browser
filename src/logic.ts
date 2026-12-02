@@ -117,3 +117,42 @@ export function formatBytes(n: number): string {
 export function tokensPerSecond(tokens: number, ms: number): number {
   return ms > 0 ? Math.round((tokens / ms) * 10000) / 10 : 0;
 }
+
+/** The files in the model folder the Lab needs (Transformers.js asks for these and no others), with what each is for. */
+export const MODEL_FILES = [
+  { path: "config.json", what: "the model's shape" },
+  { path: "generation_config.json", what: "its default generation settings" },
+  { path: "tokenizer.json", what: "its vocabulary: how text becomes tokens" },
+  { path: "tokenizer_config.json", what: "its chat template" },
+  { path: "onnx/model_q4f16.onnx", what: "the weights, about 570 MB" },
+] as const;
+
+export type FileCheck = { path: string; what: string; size: number | null };
+
+/**
+ * Whether a picked folder holds the model: each file the Lab needs with its
+ * size (null when missing), and, when something is missing, what the reader
+ * most likely picked instead.
+ */
+export function checkFolder(folder: string, files: Map<string, { size: number }>): { checks: FileCheck[]; ok: boolean; hint: string | null } {
+  const checks = MODEL_FILES.map(({ path, what }) => ({ path, what, size: files.get(path)?.size ?? null }));
+  const ok = checks.every((c) => c.size !== null);
+  if (ok) return { checks, ok, hint: null };
+  const paths = [...files.keys()];
+  const weights = MODEL_FILES[MODEL_FILES.length - 1].path;
+  let hint: string;
+  if (files.has("model_q4f16.onnx") || (folder === "onnx" && !files.has("config.json"))) {
+    hint = `That's the "onnx" folder inside the model folder. Pick the folder above it, the one holding config.json.`;
+  } else {
+    const nested = paths.find((p) => p.endsWith(`/${weights}`));
+    if (nested) {
+      const inner = nested.slice(0, -weights.length - 1);
+      hint = `The model is in "${folder}/${inner}". Pick that folder instead of "${folder}".`;
+    } else if (files.has("config.json")) {
+      hint = `This looks like the model folder, but files are missing. Download them with the hf command above (it fetches only what's missing).`;
+    } else {
+      hint = `"${folder}" doesn't look like the model folder: there's no config.json in it. Pick the folder the hf command downloaded into.`;
+    }
+  }
+  return { checks, ok, hint };
+}

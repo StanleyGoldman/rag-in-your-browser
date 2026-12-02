@@ -6,7 +6,7 @@
 
 import { env, pipeline, TextStreamer, type ProgressInfo, type TextGenerationPipeline } from "../vendor/transformers.web.js";
 import { deviceDescriptor, pickAdapter, type GPU } from "./gpu";
-import { buildMessages, folderFiles, formatBytes, modelPath, retrieve, tokensPerSecond, type Picked } from "./logic";
+import { buildMessages, checkFolder, folderFiles, formatBytes, modelPath, retrieve, tokensPerSecond, type Picked } from "./logic";
 
 const LOCAL_MODEL_PATH = "/models/";
 
@@ -28,11 +28,14 @@ export async function mount(root: HTMLElement): Promise<void> {
   const gpuStatus = el<HTMLElement>(root, "lab-gpu-status");
   const gpuTried = el<HTMLElement>(root, "lab-gpu-tried");
   const folder = el<HTMLInputElement>(root, "lab-folder");
+  const folderCheck = el<HTMLUListElement>(root, "lab-folder-check");
   const modelStatus = el<HTMLElement>(root, "lab-model-status");
+  const progress = el<HTMLProgressElement>(root, "lab-model-progress");
   const requests = el<HTMLOListElement>(root, "lab-requests");
   const text = el<HTMLTextAreaElement>(root, "lab-text");
   const question = el<HTMLInputElement>(root, "lab-question");
   const ask = el<HTMLButtonElement>(root, "lab-ask");
+  const askHint = el<HTMLElement>(root, "lab-ask-hint");
   const retrieved = el<HTMLOListElement>(root, "lab-retrieved");
   const prompt = el<HTMLElement>(root, "lab-prompt");
   const answer = el<HTMLElement>(root, "lab-answer");
@@ -52,6 +55,8 @@ export async function mount(root: HTMLElement): Promise<void> {
           : "WebGPU is here, but no GPU it offers can run this model: it needs a real GPU with the shader-f16 feature. The Lab can't run here.";
     gpuStatus.classList.add("lab-bad");
     root.classList.add("lab-stopped");
+    modelStatus.textContent = "";
+    askHint.textContent = "";
     return;
   }
   let device: unknown;
@@ -103,9 +108,35 @@ export async function mount(root: HTMLElement): Promise<void> {
 
   let generator: TextGenerationPipeline | null = null;
   let busy = false;
+  let loading = false;
   const ready = () => {
-    ask.disabled = busy || !generator || text.value.trim() === "" || question.value.trim() === "";
+    const why = loading
+      ? "The model is loading (step 2)."
+      : !generator
+        ? "Load the model first (step 2)."
+        : busy
+          ? "Answering…"
+          : text.value.trim() === ""
+            ? "Paste some text to ask about."
+            : question.value.trim() === ""
+              ? "Type a question."
+              : "";
+    ask.disabled = why !== "";
+    askHint.textContent = why;
   };
+
+  /** A status line that counts the seconds while a step gives no other sign of life. */
+  let ticker = 0;
+  const tick = (target: HTMLElement, label: string) => {
+    window.clearInterval(ticker);
+    const from = performance.now();
+    const show = () => {
+      target.textContent = `${label} ${((performance.now() - from) / 1000).toFixed(0)} s`;
+    };
+    show();
+    ticker = window.setInterval(show, 500);
+  };
+  const stopTick = () => window.clearInterval(ticker);
   text.addEventListener("input", ready);
   question.addEventListener("input", ready);
 
@@ -113,39 +144,68 @@ export async function mount(root: HTMLElement): Promise<void> {
     const list = Array.from(folder.files ?? []).map((f): Picked<File> => ({ path: f.webkitRelativePath || f.name, file: f }));
     const got = folderFiles(list);
     if (!got) return;
+    const check = checkFolder(got.folder, got.files);
+    folderCheck.replaceChildren();
+    line(folderCheck, `"${got.folder}": ${got.files.size} files.`);
+    for (const c of check.checks) {
+      line(folderCheck, c.size === null ? `${c.path}: missing (${c.what})` : `${c.path}: ${formatBytes(c.size)} (${c.what})`, c.size === null ? "lab-miss" : "lab-hit");
+    }
+    if (!check.ok) {
+      modelStatus.textContent = check.hint ?? "The folder is missing files the model needs.";
+      modelStatus.className = "lab-status lab-bad";
+      return;
+    }
     files = got.files;
     name = got.folder;
     folder.disabled = true;
+    loading = true;
+    ready();
     requests.replaceChildren();
-    const total = [...files.values()].reduce((n, f) => n + f.size, 0);
-    modelStatus.textContent = `Loading "${name}" (${files.size} files, ${formatBytes(total)})…`;
+    modelStatus.className = "lab-status";
+    progress.hidden = false;
+    progress.value = 0;
+    const weights = files.get("onnx/model_q4f16.onnx")!;
+    modelStatus.textContent = `Reading the weights from your disk: 0 of ${formatBytes(weights.size)}…`;
     const started = performance.now();
     try {
       await generator?.dispose();
+      generator = null;
       generator = await pipeline("text-generation", name, {
         device: "webgpu",
         dtype: "q4f16",
         // ORT's own pick could be a GPU without shader-f16; this is the device on the adapter the Lab chose.
         session_options: { executionProviders: [{ name: "webgpu", device }] },
         progress_callback: (p: ProgressInfo) => {
-          if (p.status === "progress" && p.file && p.total) {
-            modelStatus.textContent = `Loading ${p.file}: ${formatBytes(p.loaded ?? 0)} of ${formatBytes(p.total)}…`;
+          if (!p.file?.endsWith(".onnx")) return;
+          if (p.status === "progress" && p.total) {
+            progress.max = p.total;
+            progress.value = p.loaded ?? 0;
+            modelStatus.textContent = `Reading the weights from your disk: ${formatBytes(p.loaded ?? 0)} of ${formatBytes(p.total)}…`;
+          } else if (p.status === "done") {
+            // No more progress events until the pipeline is ready: ORT builds the session on the GPU.
+            progress.removeAttribute("value");
+            tick(modelStatus, "Setting the model up on your GPU…");
           }
         },
       });
+      stopTick();
       const seconds = ((performance.now() - started) / 1000).toFixed(1);
-      modelStatus.textContent = `Loaded "${name}" in ${seconds} s.`;
-      modelStatus.className = "lab-good";
+      modelStatus.textContent = `Loaded "${name}" in ${seconds} s. Go on to step 3.`;
+      modelStatus.className = "lab-status lab-good";
     } catch (err) {
+      stopTick();
       modelStatus.textContent = `Couldn't load the model: ${err instanceof Error ? err.message : String(err)}`;
-      modelStatus.className = "lab-bad";
+      modelStatus.className = "lab-status lab-bad";
       console.error(err);
     } finally {
+      progress.hidden = true;
       folder.disabled = false;
+      loading = false;
       ready();
     }
   });
 
+  let firstAnswer = true;
   ask.addEventListener("click", async () => {
     if (!generator) return;
     busy = true;
@@ -164,7 +224,7 @@ export async function mount(root: HTMLElement): Promise<void> {
     prompt.textContent = generator.tokenizer.apply_chat_template(messages, { tokenize: false, add_generation_prompt: true, ...options });
 
     answer.textContent = "";
-    speed.textContent = "Generating…";
+    tick(speed, firstAnswer ? "Reading the prompt (the first answer takes longest while the GPU compiles its shaders)…" : "Reading the prompt…");
     let tokens = 0;
     let first = 0;
     const streamer = new TextStreamer(generator.tokenizer, {
@@ -174,16 +234,23 @@ export async function mount(root: HTMLElement): Promise<void> {
         answer.textContent += t;
       },
       token_callback_function: () => {
-        if (tokens++ === 0) first = performance.now();
+        if (tokens++ === 0) {
+          first = performance.now();
+          stopTick();
+          speed.textContent = "Writing the answer…";
+        }
       },
     });
     const started = performance.now();
     try {
       await generator(messages, { max_new_tokens: 256, do_sample: false, streamer, tokenizer_encode_kwargs: options });
+      stopTick();
+      firstAnswer = false;
       const end = performance.now();
       const decode = tokens > 1 ? tokensPerSecond(tokens - 1, end - first) : 0;
       speed.textContent = `${tokens} tokens in ${((end - started) / 1000).toFixed(1)} s: ${decode} tok/s after the first token, which took ${((first - started) / 1000).toFixed(1)} s.`;
     } catch (err) {
+      stopTick();
       speed.textContent = `Generation failed: ${err instanceof Error ? err.message : String(err)}`;
       console.error(err);
     } finally {
