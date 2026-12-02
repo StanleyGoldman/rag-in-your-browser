@@ -288,6 +288,12 @@ export async function mount(root: HTMLElement): Promise<void> {
     rechunk();
   });
   question.addEventListener("input", ready);
+  // Enter in the question asks, as a form would; not a <form>, since the CSP has form-action 'none'.
+  question.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    if (!ask.disabled) ask.click();
+  });
   sample.addEventListener("click", () => {
     text.value = SAMPLE;
     fileStatus.textContent = `Using the ${SAMPLE_NAME}. Try "When did the storm wreck the boat shed?"`;
