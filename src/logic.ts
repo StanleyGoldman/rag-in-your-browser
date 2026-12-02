@@ -1,14 +1,14 @@
 // The Lab's pure logic, with no DOM and no model, so it tests on its own:
-// splitting pasted text into paragraphs, keyword-overlap retrieval, the
-// prompt's messages, and mapping the model URLs Transformers.js asks for to
-// the files of a picked folder.
+// splitting text into chunks, cosine similarity and ranking, the prompt's
+// messages, and mapping the model URLs Transformers.js asks for to the files
+// of a picked folder.
 
 import type { Message } from "../vendor/transformers.web.js";
 
 /** The system message, word for word. */
 export const SYSTEM_PROMPT = "Answer only from the context. If the answer isn't there, say you don't know.";
 
-/** How many paragraphs go into the prompt. */
+/** How many chunks go into the prompt. */
 export const TOP_K = 3;
 
 /** Paragraphs are separated by one or more blank lines; each is trimmed, and empty ones are dropped. */
@@ -20,34 +20,82 @@ export function splitParagraphs(text: string): string[] {
     .filter((p) => p.length > 0);
 }
 
-/** The distinct lowercase words of a text, 3 letters or longer. A word is a run of letters and digits. */
-export function keywords(text: string): Set<string> {
-  const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  return new Set(words.filter((w) => w.length >= 3));
-}
-
-export type Scored = { index: number; text: string; score: number; shared: string[] };
-
-/** Each paragraph's score: how many of the question's keywords it contains. */
-export function scoreParagraphs(paragraphs: string[], question: string): Scored[] {
-  const asked = keywords(question);
-  return paragraphs.map((text, index) => {
-    const have = keywords(text);
-    const shared = [...asked].filter((w) => have.has(w));
-    return { index, text, score: shared.length, shared };
-  });
-}
+/** How text is cut into chunks, in words. Milestone 3 puts both on sliders. */
+export type ChunkOptions = { size: number; overlap: number };
 
 /**
- * The top `k` paragraphs by score, best first; a tie keeps the earlier
- * paragraph first. A paragraph sharing no keyword is never picked, so an
- * unrelated question gets fewer than `k`, or none.
+ * About 160 of MiniLM's word pieces for 120 English words, under the 256 it
+ * reads (it truncates the rest) and close to the 128 it was trained on.
  */
-export function retrieve(text: string, question: string, k = TOP_K): Scored[] {
-  return scoreParagraphs(splitParagraphs(text), question)
-    .filter((s) => s.score > 0)
-    .sort((a, b) => b.score - a.score || a.index - b.index)
-    .slice(0, k);
+export const CHUNK_DEFAULTS: ChunkOptions = { size: 120, overlap: 30 };
+
+/** A chunk: its place in the list, the paragraph it came from (0-based), its text and its length in words. */
+export type Chunk = { index: number; paragraph: number; text: string; words: number };
+
+/**
+ * The text's chunks. A chunk never crosses a blank line: a paragraph of up
+ * to `size` words is one chunk, kept as written. A longer one becomes
+ * windows of `size` words, each starting `size - overlap` words after the
+ * last, and the last ending on the paragraph's last word. `size` is at
+ * least 1 and `overlap` from 0 to `size - 1`.
+ */
+export function chunkText(text: string, { size, overlap }: ChunkOptions): Chunk[] {
+  const n = Math.max(1, Math.floor(size));
+  const step = n - Math.min(Math.max(0, Math.floor(overlap)), n - 1);
+  const chunks: Chunk[] = [];
+  splitParagraphs(text).forEach((p, paragraph) => {
+    const words = p.split(/\s+/);
+    if (words.length <= n) {
+      chunks.push({ index: chunks.length, paragraph, text: p, words: words.length });
+      return;
+    }
+    for (let start = 0; ; start += step) {
+      const window = words.slice(start, start + n);
+      chunks.push({ index: chunks.length, paragraph, text: window.join(" "), words: window.length });
+      if (start + n >= words.length) break;
+    }
+  });
+  return chunks;
+}
+
+/** Cosine similarity: from -1 to 1, 1 for the same direction; 0 when either vector is all zeros. */
+export function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
+  if (a.length !== b.length) throw new Error(`Vectors of different lengths: ${a.length} and ${b.length}`);
+  let dot = 0;
+  let aa = 0;
+  let bb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    aa += a[i] * a[i];
+    bb += b[i] * b[i];
+  }
+  return aa === 0 || bb === 0 ? 0 : dot / Math.sqrt(aa * bb);
+}
+
+export type Ranked = Chunk & { score: number };
+
+/** Every chunk with its cosine to the question, best first; a tie keeps the earlier chunk first. */
+export function rank(chunks: Chunk[], vectors: ArrayLike<number>[], question: ArrayLike<number>): Ranked[] {
+  if (chunks.length !== vectors.length) throw new Error(`${chunks.length} chunks but ${vectors.length} vectors`);
+  return chunks.map((c, i) => ({ ...c, score: cosine(vectors[i], question) })).sort((a, b) => b.score - a.score || a.index - b.index);
+}
+
+/** Rows of a [rows, width] tensor's flat data, as views (no copy). */
+export function rows(data: Float32Array, width: number): Float32Array[] {
+  if (width <= 0 || data.length % width !== 0) throw new Error(`${data.length} values don't split into rows of ${width}`);
+  const out: Float32Array[] = [];
+  for (let i = 0; i < data.length; i += width) out.push(data.subarray(i, i + width));
+  return out;
+}
+
+/** A score for people, to three places: "0.612". */
+export function formatScore(n: number): string {
+  return n.toFixed(3);
+}
+
+/** Whether a file the reader chose is one the Lab reads as text: .txt or .md, any case. */
+export function isTextFile(name: string): boolean {
+  return /\.(txt|md|markdown)$/i.test(name);
 }
 
 /** The chat: the system message, then one user message holding the paragraphs and then the question. */
@@ -118,30 +166,65 @@ export function tokensPerSecond(tokens: number, ms: number): number {
   return ms > 0 ? Math.round((tokens / ms) * 10000) / 10 : 0;
 }
 
-/** The files in the model folder the Lab needs (Transformers.js asks for these and no others), with what each is for. */
-export const MODEL_FILES = [
-  { path: "config.json", what: "the model's shape" },
-  { path: "generation_config.json", what: "its default generation settings" },
-  { path: "tokenizer.json", what: "its vocabulary: how text becomes tokens" },
-  { path: "tokenizer_config.json", what: "its chat template" },
-  { path: "onnx/model_q4f16.onnx", what: "the weights, about 570 MB" },
-] as const;
+/** A model the Lab loads from a folder: the folder `hf download` makes, and the files in it Transformers.js asks for. */
+export type ModelSpec = {
+  /** What it does, for messages: "the generator". */
+  role: string;
+  /** The step that picks it: "2a". */
+  step: string;
+  /** The folder the hf command downloads into. */
+  folder: string;
+  files: readonly { path: string; what: string }[];
+};
+
+/** Qwen3 0.6B, q4f16: writes the answer. Its weights are the last file. */
+export const GENERATOR: ModelSpec = {
+  role: "the generator",
+  step: "2a",
+  folder: "qwen3-0.6b",
+  files: [
+    { path: "config.json", what: "the model's shape" },
+    { path: "generation_config.json", what: "its default generation settings" },
+    { path: "tokenizer.json", what: "its vocabulary: how text becomes tokens" },
+    { path: "tokenizer_config.json", what: "its chat template" },
+    { path: "onnx/model_q4f16.onnx", what: "the weights, about 570 MB" },
+  ],
+};
+
+/** all-MiniLM-L6-v2, fp32: turns text into 384 numbers. Its weights are the last file. */
+export const EMBEDDER: ModelSpec = {
+  role: "the embedder",
+  step: "2b",
+  folder: "all-minilm-l6-v2",
+  files: [
+    { path: "config.json", what: "the model's shape" },
+    { path: "tokenizer.json", what: "its vocabulary: how text becomes word pieces" },
+    { path: "tokenizer_config.json", what: "how it splits and caps text" },
+    { path: "onnx/model.onnx", what: "the weights, about 90 MB" },
+  ],
+};
 
 export type FileCheck = { path: string; what: string; size: number | null };
 
+const weightsOf = (spec: ModelSpec) => spec.files[spec.files.length - 1].path;
+
 /**
- * Whether a picked folder holds the model: each file the Lab needs with its
+ * Whether a picked folder holds `spec`'s model: each file it needs with its
  * size (null when missing), and, when something is missing, what the reader
- * most likely picked instead.
+ * most likely picked instead. `other` is the Lab's other model, so a folder
+ * picked in the wrong step says so.
  */
-export function checkFolder(folder: string, files: Map<string, { size: number }>): { checks: FileCheck[]; ok: boolean; hint: string | null } {
-  const checks = MODEL_FILES.map(({ path, what }) => ({ path, what, size: files.get(path)?.size ?? null }));
+export function checkFolder(spec: ModelSpec, folder: string, files: Map<string, { size: number }>, other?: ModelSpec): { checks: FileCheck[]; ok: boolean; hint: string | null } {
+  const checks = spec.files.map(({ path, what }) => ({ path, what, size: files.get(path)?.size ?? null }));
   const ok = checks.every((c) => c.size !== null);
   if (ok) return { checks, ok, hint: null };
   const paths = [...files.keys()];
-  const weights = MODEL_FILES[MODEL_FILES.length - 1].path;
+  const weights = weightsOf(spec);
+  const name = weights.slice(weights.lastIndexOf("/") + 1);
   let hint: string;
-  if (files.has("model_q4f16.onnx") || (folder === "onnx" && !files.has("config.json"))) {
+  if (other && files.has(weightsOf(other))) {
+    hint = `That's the folder for ${other.role} (step ${other.step}). For ${spec.role}, pick "${spec.folder}".`;
+  } else if (files.has(name) || (folder === "onnx" && !files.has("config.json"))) {
     hint = `That's the "onnx" folder inside the model folder. Pick the folder above it, the one holding config.json.`;
   } else {
     const nested = paths.find((p) => p.endsWith(`/${weights}`));
@@ -151,7 +234,7 @@ export function checkFolder(folder: string, files: Map<string, { size: number }>
     } else if (files.has("config.json")) {
       hint = `This looks like the model folder, but files are missing. Download them with the hf command above (it fetches only what's missing).`;
     } else {
-      hint = `"${folder}" doesn't look like the model folder: there's no config.json in it. Pick the folder the hf command downloaded into.`;
+      hint = `"${folder}" doesn't look like the model folder: there's no config.json in it. Pick the folder the hf command downloaded into, "${spec.folder}".`;
     }
   }
   return { checks, ok, hint };

@@ -18,7 +18,8 @@
 .lab-check .lab-miss::before { content: "✗ "; }
 .lab-check .lab-hit { color: #2f7d3b; }
 .lab-hint { color: var(--ink-soft); font-size: 0.9rem; }
-#lab-model-progress { width: 100%; }
+.lab-progress { width: 100%; }
+.lab-top { font-weight: 600; }
 .lab-out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 2.5rem; border: 1px solid var(--rule); padding: 0.75rem; }
 @media (prefers-color-scheme: dark) {
   .lab-good, .lab-check .lab-hit { color: #7fd38b; }

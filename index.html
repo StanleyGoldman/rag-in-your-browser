@@ -50,8 +50,9 @@
 <ul id="lab-gpu-tried" class="lab-log"></ul>
 </section>
 <section class="lab-step">
-<h2>2. The model</h2>
-<p>Pick the <strong>folder</strong> the <code>hf download</code> command above made, <code>qwen3-0.6b</code>, not a file inside it. Open it in the dialog and choose it. It should look like this; other files in it are ignored:</p>
+<h2>2. The models</h2>
+<p>The Lab uses two models, each in its own folder from the <code>hf download</code> commands above. Pick each <strong>folder</strong>, not a file inside it: open it in the dialog and choose it. Other files in it are ignored. Your browser may ask whether to "upload" the files to this site. That's its wording for any folder picker: the Lab reads them here, in this tab, and sends nothing anywhere.</p>
+<h3>2a. The generator, which writes the answer</h3>
 <pre class="lab-tree">qwen3-0.6b/
 ├── config.json
 ├── generation_config.json
@@ -59,24 +60,45 @@
 ├── tokenizer_config.json
 └── onnx/
     └── model_q4f16.onnx    about 570 MB</pre>
-<p>Your browser may ask whether to "upload" the files to this site. That's its wording for any folder picker: the Lab reads them here, in this tab, and sends nothing anywhere.</p>
-<p><label for="lab-folder" class="lab-label">The model folder</label> <input type="file" id="lab-folder" webkitdirectory multiple disabled aria-describedby="lab-model-status"></p>
-<h3>What the Lab found in it</h3>
-<ul id="lab-folder-check" class="lab-log lab-check"><li>Nothing picked yet.</li></ul>
-<p id="lab-model-status" class="lab-status" aria-live="polite">Waiting for the folder.</p>
-<p><progress id="lab-model-progress" max="1" value="0" hidden></progress></p>
-<h3>Every file the model asked for</h3>
+<p><label for="lab-gen-folder" class="lab-label">The generator's folder</label> <input type="file" id="lab-gen-folder" webkitdirectory multiple disabled aria-describedby="lab-gen-status"></p>
+<ul id="lab-gen-check" class="lab-log lab-check"><li>Nothing picked yet.</li></ul>
+<p id="lab-gen-status" class="lab-status" aria-live="polite">Waiting for the folder.</p>
+<p><progress id="lab-gen-progress" class="lab-progress" max="1" value="0" hidden></progress></p>
+<h3>2b. The embedder, which finds the passages</h3>
+<pre class="lab-tree">all-minilm-l6-v2/
+├── config.json
+├── tokenizer.json
+├── tokenizer_config.json
+└── onnx/
+    └── model.onnx    about 90 MB</pre>
+<p><label for="lab-emb-folder" class="lab-label">The embedder's folder</label> <input type="file" id="lab-emb-folder" webkitdirectory multiple disabled aria-describedby="lab-emb-status"></p>
+<ul id="lab-emb-check" class="lab-log lab-check"><li>Nothing picked yet.</li></ul>
+<p id="lab-emb-status" class="lab-status" aria-live="polite">Waiting for the folder.</p>
+<p><progress id="lab-emb-progress" class="lab-progress" max="1" value="0" hidden></progress></p>
+<h3>Every file the models asked for</h3>
 <ol id="lab-requests" class="lab-log"></ol>
 </section>
 <section class="lab-step">
-<h2>3. Ask</h2>
-<p><label for="lab-text">Your text. Blank lines separate paragraphs.</label></p>
-<textarea id="lab-text" rows="10"></textarea>
+<h2>3. Your text</h2>
+<p><button type="button" id="lab-sample" class="btn">Use the sample</button> or <label for="lab-file" class="lab-label">open a .txt or .md file</label> <input type="file" id="lab-file" accept=".txt,.md,.markdown,text/plain,text/markdown"> or paste below.</p>
+<p id="lab-file-status" class="lab-hint" aria-live="polite"></p>
+<p><label for="lab-text">The text to ask about. Blank lines separate paragraphs.</label></p>
+<textarea id="lab-text" rows="12"></textarea>
+<p id="lab-chunks" class="lab-hint" aria-live="polite">No text yet.</p>
+</section>
+<section class="lab-step">
+<h2>4. Ask</h2>
 <p><label for="lab-question">Your question</label></p>
 <p><input type="text" id="lab-question"> <button type="button" id="lab-ask" class="btn btn-primary" disabled>Ask</button></p>
-<p id="lab-ask-hint" class="lab-hint" aria-live="polite">Load the model first (step 2).</p>
-<h3>Retrieved: the 3 paragraphs sharing the most words with the question</h3>
+<p id="lab-ask-hint" class="lab-hint" aria-live="polite">Load both models first (step 2).</p>
+<p id="lab-embed-status" class="mono" aria-live="polite"></p>
+<h3>Retrieved: the 3 chunks closest in meaning to the question</h3>
+<p class="lab-hint">The score is the cosine similarity of the chunk's embedding and the question's: 1 is the same meaning, 0 unrelated.</p>
 <ol id="lab-retrieved" class="lab-log"></ol>
+<details>
+<summary>Every chunk, by score</summary>
+<ol id="lab-ranked" class="lab-log"></ol>
+</details>
 <h3>The prompt the model sees</h3>
 <pre id="lab-prompt" class="lab-out"></pre>
 <h3>The answer</h3>
