@@ -1,0 +1,79 @@
+{{- /*
+  A Lab (CONTEXT.md): an interactive page of its own under a Post, at the
+  URL its front matter's `url:` gives (/blog/<slug>/lab/), from a bundle in
+  content/labs/<slug>/. See docs/ops/site-build.md#labs.
+
+  The site's chrome, a link back to the Post (front matter `post:`, shown
+  once that page is built), the Lab's own text (its content), then its
+  controls. The controls are markup here; lab/index.ts in the bundle only
+  fills them in, so without JavaScript the page still reads, and says it
+  needs it.
+
+  Scripts: lab/index.ts bundled by js.Build as an ES module (esbuild,
+  minified, no source map) with the vendored Transformers.js, whose
+  "onnxruntime-web/webgpu" and "onnxruntime-common" imports the shims point
+  at the vendored ONNX Runtime (vendor/README.txt). ONNX Runtime's
+  WebAssembly (the .asyncify factory and .wasm) is published fingerprinted
+  beside the page, the factory as .js since nginx has no type for .mjs, and
+  handed to the script in data- attributes. Everything is same-origin, so
+  the Lab's CSP (headers.conf, location ^~ /blog/rag-in-your-browser/lab/)
+  adds only 'wasm-unsafe-eval'. No inline script or style: csp-guard.sh.
+*/ -}}
+{{ define "main" }}
+{{- $dir := path.Join "lab-src" .File.Dir }}
+{{- $out := strings.TrimSuffix "/" .RelPermalink }}
+{{- $ort := path.Join $dir "vendor/ort.webgpu.min.mjs" }}
+{{- $wasm := resources.Get (path.Join $dir "vendor/ort-wasm-simd-threaded.asyncify.wasm") | resources.Copy (printf "%s/ort/ort-wasm-simd-threaded.asyncify.wasm" $out) | fingerprint }}
+{{- $factory := resources.Get (path.Join $dir "vendor/ort-wasm-simd-threaded.asyncify.mjs") | resources.Copy (printf "%s/ort/ort-wasm-simd-threaded.asyncify.js" $out) | fingerprint }}
+{{- $js := resources.Get (path.Join $dir "lab/index.ts") | js.Build (dict
+  "targetPath" (printf "%s/lab.js" $out)
+  "format" "esm"
+  "target" "es2022"
+  "minify" true
+  "shims" (dict "onnxruntime-web/webgpu" $ort "onnxruntime-common" $ort)) | fingerprint }}
+{{ partial "topbar.html" . }}
+<main class="column lab-page">
+<article>
+{{- with .Params.post }}{{ with site.GetPage . }}
+<p class="mono lab-back"><a href="{{ .RelPermalink }}">← {{ .Title }}</a></p>
+{{- end }}{{ end }}
+<h1 class="post-title">{{ .Title }}</h1>
+<p class="lab-desktop">Desktop recommended: the Lab needs a GPU with WebGPU and a folder you pick from your disk, which phones can't do yet.</p>
+<div class="prose">
+{{ .Content }}
+</div>
+<noscript><p class="lab-bad">The Lab runs in JavaScript, which is off in this browser.</p></noscript>
+<div class="lab" id="lab" data-ort-wasm="{{ $wasm.RelPermalink }}" data-ort-mjs="{{ $factory.RelPermalink }}">
+<section class="lab-step">
+<h2>1. Your GPU</h2>
+<p id="lab-gpu-status" class="lab-status">Checking for WebGPU…</p>
+<ul id="lab-gpu-tried" class="lab-log"></ul>
+</section>
+<section class="lab-step">
+<h2>2. The model</h2>
+<p>Pick the folder you downloaded (<code>qwen3-0.6b</code>). The Lab reads its files from your disk; nothing is uploaded or downloaded.</p>
+<p><input type="file" id="lab-folder" webkitdirectory multiple disabled aria-describedby="lab-model-status"></p>
+<p id="lab-model-status" class="lab-status" aria-live="polite"></p>
+<h3>Every file the model asked for</h3>
+<ol id="lab-requests" class="lab-log"></ol>
+</section>
+<section class="lab-step">
+<h2>3. Ask</h2>
+<p><label for="lab-text">Your text. Blank lines separate paragraphs.</label></p>
+<textarea id="lab-text" rows="10"></textarea>
+<p><label for="lab-question">Your question</label></p>
+<p><input type="text" id="lab-question"> <button type="button" id="lab-ask" class="btn btn-primary" disabled>Ask</button></p>
+<h3>Retrieved: the 3 paragraphs sharing the most words with the question</h3>
+<ol id="lab-retrieved" class="lab-log"></ol>
+<h3>The prompt the model sees</h3>
+<pre id="lab-prompt" class="lab-out"></pre>
+<h3>The answer</h3>
+<pre id="lab-answer" class="lab-out" aria-live="polite"></pre>
+<p id="lab-speed" class="mono"></p>
+</section>
+</div>
+</article>
+{{ partial "footer.html" . }}
+</main>
+<script type="module" src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>
+{{ end }}

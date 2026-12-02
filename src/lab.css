@@ -1,0 +1,18 @@
+/* The Lab's own styles, linked after site.css by head/post-style.html. */
+.lab-back { margin-bottom: 0.5rem; }
+.lab-desktop { border-left: 3px solid var(--rule); padding-left: 0.75rem; }
+.lab-step { margin-top: 2rem; }
+.lab-status { font-weight: 600; }
+.lab-good { color: #2f7d3b; }
+.lab-bad { color: #b3261e; }
+.lab-stopped .lab-step + .lab-step { opacity: 0.45; }
+.lab-log { font-family: var(--font-mono); font-size: 0.8rem; overflow-wrap: anywhere; }
+.lab-log .lab-miss { color: #b3261e; }
+.lab-log .lab-net { opacity: 0.7; }
+.lab textarea, .lab input[type="text"] { width: 100%; box-sizing: border-box; font: inherit; }
+.lab input[type="text"] { width: calc(100% - 6rem); }
+.lab-out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 2.5rem; border: 1px solid var(--rule); padding: 0.75rem; }
+@media (prefers-color-scheme: dark) {
+  .lab-good { color: #7fd38b; }
+  .lab-bad, .lab-log .lab-miss { color: #ff8a80; }
+}
