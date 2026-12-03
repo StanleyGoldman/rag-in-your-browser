@@ -1,5 +1,9 @@
 /* The Lab's own styles, linked after site.css by head/post-style.html. */
 .lab-back { margin-bottom: 0.5rem; }
+.lab-hub { margin-top: 1rem; padding: 0.5rem 0.75rem; border: 1px dashed var(--rule); }
+.lab-hub .btn { margin: 0 0.5rem 0.5rem 0; }
+/* .btn sets display, which would beat the hidden attribute. */
+.lab-hub [hidden] { display: none; }
 .lab-desktop { border-left: 3px solid var(--rule); padding-left: 0.75rem; }
 .lab-step { margin-top: 2rem; }
 .lab-status { font-weight: 600; }

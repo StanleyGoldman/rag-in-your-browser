@@ -20,8 +20,18 @@ import {
   EMBEDDER,
   folderFiles,
   formatBytes,
+  formatPart,
   formatScore,
   GENERATOR,
+  HUB_HOST,
+  hubOffer,
+  joinParts,
+  LOADING_MARKER,
+  memoryWarning,
+  modelSize,
+  storageSummary,
+  storedState,
+  type HubOffer,
   isTextFile,
   modelPath,
   pca,
@@ -38,6 +48,7 @@ import {
   type Ranked,
 } from "./logic";
 import { SAMPLE, SAMPLE_NAME } from "./sample";
+import { download, listStored, removeStored, setMarker, storeAvailable, storedFiles } from "./store";
 
 const LOCAL_MODEL_PATH = "/models/";
 
@@ -128,7 +139,7 @@ export async function mount(root: HTMLElement): Promise<void> {
         ? "This browser has no WebGPU, so the Lab can't run here. Try a current Chrome or Edge on a desktop, or Firefox with WebGPU turned on. There is no slower fallback."
         : picked.reason === "no-adapter"
           ? "WebGPU is here, but the browser gave the Lab no GPU to use (it may be blocklisted or turned off). The Lab can't run here."
-          : "WebGPU is here, but no GPU it offers can run this model: it needs a real GPU with the shader-f16 feature. The Lab can't run here.";
+          : "WebGPU is here, but no GPU it offers can run this model: it needs a real GPU with the shader-f16 feature, which many phones and older GPUs lack. The Lab can't run here.";
     gpuStatus.classList.add("lab-bad");
     root.classList.add("lab-stopped");
     for (const s of root.querySelectorAll(".lab-step .lab-status")) if (s !== gpuStatus) s.textContent = "";
@@ -160,7 +171,7 @@ export async function mount(root: HTMLElement): Promise<void> {
   env.localModelPath = LOCAL_MODEL_PATH;
 
   /** Each picked folder's files, by folder name: Transformers.js asks for /models/<folder>/<file>. */
-  const folders = new Map<string, Map<string, File>>();
+  const folders = new Map<string, Map<string, Blob>>();
   const networkFetch = globalThis.fetch.bind(globalThis);
   env.fetch = async (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
@@ -190,6 +201,8 @@ export async function mount(root: HTMLElement): Promise<void> {
   let busy = false;
 
   const SLIDERS_WAIT = "The sliders wait while the model writes its answers: they would re-embed the chunks on the GPU it's using.";
+  /** Each step's controls, brought in line with what's loading, downloading or answering. */
+  const syncs: (() => void)[] = [];
   const ready = () => {
     const wait = [...loading].map((s) => `${s.role} (step ${s.step})`);
     const missing = [!generator && !loading.has(GENERATOR) ? GENERATOR : null, !embedder && !loading.has(EMBEDDER) ? EMBEDDER : null].filter((s) => s !== null);
@@ -206,6 +219,7 @@ export async function mount(root: HTMLElement): Promise<void> {
                 ? "Type a question."
                 : "";
     ask.disabled = why !== "";
+    for (const sync of syncs) sync();
     askHint.textContent = why;
     // Re-chunking mid-answer would re-embed on the GPU the generator is using.
     size.disabled = overlap.disabled = busy;
@@ -213,16 +227,120 @@ export async function mount(root: HTMLElement): Promise<void> {
     else if (sliderHint.textContent === SLIDERS_WAIT) updateSliders("overlap");
   };
 
-  /** Step 2a or 2b: check the picked folder, then load its model on the Lab's device. */
+  const storage = el<HTMLElement>(root, "lab-storage");
+  const showStorage = async () => {
+    try {
+      storage.textContent = storageSummary(await navigator.storage.estimate());
+    } catch {
+      storage.textContent = storageSummary({});
+    }
+  };
+  void showStorage();
+
+  /**
+   * Step 2a or 2b: load the model from a folder the reader picks, or download
+   * it from Hugging Face into this browser's storage (store.ts) and load it
+   * from there. Both end in the same load: env.fetch answers from the files.
+   */
   function modelStep<P>(spec: ModelSpec, other: ModelSpec, id: string, load: (name: string, onProgress: (p: ProgressInfo) => void) => Promise<P>, done: (p: P | null) => Promise<void>) {
     const input = el<HTMLInputElement>(root, `lab-${id}-folder`);
     const check = el<HTMLUListElement>(root, `lab-${id}-check`);
     const status = el<HTMLElement>(root, `lab-${id}-status`);
     const progress = el<HTMLProgressElement>(root, `lab-${id}-progress`);
+    const about = el<HTMLElement>(root, `lab-${id}-hub-about`);
+    const dl = el<HTMLButtonElement>(root, `lab-${id}-download`);
+    const cancel = el<HTMLButtonElement>(root, `lab-${id}-cancel`);
+    const remove = el<HTMLButtonElement>(root, `lab-${id}-remove`);
+    const hubStatus = el<HTMLElement>(root, `lab-${id}-hub-status`);
+    const hubProgress = el<HTMLProgressElement>(root, `lab-${id}-hub-progress`);
     const tick = ticker(status);
     const weightsPath = spec.files[spec.files.length - 1].path;
+    const canStore = storeAvailable();
     let loadedName = "";
-    input.disabled = false;
+    let loadedFromStore = false;
+    let offer: HubOffer = hubOffer({ kind: "none" }, spec);
+    let downloading: AbortController | null = null;
+
+    const warning = spec === GENERATOR ? memoryWarning((navigator as Navigator & { deviceMemory?: number }).deviceMemory) : null;
+    about.textContent =
+      `${spec.hub.repo} at commit ${spec.hub.revision.slice(0, 7)}, pinned so the files can't change under the Lab. ` +
+      `Your browser fetches them from ${HUB_HOST}, which hands the large files to its CDN (hf.co), so Hugging Face sees your IP address, as with any download. ` +
+      `They stay in this browser's storage for this site until you press Remove model.` +
+      (warning ? ` ${warning}` : "");
+
+    const sync = () => {
+      const isLoading = loading.has(spec);
+      input.disabled = isLoading || downloading !== null;
+      dl.hidden = downloading !== null;
+      cancel.hidden = downloading === null;
+      dl.disabled = !canStore || isLoading || (offer.action === "load" && loadedFromStore);
+      remove.hidden = offer.remove === null || downloading !== null;
+      remove.disabled = isLoading;
+      remove.textContent = offer.remove ?? "";
+      dl.textContent = offer.label;
+    };
+    syncs.push(sync);
+
+    const refreshHub = async (said?: string) => {
+      if (!canStore) {
+        setStatus(hubStatus, "This browser can't store the download (it has no writable private storage for sites). Use the folder above.", "lab-waiting");
+        sync();
+        return;
+      }
+      const stored = storedState(spec, joinParts(await listStored(spec)).sizes);
+      offer = hubOffer(stored, spec);
+      if (said !== undefined) setStatus(hubStatus, said, hubStatus.className.includes("lab-bad") ? "lab-bad" : "");
+      else if (loadedFromStore && stored.kind === "complete") setStatus(hubStatus, "Loaded from this browser's storage. Nothing was downloaded.", "lab-good");
+      else setStatus(hubStatus, offer.note ?? (stored.kind === "none" ? "Not downloaded. The button fetches it from Hugging Face; nothing downloads until you press it." : "Downloaded earlier, ready to load without the network."), offer.note && stored.kind === "complete" ? "lab-bad" : "");
+      sync();
+      void showStorage();
+    };
+
+    /** The load both sources share: the files go to env.fetch under the model's name, then Transformers.js loads them onto the Lab's device. */
+    async function loadFiles(name: string, files: Map<string, Blob>, from: string): Promise<boolean> {
+      if (loadedName && loadedName !== name) folders.delete(loadedName);
+      folders.set(name, files);
+      loadedName = name;
+      loading.add(spec);
+      ready();
+      status.className = "lab-status";
+      progress.hidden = false;
+      progress.value = 0;
+      const weights = files.get(weightsPath)!;
+      status.textContent = `Reading the weights from ${from}: 0 of ${formatBytes(weights.size)}…`;
+      const started = performance.now();
+      try {
+        await done(null);
+        const model = await load(name, (p) => {
+          if (!p.file?.endsWith(".onnx")) return;
+          if (p.status === "progress" && p.total) {
+            progress.max = p.total;
+            progress.value = p.loaded ?? 0;
+            status.textContent = `Reading the weights from ${from}: ${formatBytes(p.loaded ?? 0)} of ${formatBytes(p.total)}…`;
+          } else if (p.status === "done") {
+            // No more progress events until the pipeline is ready: ORT builds the session on the GPU.
+            progress.removeAttribute("value");
+            tick.start("Setting the model up on your GPU…");
+          }
+        });
+        tick.stop();
+        await done(model);
+        status.textContent = `Loaded ${spec.role} from ${from} in ${seconds(performance.now() - started)} s.`;
+        status.className = "lab-status lab-good";
+        return true;
+      } catch (err) {
+        tick.stop();
+        status.textContent = `Couldn't load ${spec.role}: ${message(err)}`;
+        status.className = "lab-status lab-bad";
+        console.error(err);
+        return false;
+      } finally {
+        progress.hidden = true;
+        loading.delete(spec);
+        ready();
+      }
+    }
+
     input.addEventListener("change", async () => {
       const list = Array.from(input.files ?? []).map((f): Picked<File> => ({ path: f.webkitRelativePath || f.name, file: f }));
       const got = folderFiles(list);
@@ -238,48 +356,82 @@ export async function mount(root: HTMLElement): Promise<void> {
         status.className = "lab-status lab-bad";
         return;
       }
-      if (loadedName && loadedName !== got.folder) folders.delete(loadedName);
-      folders.set(got.folder, got.files);
-      loadedName = got.folder;
-      input.disabled = true;
-      loading.add(spec);
-      ready();
-      status.className = "lab-status";
-      progress.hidden = false;
-      progress.value = 0;
-      const weights = got.files.get(weightsPath)!;
-      status.textContent = `Reading the weights from your disk: 0 of ${formatBytes(weights.size)}…`;
-      const started = performance.now();
+      loadedFromStore = false;
+      await loadFiles(got.folder, got.files, `your disk ("${got.folder}")`);
+      void refreshHub();
+    });
+
+    async function loadStored() {
       try {
-        await done(null);
-        const model = await load(got.folder, (p) => {
-          if (!p.file?.endsWith(".onnx")) return;
-          if (p.status === "progress" && p.total) {
-            progress.max = p.total;
-            progress.value = p.loaded ?? 0;
-            status.textContent = `Reading the weights from your disk: ${formatBytes(p.loaded ?? 0)} of ${formatBytes(p.total)}…`;
-          } else if (p.status === "done") {
-            // No more progress events until the pipeline is ready: ORT builds the session on the GPU.
-            progress.removeAttribute("value");
-            tick.start("Setting the model up on your GPU…");
-          }
-        });
-        tick.stop();
-        await done(model);
-        status.textContent = `Loaded ${spec.role}, "${got.folder}", in ${seconds(performance.now() - started)} s.`;
-        status.className = "lab-status lab-good";
+        // Left behind if the tab dies mid-load (often for memory): the next visit says so.
+        await setMarker(spec, LOADING_MARKER, "");
+        const files = await storedFiles(spec);
+        loadedFromStore = await loadFiles(spec.folder, files, "this browser's storage");
+        await setMarker(spec, LOADING_MARKER, null);
       } catch (err) {
-        tick.stop();
-        status.textContent = `Couldn't load ${spec.role}: ${message(err)}`;
-        status.className = "lab-status lab-bad";
+        setStatus(hubStatus, `Couldn't read the stored model: ${message(err)}`, "lab-bad");
         console.error(err);
+      }
+      await refreshHub();
+    }
+
+    dl.addEventListener("click", async () => {
+      if (offer.action === "load") return loadStored();
+      downloading = new AbortController();
+      sync();
+      ready();
+      hubProgress.hidden = false;
+      hubProgress.removeAttribute("value");
+      setStatus(hubStatus, `Asking ${HUB_HOST} for ${spec.role}…`);
+      const started = performance.now();
+      let ok = false;
+      try {
+        await download(spec, downloading.signal, (p) => {
+          hubProgress.max = p.total;
+          hubProgress.value = p.done;
+          const rate = p.bytesPerSecond > 0 ? `, ${formatBytes(p.bytesPerSecond)}/s` : "";
+          setStatus(hubStatus, `Downloading ${p.path} from ${p.host}: ${formatPart(p.done, p.total)}, ${formatBytes(p.total - p.done)} left${rate}.`);
+        });
+        ok = true;
+        setStatus(hubStatus, `Downloaded ${formatBytes(modelSize(spec))} in ${seconds(performance.now() - started)} s. Loading it…`, "lab-good");
+      } catch (err) {
+        const name = err instanceof DOMException ? err.name : "";
+        const kept = "The finished parts are kept: Resume continues from where it stopped, or Remove frees them.";
+        setStatus(
+          hubStatus,
+          name === "AbortError"
+            ? `Download cancelled. ${kept}`
+            : name === "QuotaExceededError"
+              ? `The browser has no more room for this site's storage. Free some space, or use the folder above. ${kept}`
+              : `The download stopped: ${message(err)}. ${kept}`,
+          "lab-bad",
+        );
+        if (name !== "AbortError") console.error(err);
       } finally {
-        progress.hidden = true;
-        input.disabled = false;
-        loading.delete(spec);
-        ready();
+        downloading = null;
+        hubProgress.hidden = true;
+      }
+      await refreshHub(hubStatus.textContent ?? undefined);
+      if (ok) await loadStored();
+    });
+
+    cancel.addEventListener("click", () => downloading?.abort());
+
+    remove.addEventListener("click", async () => {
+      remove.disabled = true;
+      try {
+        await removeStored(spec);
+        const inUse = loadedFromStore ? " The model already loaded stays in use until you reload the page." : "";
+        loadedFromStore = false;
+        await refreshHub(`Removed: this browser no longer stores ${spec.role}.${inUse}`);
+      } catch (err) {
+        setStatus(hubStatus, `Couldn't remove it: ${message(err)}`, "lab-bad");
+        sync();
       }
     });
+
+    input.disabled = false;
+    void refreshHub();
   }
 
   modelStep(

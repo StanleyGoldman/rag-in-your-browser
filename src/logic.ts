@@ -198,7 +198,9 @@ export type ModelSpec = {
   step: string;
   /** The folder the hf command downloads into. */
   folder: string;
-  files: readonly { path: string; what: string }[];
+  files: readonly { path: string; what: string; size: number }[];
+  /** Where the opt-in download comes from: a Hugging Face repo at a pinned commit, so the files can't change under the Lab. */
+  hub: { repo: string; revision: string };
 };
 
 /** Qwen3 0.6B, q4f16: writes the answer. Its weights are the last file. */
@@ -207,12 +209,13 @@ export const GENERATOR: ModelSpec = {
   step: "2a",
   folder: "qwen3-0.6b",
   files: [
-    { path: "config.json", what: "the model's shape" },
-    { path: "generation_config.json", what: "its default generation settings" },
-    { path: "tokenizer.json", what: "its vocabulary: how text becomes tokens" },
-    { path: "tokenizer_config.json", what: "its chat template" },
-    { path: "onnx/model_q4f16.onnx", what: "the weights, about 570 MB" },
+    { path: "config.json", what: "the model's shape", size: 912 },
+    { path: "generation_config.json", what: "its default generation settings", size: 219 },
+    { path: "tokenizer.json", what: "its vocabulary: how text becomes tokens", size: 9_117_040 },
+    { path: "tokenizer_config.json", what: "its chat template", size: 10_369 },
+    { path: "onnx/model_q4f16.onnx", what: "the weights, about 570 MB", size: 569_789_750 },
   ],
+  hub: { repo: "onnx-community/Qwen3-0.6B-ONNX", revision: "79346d370dfae34801d26993fda9ae2372900fd0" },
 };
 
 /** all-MiniLM-L6-v2, fp32: turns text into 384 numbers. Its weights are the last file. */
@@ -221,11 +224,12 @@ export const EMBEDDER: ModelSpec = {
   step: "2b",
   folder: "all-minilm-l6-v2",
   files: [
-    { path: "config.json", what: "the model's shape" },
-    { path: "tokenizer.json", what: "its vocabulary: how text becomes word pieces" },
-    { path: "tokenizer_config.json", what: "how it splits and caps text" },
-    { path: "onnx/model.onnx", what: "the weights, about 90 MB" },
+    { path: "config.json", what: "the model's shape", size: 650 },
+    { path: "tokenizer.json", what: "its vocabulary: how text becomes word pieces", size: 711_661 },
+    { path: "tokenizer_config.json", what: "how it splits and caps text", size: 366 },
+    { path: "onnx/model.onnx", what: "the weights, about 90 MB", size: 90_387_606 },
   ],
+  hub: { repo: "Xenova/all-MiniLM-L6-v2", revision: "751bff37182d3f1213fa05d7196b954e230abad9" },
 };
 
 export type FileCheck = { path: string; what: string; size: number | null };
@@ -403,4 +407,141 @@ export function placeLabels(dots: { x: number; y: number; width: number; height:
     placed.push(chosen.rect);
     return chosen.spot;
   });
+}
+
+// ---- the Hugging Face path: an opt-in download into the browser's private storage (OPFS) ----
+
+/** The host the download starts from. Large files redirect to Hugging Face's CDN under *.hf.co. */
+export const HUB_HOST = "huggingface.co";
+
+/** A file's URL at the model's pinned commit. */
+export function hubUrl(spec: ModelSpec, path: string): string {
+  return `https://${HUB_HOST}/${spec.hub.repo}/resolve/${spec.hub.revision}/${path}`;
+}
+
+/** The download's size in bytes: every file the model needs, at the pinned commit. */
+export function modelSize(spec: ModelSpec): number {
+  return spec.files.reduce((sum, f) => sum + f.size, 0);
+}
+
+/** The model's folder in the browser's storage: its folder name and short commit. */
+export function storeFolder(spec: ModelSpec): string {
+  return `${spec.folder}@${spec.hub.revision.slice(0, 7)}`;
+}
+
+/** Written last, once every file is in: a folder without it is an unfinished download. */
+export const COMPLETE_MARKER = "complete.json";
+/** Written before a load and removed after it: left behind, the last load never finished (the tab was killed, often for memory). */
+export const LOADING_MARKER = "loading";
+
+/** What the browser's storage holds for a model. `have` counts only bytes a resume keeps. */
+export type Stored = { kind: "none" } | { kind: "partial"; have: number; total: number } | { kind: "complete"; total: number; crashed: boolean };
+
+/** Read a model's stored folder, given each file's path inside it and its size. */
+export function storedState(spec: ModelSpec, files: Map<string, number>): Stored {
+  if (files.size === 0) return { kind: "none" };
+  const total = modelSize(spec);
+  const whole = spec.files.every((f) => files.get(f.path) === f.size);
+  if (whole && files.has(COMPLETE_MARKER)) return { kind: "complete", total, crashed: files.has(LOADING_MARKER) };
+  const have = spec.files.reduce((sum, f) => {
+    const got = files.get(f.path) ?? 0;
+    return sum + (got <= f.size ? got : 0);
+  }, 0);
+  return { kind: "partial", have, total };
+}
+
+/** What a download still has to fetch: each file not yet whole, from the byte where it stopped (0 when it's too big to trust). */
+export function resumePlan(spec: ModelSpec, files: Map<string, number>): { path: string; from: number; size: number }[] {
+  return spec.files
+    .filter((f) => files.get(f.path) !== f.size)
+    .map((f) => {
+      const got = files.get(f.path) ?? 0;
+      return { path: f.path, from: got < f.size ? got : 0, size: f.size };
+    });
+}
+
+/** What a model's Hugging Face controls offer, given what's stored: the main button's action and label, Remove's label (null: hidden) and a note. */
+export type HubOffer = { action: "download" | "resume" | "load"; label: string; remove: string | null; note: string | null };
+
+export function hubOffer(stored: Stored, spec: ModelSpec = GENERATOR): HubOffer {
+  if (stored.kind === "complete") {
+    const size = formatBytes(stored.total);
+    return {
+      action: "load",
+      label: `Load from this browser (${size}, downloaded earlier)`,
+      remove: `Remove model (${size})`,
+      note: stored.crashed ? "The last load from this browser didn't finish: the tab may have run out of memory and been closed. Try again, or remove the model." : null,
+    };
+  }
+  if (stored.kind === "partial") {
+    const part = formatPart(stored.have, stored.total);
+    return {
+      action: "resume",
+      label: `Resume the download from Hugging Face (${part} here)`,
+      remove: `Remove the unfinished download (${formatBytes(stored.have)})`,
+      note: `An unfinished download is in this browser: ${part}.`,
+    };
+  }
+  return { action: "download", label: `Download from Hugging Face (${HUB_HOST}, ${formatBytes(modelSize(spec))})`, remove: null, note: null };
+}
+
+/** "312.0 of 578.9 MB": a part of a whole, the unit said once when both share it. */
+export function formatPart(part: number, whole: number): string {
+  const [p, w] = [formatBytes(part), formatBytes(whole)];
+  const unit = (s: string) => s.slice(s.indexOf(" "));
+  return unit(p) === unit(w) ? `${p.slice(0, p.indexOf(" "))} of ${w}` : `${p} of ${w}`;
+}
+
+/** The storage line under step 2, from navigator.storage.estimate(). */
+export function storageSummary(estimate: { usage?: number; quota?: number }): string {
+  const { usage, quota } = estimate;
+  if (usage === undefined || quota === undefined) return "This browser doesn't say how much the site stores.";
+  if (usage === 0) return `This site stores nothing in this browser (it may use up to ${formatBytes(quota)}).`;
+  return `This site stores ${formatBytes(usage)} in this browser, of ${formatBytes(quota)} it may use.`;
+}
+
+/** A warning before the download on a device with little memory (navigator.deviceMemory, in GB, Chrome only); null when there's none to give. */
+export function memoryWarning(deviceMemory: number | undefined): string | null {
+  if (deviceMemory === undefined || deviceMemory >= 4) return null;
+  return `This device reports ${deviceMemory} GB of memory. The download may finish but the load fail: the generator needs about 1 GB free for the GPU.`;
+}
+
+/**
+ * Each file is stored as parts of this size, each written once. Appending to
+ * one big file would make the browser copy all of it into a swap file every
+ * time it reopens it; a finished part is never touched again, and a part cut
+ * short by a cancel or a closed tab is thrown away, so a resume starts at a
+ * part boundary.
+ */
+export const PART_SIZE = 32 * 1024 * 1024;
+
+/** The stored name of a file's part: "onnx/model.onnx.part000". */
+export function partPath(path: string, index: number): string {
+  return `${path}.part${String(index).padStart(3, "0")}`;
+}
+
+/**
+ * The stored entries (each path inside the model's folder and its size)
+ * read as files: each file's size and its parts in order, counting parts
+ * from 000 up to the first gap. The markers pass through; other entries are
+ * dropped.
+ */
+export function joinParts(entries: Map<string, number>): { sizes: Map<string, number>; parts: Map<string, string[]> } {
+  const sizes = new Map<string, number>();
+  const parts = new Map<string, string[]>();
+  for (const name of entries.keys()) {
+    const m = /^(.*)\.part000$/.exec(name);
+    if (!m) continue;
+    const path = m[1];
+    const names: string[] = [];
+    let size = 0;
+    for (let i = 0; entries.has(partPath(path, i)); i++) {
+      names.push(partPath(path, i));
+      size += entries.get(partPath(path, i))!;
+    }
+    sizes.set(path, size);
+    parts.set(path, names);
+  }
+  for (const marker of [COMPLETE_MARKER, LOADING_MARKER]) if (entries.has(marker)) sizes.set(marker, entries.get(marker)!);
+  return { sizes, parts };
 }

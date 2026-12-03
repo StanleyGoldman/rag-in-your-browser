@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkText, cosine, EMBEDDER, folderFiles, formatBytes, formatScore, GENERATOR, isTextFile, modelPath, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
+import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkText, cosine, EMBEDDER, folderFiles, formatBytes, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
 import { SAMPLE } from "./sample";
 
 test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs", () => {
@@ -245,4 +245,130 @@ test("placeLabels puts each label up and to the right of its dot unless that hit
     { x: 58, y: 68, anchor: "start" },
     { x: 184, y: 44, anchor: "end" },
   ]);
+});
+
+// ---- the Hugging Face path ----
+
+test("hubUrl names the file at the pinned commit on huggingface.co, never main", () => {
+  expect(hubUrl(GENERATOR, "onnx/model_q4f16.onnx")).toBe("https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX/resolve/79346d370dfae34801d26993fda9ae2372900fd0/onnx/model_q4f16.onnx");
+  expect(hubUrl(EMBEDDER, "config.json")).toBe("https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/751bff37182d3f1213fa05d7196b954e230abad9/config.json");
+});
+
+test("modelSize adds up the files' sizes at the pinned commit", () => {
+  expect(modelSize(GENERATOR)).toBe(578_918_290);
+  expect(modelSize(EMBEDDER)).toBe(91_100_283);
+  expect(formatBytes(modelSize(GENERATOR))).toBe("578.9 MB");
+});
+
+test("storeFolder names the model and its short commit, so another revision gets its own folder", () => {
+  expect(storeFolder(GENERATOR)).toBe("qwen3-0.6b@79346d3");
+  expect(storeFolder(EMBEDDER)).toBe("all-minilm-l6-v2@751bff3");
+});
+
+const full = (spec: typeof GENERATOR) => new Map(spec.files.map((f) => [f.path, f.size]));
+
+test("storedState: nothing stored is none", () => {
+  expect(storedState(GENERATOR, new Map())).toEqual({ kind: "none" });
+});
+
+test("storedState: every file at its size plus the complete marker is complete", () => {
+  const files = full(GENERATOR).set(COMPLETE_MARKER, 40);
+  expect(storedState(GENERATOR, files)).toEqual({ kind: "complete", total: 578_918_290, crashed: false });
+});
+
+test("storedState: a loading marker left behind on a complete model means the last load never finished", () => {
+  const files = full(EMBEDDER).set(COMPLETE_MARKER, 40).set(LOADING_MARKER, 0);
+  expect(storedState(EMBEDDER, files)).toEqual({ kind: "complete", total: 91_100_283, crashed: true });
+});
+
+test("storedState: without the complete marker, or with a file cut short, it's partial and counts the bytes that are usable", () => {
+  expect(storedState(EMBEDDER, full(EMBEDDER))).toEqual({ kind: "partial", have: 91_100_283, total: 91_100_283 });
+  const cut = full(EMBEDDER).set("onnx/model.onnx", 1_000_000).set(COMPLETE_MARKER, 40);
+  cut.delete("tokenizer.json");
+  expect(storedState(EMBEDDER, cut)).toEqual({ kind: "partial", have: 650 + 366 + 1_000_000, total: 91_100_283 });
+});
+
+test("storedState: a file bigger than it should be counts for nothing", () => {
+  const files = new Map([["config.json", 5000]]);
+  expect(storedState(EMBEDDER, files)).toEqual({ kind: "partial", have: 0, total: 91_100_283 });
+});
+
+test("resumePlan skips whole files, resumes a short one where it stopped, and restarts one that's too big", () => {
+  const files = new Map([
+    ["config.json", 650],
+    ["tokenizer.json", 9999999],
+    ["onnx/model.onnx", 1_000_000],
+  ]);
+  expect(resumePlan(EMBEDDER, files)).toEqual([
+    { path: "tokenizer.json", from: 0, size: 711_661 },
+    { path: "tokenizer_config.json", from: 0, size: 366 },
+    { path: "onnx/model.onnx", from: 1_000_000, size: 90_387_606 },
+  ]);
+  expect(resumePlan(EMBEDDER, full(EMBEDDER))).toEqual([]);
+});
+
+test("hubOffer: nothing stored offers the download, naming Hugging Face and the size, and no Remove", () => {
+  expect(hubOffer({ kind: "none" })).toEqual({ action: "download", label: "Download from Hugging Face (huggingface.co, 578.9 MB)", remove: null, note: null });
+});
+
+test("hubOffer: an unfinished download offers Resume with what's here, and Remove names what it frees", () => {
+  expect(hubOffer({ kind: "partial", have: 312_000_000, total: 578_918_290 })).toEqual({
+    action: "resume",
+    label: "Resume the download from Hugging Face (312.0 of 578.9 MB here)",
+    remove: "Remove the unfinished download (312.0 MB)",
+    note: "An unfinished download is in this browser: 312.0 of 578.9 MB.",
+  });
+});
+
+test("hubOffer: a complete model loads from this browser with no download, and says when the last load died", () => {
+  expect(hubOffer({ kind: "complete", total: 91_100_283, crashed: false })).toEqual({ action: "load", label: "Load from this browser (91.1 MB, downloaded earlier)", remove: "Remove model (91.1 MB)", note: null });
+  expect(hubOffer({ kind: "complete", total: 91_100_283, crashed: true }).note).toBe("The last load from this browser didn't finish: the tab may have run out of memory and been closed. Try again, or remove the model.");
+});
+
+test("hubOffer takes the size from the model when nothing is stored", () => {
+  expect(hubOffer({ kind: "none" }, EMBEDDER).label).toBe("Download from Hugging Face (huggingface.co, 91.1 MB)");
+});
+
+test("storageSummary gives what the site stores and what it may use, or says the browser won't tell", () => {
+  expect(storageSummary({ usage: 670_018_573, quota: 48_000_000_000 })).toBe("This site stores 670.0 MB in this browser, of 48.0 GB it may use.");
+  expect(storageSummary({ usage: 0, quota: 48_000_000_000 })).toBe("This site stores nothing in this browser (it may use up to 48.0 GB).");
+  expect(storageSummary({})).toBe("This browser doesn't say how much the site stores.");
+});
+
+test("memoryWarning warns below 4 GB of device memory, and stays quiet when the browser doesn't say", () => {
+  expect(memoryWarning(2)).toBe("This device reports 2 GB of memory. The download may finish but the load fail: the generator needs about 1 GB free for the GPU.");
+  expect(memoryWarning(4)).toBeNull();
+  expect(memoryWarning(undefined)).toBeNull();
+});
+
+test("partPath numbers a file's parts from 000", () => {
+  expect(partPath("onnx/model.onnx", 0)).toBe("onnx/model.onnx.part000");
+  expect(partPath("config.json", 12)).toBe("config.json.part012");
+});
+
+test("joinParts gives each file's size from its parts in a row, stops at a gap, and keeps the markers", () => {
+  const entries = new Map([
+    ["onnx/model.onnx.part000", PART_SIZE],
+    ["onnx/model.onnx.part001", PART_SIZE],
+    ["onnx/model.onnx.part003", PART_SIZE],
+    ["config.json.part000", 650],
+    [COMPLETE_MARKER, 40],
+    ["stray.txt", 9],
+  ]);
+  expect(joinParts(entries)).toEqual({
+    sizes: new Map([
+      ["onnx/model.onnx", 2 * PART_SIZE],
+      ["config.json", 650],
+      [COMPLETE_MARKER, 40],
+    ]),
+    parts: new Map([
+      ["onnx/model.onnx", ["onnx/model.onnx.part000", "onnx/model.onnx.part001"]],
+      ["config.json", ["config.json.part000"]],
+    ]),
+  });
+});
+
+test("resumePlan on joined parts resumes at a part boundary", () => {
+  const { sizes } = joinParts(new Map([["onnx/model.onnx.part000", PART_SIZE]]));
+  expect(resumePlan(EMBEDDER, sizes).at(-1)).toEqual({ path: "onnx/model.onnx", from: PART_SIZE, size: 90_387_606 });
 });
