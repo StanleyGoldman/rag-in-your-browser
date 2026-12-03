@@ -89,7 +89,7 @@ ${stage(
 <div id="lab-mem" class="lab-mem lab-well" hidden>
 <p class="lab-mem-head"><span id="lab-mem-title" class="lab-label">GPU memory the Lab is using</span> <span id="lab-mem-total" class="lab-status lab-mono">0 B</span></p>
 <div class="lab-mem-bar"><svg id="lab-mem-bar" viewBox="0 0 1000 14" preserveAspectRatio="none" role="img" aria-labelledby="lab-mem-title lab-mem-total">${["generator", "embedder", "working"].map((p) => `<rect class="lab-mem-${p}" y="0" height="14" x="0" width="0"></rect>`).join("")}<line id="lab-mem-mark" class="lab-mem-mark" x1="0" x2="0" y1="0" y2="14" vector-effect="non-scaling-stroke"></line></svg></div>
-<p class="lab-mem-scale lab-mono"><span>0</span><span id="lab-mem-need"></span><span id="lab-mem-max"></span></p>
+<p class="lab-mem-scale"><span>0</span><span id="lab-mem-need"></span><span id="lab-mem-max"></span></p>
 <ul class="lab-mem-parts">
 <li id="lab-mem-row-generator"><span class="lab-mem-key lab-mem-generator" aria-hidden="true"></span>The generator (step 1a) <span class="lab-mono"></span></li>
 <li id="lab-mem-row-embedder"><span class="lab-mem-key lab-mem-embedder" aria-hidden="true"></span>The embedder (step 1b) <span class="lab-mono"></span></li>
@@ -142,7 +142,7 @@ ${stage(
 ${stage(
   3,
   `<h3 class="lab-first">The map: every chunk, placed by meaning</h3>
-<p id="lab-map-status" class="lab-mono" aria-live="polite">The map appears once the embedder is loaded (step 1b) and there's text (step 2).</p>
+<p id="lab-map-status" class="lab-note" aria-live="polite">The map appears once the embedder is loaded (step 1b) and there's text (step 2).</p>
 <figure class="lab-map lab-well">
 <div class="lab-map-tools" role="group" aria-label="Zoom the map"><button type="button" id="lab-zoom-in" class="lab-btn lab-btn-icon" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="lab-zoom-out" class="lab-btn lab-btn-icon" aria-label="Zoom out" title="Zoom out" disabled>−</button><button type="button" id="lab-zoom-reset" class="lab-btn" disabled>Reset view</button><span id="lab-zoom-level" class="lab-mono" aria-live="polite">1×</span></div>
 <svg id="lab-map" viewBox="0 0 400 300" role="img" aria-labelledby="lab-map-caption"></svg>
@@ -155,7 +155,7 @@ ${stage(
 <p class="lab-slider"><label for="lab-overlap" class="lab-label">Overlap</label> <input type="range" id="lab-overlap" min="0" max="60" step="5" value="30" aria-describedby="lab-slider-hint"> <output id="lab-overlap-out" for="lab-overlap">30 words</output></p>
 <p id="lab-slider-hint" class="lab-hint" aria-live="polite">A paragraph longer than the size is cut into windows that share the overlap's words. The overlap is at most half the size.</p>
 <p id="lab-chunks" class="lab-hint" aria-live="polite">No text yet.</p>
-<p id="lab-embed-text" class="lab-mono" aria-live="polite"></p>
+<p id="lab-embed-text" class="lab-note" aria-live="polite"></p>
 </div>`,
   "lab-stage-wide",
 )}
@@ -164,7 +164,7 @@ ${stage(
   `<p><label for="lab-question">Your question</label></p>
 <p class="lab-ask-row"><input type="text" id="lab-question"> <button type="button" id="lab-ask" class="lab-btn lab-btn-primary" disabled>Ask</button> <button type="button" id="lab-clear-question" class="lab-btn" disabled>Clear</button></p>
 <p id="lab-ask-hint" class="lab-hint" aria-live="polite">Load both models first (step 1).</p>
-<p id="lab-embed-status" class="lab-mono" aria-live="polite"></p>
+<p id="lab-embed-status" class="lab-note" aria-live="polite"></p>
 <h3>Retrieved: the 3 chunks closest in meaning to the question</h3>
 <p class="lab-hint">The score is the cosine similarity of the chunk's embedding and the question's. 1 means the same meaning, 0 means unrelated.</p>
 <ol id="lab-retrieved" class="lab-log"></ol>
@@ -184,7 +184,7 @@ ${stage(
 <p id="lab-rag-status" class="lab-status" aria-live="polite">Not asked yet.</p>
 <p class="lab-sub">The answer</p>
 <pre id="lab-answer" class="lab-out" aria-live="polite"></pre>
-<p id="lab-speed" class="lab-mono"></p>
+<p id="lab-speed" class="lab-note"></p>
 <p class="lab-sub">The prompt it sees</p>
 <pre id="lab-prompt" class="lab-out"></pre>
 </section>`,
@@ -195,7 +195,7 @@ ${stage(6, `<section class="lab-side lab-side-alone lab-well" aria-labelledby="l
 <p id="lab-alone-status" class="lab-status" aria-live="polite">Not asked yet.</p>
 <p class="lab-sub">The answer</p>
 <pre id="lab-alone-answer" class="lab-out" aria-live="polite"></pre>
-<p id="lab-alone-speed" class="lab-mono"></p>
+<p id="lab-alone-speed" class="lab-note"></p>
 <p id="lab-alone-saved" class="lab-hint"></p>
 <p class="lab-sub">The prompt it sees</p>
 <pre id="lab-alone-prompt" class="lab-out"></pre>

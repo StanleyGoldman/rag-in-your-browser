@@ -127,7 +127,7 @@ Each target installs the npm dependencies first when they're missing or out of d
 ```
 dist/
 ├── lab.js       the Lab and Transformers.js, one ES module
-├── lab.css      the Lab's styles: its colours as --lab-* custom properties, its fonts and its layout
+├── lab.css      the Lab's styles: its colours and type scale as --lab-* custom properties, its fonts and its layout
 ├── fonts/       IBM Plex Sans and Mono (Latin-1 woff2), with their licence
 ├── index.html   the page make serve shows: the mount element, with shell.css
 └── ort/         ONNX Runtime's WebAssembly, loaded at run time from beside lab.js
