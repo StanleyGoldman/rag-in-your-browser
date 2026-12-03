@@ -119,6 +119,12 @@ The repository's Pages source must be set to **GitHub Actions** once (Settings â
 gh api -X POST repos/StanleyGoldman/rag-in-your-browser/pages -f build_type=workflow
 ```
 
+The `github-pages` environment that GitHub makes lets only `main` deploy, so the run a release tag starts fails at its deploy job, and the page keeps the version it had. To let release tags deploy, add a rule for them:
+
+```sh
+gh api -X POST repos/StanleyGoldman/rag-in-your-browser/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag
+```
+
 ## Which version a build is
 
 The build stamps a version into `lab.js`, shown small at the foot of the Lab. It comes from `git describe`: `0.2.0` in a clean checkout of tag `v0.2.0`, `0.2.0-3-g<commit>` three commits after it, the commit alone before the first release, `-dirty` with uncommitted changes, and `unknown` outside a git checkout. Set `LAB_VERSION` to override it, for a build from a source archive: `LAB_VERSION=0.2.0 make build`.
