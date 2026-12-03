@@ -23,6 +23,7 @@
 import { copyFile, mkdir, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
+import { labVersion } from "./release.mjs";
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const ORT_DIST = at("./node_modules/onnxruntime-web/dist/");
@@ -65,6 +66,8 @@ const options = {
   target: "es2022",
   minify: true,
   logLevel: "info",
+  // src/version.ts reads it: "1.2.3" in a build of tag v1.2.3 (release.mjs says the rest).
+  define: { __LAB_VERSION__: JSON.stringify(labVersion(at("."), process.env)) },
   plugins: [onnxRuntime, copies],
 };
 await rm(OUT, { recursive: true, force: true });

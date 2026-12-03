@@ -2,7 +2,7 @@
 # npm dependencies first when package-lock.json is newer than node_modules.
 
 .DEFAULT_GOAL := help
-.PHONY: help build serve check clean
+.PHONY: help build serve check clean release
 
 help: ## List the targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  make %-7s %s\n", $$1, $$2 }'
@@ -24,3 +24,6 @@ check: node_modules ## Type-check, run the tests, then build
 
 clean: ## Remove dist/
 	rm -rf dist
+
+release: node_modules ## Tag vx.y.z, push it and publish a GitHub Release: make release VERSION=x.y.z
+	node release.mjs "$(VERSION)"

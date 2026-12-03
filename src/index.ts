@@ -49,6 +49,7 @@ import {
 } from "./logic";
 import { SAMPLE, SAMPLE_NAME } from "./sample";
 import { download, listStored, removeStored, setMarker, storeAvailable, storedFiles } from "./store";
+import { showVersion, VERSION } from "./version";
 
 const LOCAL_MODEL_PATH = "/models/";
 
@@ -95,6 +96,7 @@ function ticker(target: HTMLElement) {
 }
 
 export async function mount(root: HTMLElement): Promise<void> {
+  showVersion(root, VERSION);
   const gpuStatus = el<HTMLElement>(root, "lab-gpu-status");
   const gpuTried = el<HTMLElement>(root, "lab-gpu-tried");
   const requests = el<HTMLOListElement>(root, "lab-requests");
