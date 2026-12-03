@@ -136,10 +136,11 @@ export async function mount(root: HTMLElement): Promise<void> {
   if (!picked.ok) {
     gpuStatus.textContent =
       picked.reason === "no-webgpu"
-        ? "This browser has no WebGPU, so the Lab can't run here. Try a current Chrome or Edge on a desktop, or Firefox with WebGPU turned on. There is no slower fallback."
+        ? "This browser has no WebGPU, so the Lab can't run here. Try a current Chrome or Edge on a desktop, or see How to turn WebGPU on below. There is no slower fallback."
         : picked.reason === "no-adapter"
-          ? "WebGPU is here, but the browser gave the Lab no GPU to use (it may be blocklisted or turned off). The Lab can't run here."
-          : "WebGPU is here, but no GPU it offers can run this model: it needs a real GPU with the shader-f16 feature, which many phones and older GPUs lack. The Lab can't run here.";
+          ? "WebGPU is here, but the browser gave the Lab no GPU to use: it's turned off or the GPU is blocklisted. On Linux this is the usual case; see How to turn WebGPU on below. The Lab can't run here as it is."
+          : "WebGPU is here, but no GPU it offers can run this model: it needs a real GPU with the shader-f16 feature, which many phones and older GPUs lack. In Chrome on Linux, turning Vulkan on can fix this; see How to turn WebGPU on below. The Lab can't run here as it is.";
+    (root.querySelector("#lab-gpu-help") as HTMLDetailsElement | null)?.setAttribute("open", "");
     gpuStatus.classList.add("lab-bad");
     root.classList.add("lab-stopped");
     for (const s of root.querySelectorAll(".lab-step .lab-status")) if (s !== gpuStatus) s.textContent = "";
