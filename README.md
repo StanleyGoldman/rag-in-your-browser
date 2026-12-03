@@ -60,15 +60,39 @@ The Lab uses two models: a generator writes the answers and an embedder embeds t
 | Qwen3 0.6B (default) | 578.9 MB | all-MiniLM-L6-v2 (default, fp32) | 91.1 MB | 384 | mean | none |
 | SmolLM2 360M Instruct | 274.8 MB | bge-small-en-v1.5 (fp32) | 133.8 MB | 384 | CLS | a question gets "Represent this sentence for searching relevant passages: " |
 | Qwen2.5 0.5B Instruct | 490.0 MB | snowflake-arctic-embed-xs (fp32) | 91.1 MB | 384 | CLS | as bge |
-| LFM2 1.2B | 763.9 MB | multilingual-e5-small (fp16) | 252.4 MB | 384 | mean | "query: " and "passage: " |
-| Gemma 3 1B | 783.9 MB | all-mpnet-base-v2 (fp16) | 218.8 MB | 768 | mean | none |
-| Llama 3.2 1B Instruct | 1.1 GB | nomic-embed-text-v1.5 (fp16) | 274.6 MB | 768 | mean | "search_query: " and "search_document: " |
+| LFM2 1.2B | 763.9 MB | multilingual-e5-small (fp32) | 487.4 MB | 384 | mean | "query: " and "passage: " |
+| Gemma 3 1B | 783.9 MB | all-mpnet-base-v2 (fp32) | 436.5 MB | 768 | mean | none |
+| Llama 3.2 1B Instruct | 1.1 GB | nomic-embed-text-v1.5 (fp32) | 548.0 MB | 768 | mean | "search_query: " and "search_document: " |
 
 Each entry in `GENERATORS` and `EMBEDDERS` (`src/logic.ts`) pins a Hugging Face repo to a commit, with every file's exact size, its dtype and, for an embedder, its pooling and the labels its model card asks for.
 
 The three bigger generators keep their weights as external data: `onnx/model_q4f16.onnx` holds only the graph, and `onnx/model_q4f16.onnx_data` beside it holds the weights. A weights file of 1 GB or more in one piece doesn't load: ONNX Runtime copies it into its WebAssembly memory (4 GB at most) more than once, and session creation fails with `std::bad_alloc`. Llama 3.2 1B (1.2 GB, from `onnx-community/Llama-3.2-1B-Instruct-q4f16`) and Qwen3 1.7B (1.4 GB) failed this way in Firefox, so the list has Llama's split export instead and no Qwen3 1.7B. When a load does fail with `std::bad_alloc`, the Lab says which of the two it likely is. Keep a model added to the list under about 600 MB per `.onnx` file. The Lab adds those labels before the question and each chunk. To add a model, read its files and sizes at a commit from `https://huggingface.co/api/models/<repo>?blobs=true`. A different embedder can give vectors of another length: the Lab embeds the text again and the map says how many numbers there are. The memory the stage 1 note asks for grows with the generator's weights (about 1.75 times their size, at least 1 GB).
 
-Only the Qwen3 0.6B and all-MiniLM-L6-v2 pair has been run all the way through on a GPU. The others are known Transformers.js ONNX exports with the files the Lab needs, but they haven't each been tried in the Lab yet.
+No listed model is fp16. Transformers.js checks whether fp16 works by asking the browser for its default GPU, not the one the Lab opened, and refuses an fp16 model when that GPU lacks shader-f16. On a laptop with an NVIDIA and an Intel GPU, Chrome on Linux gave the NVIDIA one without shader-f16 while the Lab ran on the Intel one, so fp16 embedders failed with "The device (webgpu) does not support fp16". The Lab now explains that message. q4f16 doesn't go through that check.
+
+**Tried in Chrome 158 on Linux** (Intel Xe-LPG GPU, on 2026-12-03), each with the one-file sample and the question "When did the storm wreck the boat shed?" (the answer, 1938, is in paragraph 4):
+
+| Generator, with all-MiniLM-L6-v2 | Load | Answer with retrieval | Speed |
+| --- | --- | --- | --- |
+| Qwen3 0.6B | 2.1 s | "1938" | 20–28 tok/s |
+| SmolLM2 360M Instruct | 0.9 s | "1939" | 27 tok/s |
+| LFM2 1.2B | 1.0 s | "1938" | 15 tok/s |
+| Gemma 3 1B | 1.7 s | a sentence from another paragraph | 12 tok/s |
+| Qwen2.5 0.5B Instruct | 2.0 s | repeated words, no sentence | 17 tok/s |
+| Llama 3.2 1B Instruct | 3.0 s | repeated words, no sentence | 12 tok/s |
+
+Qwen2.5 and Llama load and run, but their output is broken on this GPU, likely from q4f16's 16-bit math. They may work on another GPU.
+
+| Embedder, with Qwen3 0.6B | Numbers | Paragraph 4's rank | Answer |
+| --- | --- | --- | --- |
+| all-MiniLM-L6-v2 | 384 | 1st | "1938" |
+| bge-small-en-v1.5 | 384 | not in the top 3 | "the context doesn't say" |
+| snowflake-arctic-embed-xs | 384 | not in the top 3 | "the context doesn't say" |
+| multilingual-e5-small | 384 | 1st | "1938" |
+| all-mpnet-base-v2 | 768 | 3rd | a sentence from another paragraph |
+| nomic-embed-text-v1.5 | 768 | 1st | "November 1898", a date from another paragraph |
+
+The question is the sample's hard one: it shares no word but "the" with its answer, so it tests meaning rather than keywords.
 
 **Download them in the Lab.** This is the recommended way. Stage 1, Models, holds both models in one panel, a row each with a menu and a Download button that shows the chosen model's size. Pressing it fetches the model's files from Hugging Face, at its pinned commit, into the browser's private storage for the site, in a folder of its own (`models/<name>@<commit>/`), so each model you download is kept apart and switching back loads it without the network. Nothing downloads until you press a button. A download can be cancelled and resumed later, and Remove deletes the chosen model only. The menus remember your choice in the browser's local storage.
 

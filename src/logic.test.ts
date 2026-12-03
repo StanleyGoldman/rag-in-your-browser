@@ -558,3 +558,16 @@ test("explainLoadError says what an out-of-memory load means: one weights file t
   expect(explainLoadError(oom, llama)).toBe(`${oom}. The browser ran out of memory setting the model up. Close other tabs and try again, or pick a smaller model.`);
   expect(explainLoadError("device lost", llama)).toBe("device lost");
 });
+
+test("no listed model is fp16: Transformers.js checks fp16 on the browser's default GPU, not the Lab's, and refuses when that one lacks shader-f16", () => {
+  for (const s of [...GENERATORS, ...EMBEDDERS]) expect(s.dtype, s.id).not.toBe("fp16");
+  const msg = "The device (webgpu) does not support fp16.";
+  expect(explainLoadError(msg, EMBEDDER)).toBe(
+    `${msg} Transformers.js asks the browser's default GPU whether it can run fp16, and on this computer that GPU can't, though the one the Lab uses can. Pick an fp32 or q4f16 model instead.`,
+  );
+});
+
+test("folderModel takes an embedder folder's fp16 weights only when it has no other kind", () => {
+  const files = disk({ "config.json": 1, "tokenizer.json": 2, "tokenizer_config.json": 3, "onnx/model_fp16.onnx": 40, "onnx/model_q4f16.onnx": 20 });
+  expect(folderModel(EMBEDDER, "e", files, {}).spec!.dtype).toBe("q4f16");
+});

@@ -353,17 +353,20 @@ export const GENERATORS: readonly ModelSpec[] = [
 ];
 
 /**
- * The embedders the menu offers, all-MiniLM-L6-v2 (the default) first. fp32
- * for the small ones, fp16 for the bigger; each with the pooling it was
- * trained with and the labels its model card asks for.
+ * The embedders the menu offers, all-MiniLM-L6-v2 (the default) first, all
+ * fp32, each with the pooling it was trained with and the labels its model
+ * card asks for. Not fp16: Transformers.js checks fp16 support on the
+ * browser's default GPU rather than on the Lab's device, and refuses fp16
+ * when that GPU lacks shader-f16 (a laptop's NVIDIA GPU under Chrome on
+ * Linux, while the Lab runs on its Intel one). q4f16 skips that check.
  */
 export const EMBEDDERS: readonly ModelSpec[] = [
   embedder("all-minilm-l6-v2", "all-MiniLM-L6-v2", "Xenova/all-MiniLM-L6-v2", "751bff37182d3f1213fa05d7196b954e230abad9", "fp32", [650, 711_661, 366, 90_387_606], "mean"),
   embedder("bge-small-en-v1.5", "bge-small-en-v1.5", "Xenova/bge-small-en-v1.5", "ea104dacec62c0de699686887e3f920caeb4f3e3", "fp32", [683, 711_396, 366, 133_093_490], "cls", { query: BGE_QUERY, passage: "" }),
   embedder("arctic-embed-xs", "snowflake-arctic-embed-xs", "Snowflake/snowflake-arctic-embed-xs", "d8c86521100d3556476a063fc2342036d45c106f", "fp32", [737, 711_649, 1_433, 90_387_631], "cls", { query: BGE_QUERY, passage: "" }),
-  embedder("multilingual-e5-small", "multilingual-e5-small", "Xenova/multilingual-e5-small", "761b726dd34fb83930e26aab4e9ac3899aa1fa78", "fp16", [658, 17_082_730, 443, 235_336_732], "mean", { query: "query: ", passage: "passage: " }),
-  embedder("all-mpnet-base-v2", "all-mpnet-base-v2", "Xenova/all-mpnet-base-v2", "e086c5e0b3a57b0ce46dd6d9c0662948860b35f3", "fp16", [591, 710_944, 357, 218_117_164], "mean"),
-  embedder("nomic-embed-v1.5", "nomic-embed-text-v1.5", "nomic-ai/nomic-embed-text-v1.5", "e9b6763023c676ca8431644204f50c2b100d9aab", "fp16", [2_538, 711_396, 1_191, 273_859_028], "mean", { query: "search_query: ", passage: "search_document: " }),
+  embedder("multilingual-e5-small", "multilingual-e5-small", "Xenova/multilingual-e5-small", "761b726dd34fb83930e26aab4e9ac3899aa1fa78", "fp32", [658, 17_082_730, 443, 470_268_533], "mean", { query: "query: ", passage: "passage: " }),
+  embedder("all-mpnet-base-v2", "all-mpnet-base-v2", "Xenova/all-mpnet-base-v2", "e086c5e0b3a57b0ce46dd6d9c0662948860b35f3", "fp32", [591, 710_944, 357, 435_826_547], "mean"),
+  embedder("nomic-embed-v1.5", "nomic-embed-text-v1.5", "nomic-ai/nomic-embed-text-v1.5", "e9b6763023c676ca8431644204f50c2b100d9aab", "fp32", [2_538, 711_396, 1_191, 547_310_275], "mean", { query: "search_query: ", passage: "search_document: " }),
 ];
 
 /** Qwen3 0.6B, q4f16: writes the answer by default. */
@@ -395,6 +398,8 @@ export function weightsBytes(spec: ModelSpec): number {
  * piece, which the Lab can't fix, or a browser short of memory.
  */
 export function explainLoadError(message: string, spec: ModelSpec): string {
+  if (/does not support fp16/.test(message))
+    return `${message} Transformers.js asks the browser's default GPU whether it can run fp16, and on this computer that GPU can't, though the one the Lab uses can. Pick an fp32 or q4f16 model instead.`;
   if (!/bad_alloc/.test(message)) return message;
   const single = spec.files.find((f) => f.path.endsWith(".onnx") && f.size >= 1e9);
   if (single && !spec.files.some((f) => f.path.startsWith(`${single.path}_data`)))
@@ -429,7 +434,7 @@ export function matchCurated(files: Map<string, { size: number }>, list: readonl
 }
 
 /** The weights to try in a folder, best first: the chosen model's format, then the kind's usual order. */
-const DTYPE_ORDER: Record<ModelKind, Dtype[]> = { generator: ["q4f16", "q4", "fp16", "q8", "fp32"], embedder: ["fp32", "fp16", "q8", "q4f16", "q4"] };
+const DTYPE_ORDER: Record<ModelKind, Dtype[]> = { generator: ["q4f16", "q4", "fp16", "q8", "fp32"], embedder: ["fp32", "q4f16", "q4", "q8", "fp16"] };
 
 const parse = (text: string | undefined): Record<string, unknown> | null => {
   if (text === undefined) return null;

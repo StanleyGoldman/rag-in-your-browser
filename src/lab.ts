@@ -307,6 +307,8 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   /** Each step's role and number, for messages. */
   const STEPS: Record<Model, { role: string; step: string }> = { generator: GENERATOR, embedder: EMBEDDER };
   const loading = new Set<Model>();
+  /** The models downloading now: Ask waits for them, since each loads when its download ends. */
+  const downloads = new Set<Model>();
   let busy = false;
   /** The last question asked and its embedding: the Q on the map, and what the lists in step 4 rank against. */
   let lastQuestion: { text: string; vector: Float32Array } | null = null;
@@ -328,6 +330,8 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     const why =
       wait.length > 0
         ? `Loading ${wait.join(" and ")}.`
+        : downloads.size > 0 && !busy
+          ? `Downloading ${[...downloads].map(named).join(" and ")}: Ask waits until it's loaded.`
         : missing.length > 0
           ? `Load ${missing.map(named).join(" and ")} first.`
           : busy
@@ -415,16 +419,19 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     let have = 0;
     /** Bumped on each new choice, so a slow storage read for an earlier one doesn't overwrite the buttons. */
     let generation = 0;
+    /** True until the chosen model's storage is read: the button doesn't yet know whether to offer Download or Load. */
+    let checking = true;
 
     const sync = () => {
       const isLoading = loading.has(kind);
-      input.disabled = isLoading || downloading !== null;
-      select.disabled = downloading !== null || isLoading;
+      // While the Lab answers, a load or a removal would pull a model out from under the run (ONNX Runtime fails, or the tab hangs).
+      input.disabled = isLoading || downloading !== null || busy;
+      select.disabled = downloading !== null || isLoading || busy;
       dl.hidden = downloading !== null;
       cancel.hidden = downloading === null;
-      dl.disabled = !canStore || isLoading || (offer.action === "load" && loadedFromStore === chosen[kind]);
+      dl.disabled = !canStore || checking || isLoading || busy || (offer.action === "load" && loadedFromStore === chosen[kind]);
       remove.hidden = offer.remove === null || downloading !== null;
-      remove.disabled = isLoading;
+      remove.disabled = isLoading || busy;
       remove.textContent = offer.remove ?? "";
       dl.textContent = offer.label;
     };
@@ -440,6 +447,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       const mine = ++generation;
       const stored = storedState(spec, joinParts(await store.list(spec)).sizes);
       if (mine !== generation) return;
+      checking = false;
       offer = hubOffer(stored, spec);
       have = stored.kind === "partial" ? stored.have : stored.kind === "complete" ? stored.total : 0;
       if (said !== undefined) setStatus(hubStatus, said, hubStatus.className.includes("lab-bad") ? "lab-bad" : "");
@@ -459,6 +467,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       el<HTMLElement>(root, `lab-${id}-hf`).textContent = hfCommand(spec);
       el<HTMLElement>(root, `lab-${id}-tree`).textContent = folderTree(spec);
       offer = hubOffer({ kind: "none" }, spec);
+      checking = canStore;
       showChosen();
       sync();
       return refreshHub();
@@ -577,6 +586,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         return loadStored();
       }
       downloading = new AbortController();
+      downloads.add(kind);
       sync();
       ready();
       hubProgress.hidden = false;
@@ -614,7 +624,9 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         if (name !== "AbortError") console.error(err);
       } finally {
         downloading = null;
+        downloads.delete(kind);
         hubProgress.hidden = true;
+        ready();
       }
       await refreshHub(hubStatus.textContent ?? undefined);
       if (ok) await loadStored();

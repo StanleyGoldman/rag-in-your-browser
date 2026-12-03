@@ -433,8 +433,8 @@ test("the embedder's labels go before the chunks and the question, and the map s
   const r = await mounted(runtime);
   choose(r, "emb", "multilingual-e5-small");
   choose(r, "gen", "smollm2-360m");
-  await vi.waitFor(() => expect(button(r, /^Download · 252/)).toHaveLength(1));
-  button(r, /^Download · 252/)[0].click();
+  await vi.waitFor(() => expect(button(r, /^Download · 487/)).toHaveLength(1));
+  button(r, /^Download · 487/)[0].click();
   await vi.waitFor(() => expect(text(r)).toContain("Loaded multilingual-e5-small"));
   button(r, /^Download · 274/)[0].click();
   await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
@@ -445,4 +445,62 @@ test("the embedder's labels go before the chunks and the question, and the map s
   typeInto(r.querySelector<HTMLInputElement>("#lab-question")!, "Who kept the light?");
   button(r, /^Ask$/)[0].click();
   await vi.waitFor(() => expect(seen).toContain("query: Who kept the light?"));
+});
+
+test("while the Lab answers, no model can be loaded, swapped or removed: that would pull the model out from under the run", async () => {
+  const { runtime } = fakeRuntime();
+  // The first answer waits until the test lets it finish; the second is written at once.
+  let finish = () => {};
+  let held = false;
+  const base = runtime.loadGenerator;
+  runtime.loadGenerator = async (...args) => ({
+    ...(await base(...args)),
+    generate: (_m, on) =>
+      new Promise<void>((resolve) => {
+        on.token();
+        on.text("Partly");
+        if (held) return resolve();
+        held = true;
+        finish = resolve;
+      }),
+  });
+  const r = await mounted(runtime);
+  await vi.waitFor(() => expect(button(r, /^Download · 578/)).toHaveLength(1));
+  button(r, /^Download · 578/)[0].click();
+  await vi.waitFor(() => expect(button(r, /^Download · 91/)).toHaveLength(1));
+  button(r, /^Download · 91/)[0].click();
+  await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
+  button(r, /^One file$/)[0].click();
+  typeInto(r.querySelector<HTMLInputElement>("#lab-question")!, "Who kept the light?");
+  button(r, /^Ask$/)[0].click();
+  await vi.waitFor(() => expect(text(r.querySelector("#lab-answer")!)).toBe("Partly"));
+  const controls = (id: "gen" | "emb") => ["choice", "download", "remove", "folder"].map((c) => r.querySelector<HTMLInputElement>(`#lab-${id}-${c}`)!.disabled);
+  expect([...controls("gen"), ...controls("emb")]).toEqual(Array(8).fill(true));
+  finish();
+  await vi.waitFor(() => expect(controls("gen")[0]).toBe(false));
+  expect(controls("emb")[0]).toBe(false);
+});
+
+test("a menu switch to a stored model offers nothing until the Lab has read what's stored", async () => {
+  const fake = fakeRuntime();
+  const r = await mounted(fake.runtime);
+  choose(r, "gen", "smollm2-360m");
+  await vi.waitFor(() => expect(button(r, /^Download · 274/)).toHaveLength(1));
+  button(r, /^Download · 274/)[0].click();
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded SmolLM2 360M Instruct"));
+  // Another model in use, so SmolLM2's Load is on offer.
+  choose(r, "gen", "qwen3-0.6b");
+  await vi.waitFor(() => expect(button(r, /^Download · 578/)).toHaveLength(1));
+  button(r, /^Download · 578/)[0].click();
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded Qwen3 0.6B"));
+  // A slow read of the storage: until it answers, the button can't be pressed.
+  let answer = () => {};
+  const list = fake.runtime.store.list;
+  fake.runtime.store.list = (spec) => new Promise((resolve) => (answer = () => resolve(list(spec))));
+  choose(r, "gen", "smollm2-360m");
+  const dl = r.querySelector<HTMLButtonElement>("#lab-gen-download")!;
+  expect(dl.disabled).toBe(true);
+  answer();
+  await vi.waitFor(() => expect(text(dl)).toBe("Load · 274.8 MB"));
+  expect(dl.disabled).toBe(false);
 });
