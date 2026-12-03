@@ -30,16 +30,22 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   const r = await mounted(fakeRuntime().runtime);
   // Six numbered stages on one sideways strip, the models first; a pill in the header for each.
   // Each heading says what happens there; each pill is a short name for it.
-  expect([...r.querySelectorAll(".lab-strip > .lab-step > h2")].map(text)).toEqual(["1 Get the two models", "2 Add the text to search", "3 Cut the text into chunks", "4 Ask, and find the closest chunks", "5 The answer from those chunks", "6 The answer without them"]);
+  expect([...r.querySelectorAll(".lab-strip .lab-step > h2")].map(text)).toEqual(["1 Get the two models", "2 Add the text to search", "3 Cut the text into chunks", "4 Ask, and find the closest chunks", "5 The answer from those chunks", "6 The answer without them"]);
   expect([...r.querySelectorAll("nav .lab-pill")].map(text)).toEqual(["1 Models", "2 Your files", "3 Chunks", "4 Ask and retrieve", "5 With retrieval", "6 The model alone"]);
+  // Stages 5 and 6 share one grid, so their answers and prompts line up; each side's timing lines sit in one row.
+  expect([...r.querySelectorAll(".lab-strip > .lab-pair > .lab-step")].map((s) => s.id)).toEqual(["lab-stage-5", "lab-stage-6"]);
+  expect([...r.querySelectorAll(".lab-pair .lab-side")].map((s) => [...s.children].map((c) => c.tagName.toLowerCase()))).toEqual([
+    ["p", "p", "pre", "div", "p", "pre"],
+    ["p", "p", "pre", "div", "p", "pre"],
+  ]);
   const all = text(r);
   // The desktop and phone note.
   expect(all).toContain("Best on a desktop");
   expect(all).toContain("about 670 MB in all");
-  // The phone note stays in sight, in stage 1, not behind a closed <details>.
+  // The phone note stays in sight, in the header's intro, whose fold starts open.
   const desktop = r.querySelector(".lab-desktop")!;
-  expect(desktop.closest("#lab-stage-1")).not.toBeNull();
-  expect(desktop.closest("details")).toBeNull();
+  expect(desktop.closest("header .lab-intro")).not.toBeNull();
+  expect(desktop.closest("details")!.open).toBe(true);
   // How to turn WebGPU on, with the Linux flags.
   expect(all).toContain("chrome://flags");
   expect(all).toContain("#enable-unsafe-webgpu");
@@ -55,8 +61,9 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   expect([...r.querySelectorAll("input[type=range]")]).toHaveLength(2);
   expect(r.querySelector("svg")).not.toBeNull();
   expect(all).toContain("Every chunk, by score");
-  // Step 1 says what the whole Lab does before it asks for any download.
-  expect(all).toContain("This Lab runs retrieval-augmented generation (RAG) end to end in this tab.");
+  // The header says what the whole Lab does, above every stage, in a fold that starts open.
+  expect(text(r.querySelector("header .lab-title")!)).toBe("RAG in your browser");
+  expect(text(r.querySelector("header .lab-intro")!)).toContain("This Lab runs retrieval-augmented generation (RAG) end to end in this tab.");
   expect(text(r.querySelector(".lab-step")!)).toContain("WebGPU is ready");
   // The release, small at the foot (src/version.ts; "dev" unstamped).
   expect(text(r.lastElementChild!)).toBe("Lab version dev");
@@ -149,7 +156,13 @@ test("the GPU memory gauge counts each model's buffers, and the working space, a
   // A device whose buffers the gauge can count; the models make theirs as they load, as ONNX Runtime does.
   const device = { createBuffer: (d: { size: number }) => ({ size: d.size, destroy: () => {} }) };
   type Made = { size: number; destroy(): void };
-  const make = (dev: unknown, size: number) => (dev as typeof device).createBuffer({ size }) as Made;
+  // Every buffer is kept, as a loaded model keeps its own: the gauge stops counting one the garbage collector takes (gpu-memory.ts), so a buffer dropped here could vanish mid-test.
+  const kept: Made[] = [];
+  const make = (dev: unknown, size: number) => {
+    const b = (dev as typeof device).createBuffer({ size }) as Made;
+    kept.push(b);
+    return b;
+  };
   let scratch: Made | null = null;
   const base = fakeRuntime();
   const { runtime } = fakeRuntime({
