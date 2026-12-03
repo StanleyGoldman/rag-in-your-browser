@@ -5,12 +5,13 @@ import { F16, fakeRuntime } from "./fake-runtime";
 import { mount } from "./lab";
 import { EMBEDDERS, GENERATOR, GENERATORS, MAP_MAX_ZOOM } from "./logic";
 import type { Runtime } from "./runtime";
+import { TEST_GISTS } from "./test-gists";
 
 let root: HTMLElement;
 async function mounted(runtime: Runtime): Promise<HTMLElement> {
   root = document.createElement("div");
   document.body.append(root);
-  await mount(root, runtime);
+  await mount(root, runtime, TEST_GISTS);
   return root;
 }
 
@@ -19,6 +20,13 @@ afterEach(() => {
   localStorage.clear();
 });
 
+/** Picks sample `i` in stage 2's menu and uses it, waiting until its files are in. */
+async function useSample(r: HTMLElement, i: number): Promise<void> {
+  const choice = r.querySelector<HTMLSelectElement>("#lab-sample-choice")!;
+  choice.value = String(i);
+  r.querySelector<HTMLButtonElement>("#lab-sample-load")!.click();
+  await vi.waitFor(() => expect(r.querySelector("#lab-file-status")!.textContent).toMatch(/^Using the sample/));
+}
 const text = (e: Element) => (e.textContent ?? "").replace(/\s+/g, " ");
 const button = (r: HTMLElement, label: RegExp) => {
   const found = [...r.querySelectorAll("button")].filter((b) => label.test(b.textContent ?? ""));
@@ -53,8 +61,8 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   expect(all).toContain('hf download onnx-community/Qwen3-0.6B-ONNX --revision 79346d370dfae34801d26993fda9ae2372900fd0 --include "*.json" --include "onnx/model_q4f16.onnx*" --local-dir ~/Downloads/qwen3-0.6b');
   expect(all).toContain('hf download Xenova/all-MiniLM-L6-v2 --revision 751bff37182d3f1213fa05d7196b954e230abad9 --include "*.json" --include "onnx/model.onnx*" --local-dir ~/Downloads/all-minilm-l6-v2');
   // The rest of the stages: input, chunking, the map, the ranked chunks and both answers.
-  button(r, /^One file$/);
-  button(r, /^Several files$/);
+  expect([...r.querySelectorAll("#lab-sample-choice option")].map(text)).toEqual(["Harbor Point lighthouse", "Alder Street garden"]);
+  button(r, /^Use the sample$/);
   expect(r.querySelector("textarea")).not.toBeNull();
   expect([...r.querySelectorAll("input[type=range]")]).toHaveLength(2);
   expect(r.querySelector("svg")).not.toBeNull();
@@ -322,24 +330,44 @@ test("files: make one, name it, write in it, open another, and remove them", asy
   expect(listed(r)).toEqual(["untitled.md2 words"]);
 });
 
-test("files: the one-file sample, then the several-file one, which replaces it", async () => {
-  const r = await mounted(fakeRuntime().runtime);
-  button(r, /^One file$/)[0].click();
+test("files: a sample is a pinned gist, which replaces the files and lists its description's questions", async () => {
+  const { runtime, fetched } = fakeRuntime();
+  const r = await mounted(runtime);
+  await useSample(r, 0);
   expect(listed(r)).toHaveLength(1);
-  button(r, /^Several files$/)[0].click();
+  expect(fetched).toContain(`https://api.github.com/gists/${TEST_GISTS[0].id}/${TEST_GISTS[0].revision}`);
+  expect(text(r.querySelector("#lab-file-status")!)).toBe('Using the sample "Harbor Point lighthouse", one file. A made-up lighthouse. Questions to try:');
+  const prompts = () => [...r.querySelectorAll("#lab-sample-prompts li")].map(text);
+  expect(prompts()).toEqual(["When did the storm wreck the boat shed?", "Who was the first keeper of the Harbor Point lighthouse?"]);
+
+  await useSample(r, 1);
+  // A gist holds no folders: the files sit flat in a folder named for the sample.
   expect(listed(r).map((l) => l.replace(/\d+ words$/, ""))).toEqual([
-    "alder-street-garden/notes/calendar.md",
-    "alder-street-garden/notes/compost.md",
+    "alder-street-garden/calendar.md",
+    "alder-street-garden/compost.md",
     "alder-street-garden/plots.md",
     "alder-street-garden/README.md",
     "alder-street-garden/rules.md",
   ]);
   // The folder they share is said once, above the list.
   expect(text(r.querySelector("#lab-docs-root")!)).toBe("alder-street-garden/");
-  expect(text(r.querySelectorAll(".lab-doc-pick")[0])).toBe("notes/calendar.md76 words");
+  expect(text(r.querySelectorAll(".lab-doc-pick")[0])).toBe("calendar.md76 words");
   // The README opens first, as a reader would start.
   expect(r.querySelector<HTMLInputElement>("#lab-doc-name")!.value).toBe("alder-street-garden/README.md");
   expect(text(r.querySelector("#lab-chunks")!)).toContain("in 5 files");
+  expect(prompts()).toHaveLength(2);
+
+  // Anything else said in the hint takes the questions away.
+  button(r, /^New file$/)[0].click();
+  expect(prompts()).toEqual([]);
+  expect(r.querySelector<HTMLElement>("#lab-sample-prompts")!.hidden).toBe(true);
+});
+
+test("files: with no samples listed, the samples' box is hidden", async () => {
+  root = document.createElement("div");
+  document.body.append(root);
+  await mount(root, fakeRuntime().runtime, []);
+  expect(root.querySelector<HTMLElement>("#lab-samples")!.hidden).toBe(true);
 });
 
 test("files: a folder adds its .txt and .md files under their paths, skipping hidden ones, and a file of the same name replaces one", async () => {
@@ -363,6 +391,51 @@ test("files: a folder adds its .txt and .md files under their paths, skipping hi
   await vi.waitFor(() => expect(listed(r)).toEqual(["docs/a.md3 words", "docs/sub/b.txt2 words"]));
 });
 
+test("files: a gist adds its .txt and .md files under a folder named for it, reading a cut-short file from its raw link", async () => {
+  const id = "6cad326836d38bd3a7ae";
+  const raw = "https://gist.githubusercontent.com/octocat/6cad326836d38bd3a7ae/raw/abc/long.txt";
+  const { runtime, fetched } = fakeRuntime({
+    fetch: async (input) => {
+      fetched.push(String(input));
+      if (String(input) === `https://api.github.com/gists/${id}`)
+        return Response.json({
+          id,
+          owner: { login: "octocat" },
+          files: {
+            "a.md": { filename: "a.md", content: "One two." },
+            "long.txt": { filename: "long.txt", content: "Cut", truncated: true, raw_url: raw },
+            "x.py": { filename: "x.py", content: "pass" },
+          },
+        });
+      if (String(input) === raw) return new Response("Three four five.");
+      return new Response(null, { status: 404 });
+    },
+  });
+  const r = await mounted(runtime);
+  const input = r.querySelector<HTMLInputElement>("#lab-gist")!;
+  const add = r.querySelector<HTMLButtonElement>("#lab-gist-load")!;
+  expect(add.disabled).toBe(true);
+  input.value = `https://gist.github.com/octocat/${id}`;
+  input.dispatchEvent(new Event("input"));
+  expect(add.disabled).toBe(false);
+  add.click();
+  await vi.waitFor(() => expect(listed(r)).toEqual(["gist-octocat-6cad326/a.md2 words", "gist-octocat-6cad326/long.txt3 words"]));
+  expect(fetched).toContain(raw);
+  expect(text(r.querySelector("#lab-file-status")!)).toMatch(/Read 2 files, .* from gist 6cad326836d38bd3a7ae\. Skipped 1/);
+  expect(input.value).toBe("");
+
+  input.value = "not a gist";
+  input.dispatchEvent(new Event("input"));
+  add.click();
+  await vi.waitFor(() => expect(text(r.querySelector("#lab-file-status")!)).toContain("isn't a gist link or id"));
+
+  input.value = "abcdef01";
+  input.dispatchEvent(new Event("input"));
+  add.click();
+  await vi.waitFor(() => expect(text(r.querySelector("#lab-file-status")!)).toContain("no gist with that id"));
+  expect(listed(r)).toHaveLength(2);
+});
+
 test("the map colours each dot by its file, with a key, once there's more than one file", async () => {
   const { runtime } = fakeRuntime();
   // Vectors that differ, so the map has spread to draw.
@@ -372,12 +445,12 @@ test("the map colours each dot by its file, with a key, once there's more than o
   button(r, /^Download · 91/)[0].click();
   await vi.waitFor(() => expect(text(r)).toContain("Loaded all-MiniLM-L6-v2"));
 
-  button(r, /^One file$/)[0].click();
+  await useSample(r, 0);
   await vi.waitFor(() => expect(r.querySelectorAll("#lab-map .lab-pt").length).toBeGreaterThan(3));
   expect(r.querySelector("#lab-map")!.classList.contains("lab-map-files")).toBe(false);
   expect(r.querySelectorAll("#lab-map-legend li")).toHaveLength(0);
 
-  button(r, /^Several files$/)[0].click();
+  await useSample(r, 1);
   await vi.waitFor(() => expect(r.querySelectorAll("#lab-map-legend li")).toHaveLength(5));
   expect(r.querySelector("#lab-map")!.classList.contains("lab-map-files")).toBe(true);
   // Each dot's colour class is its file's, the same as that file's swatch in the list.
@@ -404,7 +477,7 @@ async function withSample(): Promise<HTMLElement> {
   await vi.waitFor(() => expect(text(r)).toContain("Loaded all-MiniLM-L6-v2"));
   button(r, /^Download · 578/)[0].click();
   await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
-  button(r, /^One file$/)[0].click();
+  await useSample(r, 0);
   await vi.waitFor(() => expect(r.querySelectorAll("#lab-map .lab-pt").length).toBeGreaterThan(3));
   return r;
 }
@@ -502,7 +575,7 @@ test("the map's zoom buttons: in, out, and Reset view back to every chunk", asyn
   // New chunks start from the whole map again.
   zin.click();
   await vi.waitFor(() => expect(level()).toBe("2×"));
-  button(r, /^Several files$/)[0].click();
+  await useSample(r, 1);
   await vi.waitFor(() => expect(level()).toBe("1×"));
 });
 
@@ -656,7 +729,7 @@ test("the embedder's labels go before the chunks and the question, and the map s
   await vi.waitFor(() => expect(text(r)).toContain("Loaded multilingual-e5-small"));
   button(r, /^Download · 274/)[0].click();
   await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
-  button(r, /^One file$/)[0].click();
+  await useSample(r, 0);
   await vi.waitFor(() => expect(seen.length).toBeGreaterThan(3));
   expect(seen.every((t) => t.startsWith("passage: "))).toBe(true);
   await vi.waitFor(() => expect(text(r.querySelector("#lab-map-caption")!)).toContain("turns each chunk into 4 numbers"));
@@ -688,7 +761,7 @@ test("while the Lab answers, no model can be loaded, swapped or removed: that wo
   await vi.waitFor(() => expect(button(r, /^Download · 91/)).toHaveLength(1));
   button(r, /^Download · 91/)[0].click();
   await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
-  button(r, /^One file$/)[0].click();
+  await useSample(r, 0);
   typeInto(r.querySelector<HTMLInputElement>("#lab-question")!, "Who kept the light?");
   button(r, /^Ask$/)[0].click();
   await vi.waitFor(() => expect(text(r.querySelector("#lab-answer")!)).toBe("Partly"));

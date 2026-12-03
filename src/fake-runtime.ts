@@ -4,14 +4,15 @@
 import type { Adapter } from "./gpu";
 import { COMPLETE_MARKER, hubUrl, PART_SIZE, partPath, type ModelSpec } from "./logic";
 import type { Generator, Runtime, Settings } from "./runtime";
+import { TEST_GIST_API } from "./test-gists";
 
 export const F16: Adapter = { features: new Set(["shader-f16"]), requestDevice: async () => ({}) };
 
 /**
  * A GPU that fits, an empty store whose download fills it at once (fetching
  * one file from Hugging Face through `fetch`, as a real download would), and
- * models that load straight away. The generator writes "An answer." in three
- * tokens; the embedder gives every text the same vector.
+ * models that load straight away, and the test gists from GitHub. The
+ * generator writes "An answer." in three tokens; the embedder gives every text the same vector.
  */
 export function fakeRuntime(over: Partial<Runtime> = {}) {
   const configured: Settings[] = [];
@@ -55,9 +56,11 @@ export function fakeRuntime(over: Partial<Runtime> = {}) {
         onProgress({ path: spec.files[0].path, host: "huggingface.co", done: 1, total: 2, bytesPerSecond: 0 });
       },
     },
+    // Answers for the test gists (test-gists.ts), as GitHub's API would; a 404 for anything else.
     fetch: async (input) => {
       fetched.push(String(input));
-      return new Response(null, { status: 404 });
+      const gist = TEST_GIST_API.get(String(input));
+      return gist ? Response.json(gist) : new Response(null, { status: 404 });
     },
     watchResources: () => {},
     ...over,

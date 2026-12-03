@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapHeight, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
-import { GARDEN, SAMPLE } from "./sample";
+import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapHeight, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, gistFiles, gistId, gistProblem, gistQuestions, sampleFolder, gistApiUrl, SAMPLE_GISTS, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
+import { GARDEN, SAMPLE } from "./test-gists";
 
 test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs", () => {
   expect(splitParagraphs("one\nstill one\n\ntwo\r\n  \r\nthree\n\n\n\n")).toEqual(["one\nstill one", "two", "three"]);
@@ -664,4 +664,75 @@ test("mapHeight: 0.7 of the width when there's room, the room when there isn't, 
   expect(mapHeight(800, 420)).toBe(420);
   expect(mapHeight(800, 100)).toBe(360);
   expect(mapHeight(400, 100)).toBe(240);
+});
+
+test("gistId reads a gist's id from its id, its page or a raw file link", () => {
+  const id = "6cad326836d38bd3a7ae";
+  for (const typed of [
+    id,
+    `  ${id.toUpperCase()} `,
+    `https://gist.github.com/octocat/${id}`,
+    `gist.github.com/octocat/${id}#file-hello-md`,
+    `https://gist.github.com/${id}`,
+    `https://gist.github.com/octocat/${id}/0123abcd`,
+    `https://gist.github.com/octocat/${id}.git`,
+    `https://gist.githubusercontent.com/octocat/${id}/raw/abc123/hello.md`,
+    `https://api.github.com/gists/${id}`,
+  ])
+    expect(gistId(typed), typed).toBe(id);
+  expect(gistId("1234567")).toBe("1234567");
+  for (const typed of ["", "hello", "https://github.com/octocat/6cad326836d38bd3a7ae", "https://gist.github.com/octocat", "https://example.com/gists/6cad326836d38bd3a7ae"])
+    expect(gistId(typed), typed).toBeNull();
+});
+
+test("gistFiles keeps the .txt and .md files under a folder named for the gist", () => {
+  const got = gistFiles({
+    id: "6cad326836d38bd3a7ae",
+    owner: { login: "octocat" },
+    files: {
+      "notes.md": { filename: "notes.md", content: "Hi." },
+      "run.py": { filename: "run.py", content: "print()" },
+      "big.TXT": { filename: "big.TXT", truncated: true, raw_url: "https://gist.githubusercontent.com/x" },
+    },
+  });
+  expect(got.folder).toBe("gist-octocat-6cad326");
+  expect(got.readable.map((f) => f.name)).toEqual(["gist-octocat-6cad326/notes.md", "gist-octocat-6cad326/big.TXT"]);
+  expect(got.skipped).toEqual(["run.py"]);
+  expect(gistFiles({ id: "abcdef0123", owner: null }).folder).toBe("gist-abcdef0");
+});
+
+test("gistProblem names a missing gist and GitHub's hourly limit", () => {
+  expect(gistProblem(404, null)).toContain("no gist");
+  expect(gistProblem(403, "0")).toContain("60 gists an hour");
+  expect(gistProblem(403, "12")).toContain("answered 403");
+});
+
+test("gistQuestions splits a description into its summary and the questions after \" Try: \"", () => {
+  expect(gistQuestions("Hurricane Melissa (2025). Try: Which island did it hit first? |  How strong was it? | ")).toEqual({
+    summary: "Hurricane Melissa (2025).",
+    questions: ["Which island did it hit first?", "How strong was it?"],
+  });
+  expect(gistQuestions("Just a gist.")).toEqual({ summary: "Just a gist.", questions: [] });
+  expect(gistQuestions(null)).toEqual({ summary: "", questions: [] });
+  // "Try:" with no space before it, or in lower case, is part of the summary.
+  expect(gistQuestions("try: this").questions).toEqual([]);
+});
+
+test("sampleFolder and gistApiUrl", () => {
+  expect(sampleFolder("Hurricane Melissa (2025)")).toBe("hurricane-melissa-2025");
+  expect(sampleFolder("!!!")).toBe("sample");
+  expect(gistApiUrl("abc123")).toBe("https://api.github.com/gists/abc123");
+  expect(gistApiUrl("abc123", "def456")).toBe("https://api.github.com/gists/abc123/def456");
+});
+
+test("each sample gist is pinned to a full revision, and their folders are distinct and clean", () => {
+  expect(SAMPLE_GISTS.length).toBeGreaterThan(0);
+  for (const g of SAMPLE_GISTS) {
+    expect(g.id).toMatch(/^[0-9a-f]{32}$/);
+    expect(g.revision).toMatch(/^[0-9a-f]{40}$/);
+    expect(sampleFolder(g.title)).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  }
+  expect(new Set(SAMPLE_GISTS.map((g) => sampleFolder(g.title))).size).toBe(SAMPLE_GISTS.length);
+  expect(sampleFolder("Spider-Man: Brand New Day")).toBe("spider-man-brand-new-day");
+  expect(sampleFolder("The Odyssey (2026 film)")).toBe("the-odyssey-2026-film");
 });

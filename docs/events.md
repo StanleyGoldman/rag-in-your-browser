@@ -63,9 +63,10 @@ Every event's data also has `version`, the Lab release that fired it (`0.2.0`; `
 - `ms` (number): how long the load took, from reading the files until the model is ready on the GPU.
 - `mb` (number): how many megabytes (10⁶ bytes, rounded down) of the model the browser has so far. On `download-start` this is what an earlier, unfinished download left (0 for a fresh one). On `download-cancel` it is what had arrived when the reader cancelled; a resume may keep slightly less, since the part being written is dropped. On `download-done` it is the model's whole size.
 - `source` on `document`:
-  - `sample`: the reader pressed One file or Several files, the two samples
+  - `sample`: the reader used a sample from the Start from a sample menu, each a gist (before, the One file and Several files buttons)
   - `file`: the reader added one or more files
   - `folder`: the reader added a folder (new after 0.1.0, as is `files`; a host that lists the sources should expect it)
+  - `gist`: the reader added a GitHub gist's files (new after the last release; a host that lists the sources should expect it)
   - `paste`: the reader pasted or typed text into a file. This fires once the reader stops typing for a second, not on each key, and not when the file is emptied.
 
   Removing or renaming a file fires nothing.

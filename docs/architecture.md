@@ -33,7 +33,7 @@ A new file or slider value runs stage 3 again: it re-chunks and re-embeds the te
 | `src/gpu-memory.ts` | Counts the GPU memory the Lab's buffers use, for stage 1's gauge. |
 | `src/store.ts` | Stores downloaded models in the browser's private file system (OPFS). |
 | `src/events.ts` | The usage events the Lab fires for its host page ([`events.md`](events.md)). |
-| `src/sample.ts` | The two samples: one file and several. |
+| `src/test-gists.ts` | Made-up texts for the tests, and two gists holding them that the fake runtime serves in place of GitHub. |
 | `src/version.ts` | The release the build was stamped with, shown at the foot of the Lab. |
 | `build.mjs` | Bundles the Lab with esbuild into `dist/` and copies ONNX Runtime's WebAssembly beside it. |
 | `tools/check-dist.mjs` | Checks a build: relative URLs only, each naming a file in the build; no inline styles; no `.mjs`; the fonts' `LICENSE.txt` beside them; colours only from `--lab-*`. |
@@ -71,7 +71,7 @@ Pure logic stays in `src/logic.ts`, tested on its own in `src/logic.test.ts`.
 
 ## Stage 2: Your files
 
-The reader's text is a list of `Doc`s (`{ name, text }`) in `mount`: pasted into a new file, added from `.txt` and `.md` files or a folder (`readFiles`), or taken from a sample (`src/sample.ts`). `drawDocs` draws the list and `showDoc` the editor. Nothing is stored: a reload starts empty.
+The reader's text is a list of `Doc`s (`{ name, text }`) in `mount`: pasted into a new file, added from `.txt` and `.md` files or a folder (`readFiles`), added from a GitHub gist (`readGist`: `gistId`, `gistFiles` and `gistProblem` in `src/logic.ts` read the link and the API's answer), or taken from a sample, a gist pinned in `SAMPLE_GISTS` (`src/logic.ts`) that `readGist` loads in place of the files. `showSamplePrompts` writes stage 2's hint and the questions from a gist's description (`gistQuestions`) under it. `drawDocs` draws the list and `showDoc` the editor. Nothing is stored: a reload starts empty.
 
 ## Stage 3: Chunks
 

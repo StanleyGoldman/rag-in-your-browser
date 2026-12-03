@@ -31,7 +31,7 @@ export type Usage = {
   "download-cancel": { model: Model; choice: Choice; mb: number };
   "download-done": { model: Model; choice: Choice; mb: number };
   "model-remove": { model: Model; choice: Choice };
-  document: { source: "sample" | "paste" | "file" | "folder"; files: number; chunks: number };
+  document: { source: "sample" | "paste" | "file" | "folder" | "gist"; files: number; chunks: number };
   chunking: { size: number; overlap: number };
   ask: { chunks: number; size: number; overlap: number };
   answer: { mode: "rag" | "alone"; firstTokenMs: number; tokPerSec: number };

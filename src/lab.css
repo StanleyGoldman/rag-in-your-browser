@@ -388,6 +388,9 @@
 .lab-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 .lab-samples .lab-hint { margin: 6px 0 0; }
 .lab-files #lab-file-status { margin: 8px 0; }
+.lab-prompts { margin: 0 0 8px; padding-left: 1.2rem; font-size: 0.9em; color: var(--lab-ink-soft); }
+.lab-gist-row { margin-top: 8px; }
+.lab-gist-row input[type="text"] { flex: 1; width: auto; min-width: 12rem; }
 .lab-docs { margin: 0; padding: 0; list-style: none; max-height: 16rem; overflow-y: auto; border-top: 1px solid var(--lab-rule); }
 .lab-docs:empty { display: none; }
 .lab-docs-root { margin: 0 0 4px; font-size: var(--lab-size-small); color: var(--lab-ink-soft); overflow-wrap: anywhere; }
