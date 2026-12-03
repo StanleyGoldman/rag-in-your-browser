@@ -59,14 +59,14 @@ The Lab uses two models: a generator writes the answers and an embedder embeds t
 | --- | --- | --- | --- | --- | --- | --- |
 | Qwen3 0.6B (default) | 578.9 MB | all-MiniLM-L6-v2 (default, fp32) | 91.1 MB | 384 | mean | none |
 | SmolLM2 360M Instruct | 274.8 MB | bge-small-en-v1.5 (fp32) | 133.8 MB | 384 | CLS | a question gets "Represent this sentence for searching relevant passages: " |
-| Qwen2.5 0.5B Instruct | 490.0 MB | snowflake-arctic-embed-xs (fp32) | 91.1 MB | 384 | CLS | as bge |
-| LFM2 1.2B | 763.9 MB | multilingual-e5-small (fp32) | 487.4 MB | 384 | mean | "query: " and "passage: " |
-| Gemma 3 1B | 783.9 MB | all-mpnet-base-v2 (fp32) | 436.5 MB | 768 | mean | none |
-| Llama 3.2 1B Instruct | 1.1 GB | nomic-embed-text-v1.5 (fp32) | 548.0 MB | 768 | mean | "search_query: " and "search_document: " |
+| LFM2 1.2B | 763.9 MB | snowflake-arctic-embed-xs (fp32) | 91.1 MB | 384 | CLS | as bge |
+| Gemma 3 1B | 783.9 MB | multilingual-e5-small (fp32) | 487.4 MB | 384 | mean | "query: " and "passage: " |
+| | | all-mpnet-base-v2 (fp32) | 436.5 MB | 768 | mean | none |
+| | | nomic-embed-text-v1.5 (fp32) | 548.0 MB | 768 | mean | "search_query: " and "search_document: " |
 
 Each entry in `GENERATORS` and `EMBEDDERS` (`src/logic.ts`) pins a Hugging Face repo to a commit, with every file's exact size, its dtype and, for an embedder, its pooling and the labels its model card asks for.
 
-The three bigger generators keep their weights as external data: `onnx/model_q4f16.onnx` holds only the graph, and `onnx/model_q4f16.onnx_data` beside it holds the weights. A weights file of 1 GB or more in one piece doesn't load: ONNX Runtime copies it into its WebAssembly memory (4 GB at most) more than once, and session creation fails with `std::bad_alloc`. Llama 3.2 1B (1.2 GB, from `onnx-community/Llama-3.2-1B-Instruct-q4f16`) and Qwen3 1.7B (1.4 GB) failed this way in Firefox, so the list has Llama's split export instead and no Qwen3 1.7B. When a load does fail with `std::bad_alloc`, the Lab says which of the two it likely is. Keep a model added to the list under about 600 MB per `.onnx` file. The Lab adds those labels before the question and each chunk. To add a model, read its files and sizes at a commit from `https://huggingface.co/api/models/<repo>?blobs=true`. A different embedder can give vectors of another length: the Lab embeds the text again and the map says how many numbers there are. The memory the stage 1 note asks for grows with the generator's weights (about 1.75 times their size, at least 1 GB).
+The two bigger generators keep their weights as external data: `onnx/model_q4f16.onnx` holds only the graph, and `onnx/model_q4f16.onnx_data` beside it holds the weights. A weights file of 1 GB or more in one piece doesn't load: ONNX Runtime copies it into its WebAssembly memory (4 GB at most) more than once, and session creation fails with `std::bad_alloc`. Llama 3.2 1B (1.2 GB, from `onnx-community/Llama-3.2-1B-Instruct-q4f16`) and Qwen3 1.7B (1.4 GB) failed this way in Firefox, so neither is on the list. When a load does fail with `std::bad_alloc`, the Lab says which of the two it likely is. Keep a model added to the list under about 600 MB per `.onnx` file. The Lab adds those labels before the question and each chunk. To add a model, read its files and sizes at a commit from `https://huggingface.co/api/models/<repo>?blobs=true`. A different embedder can give vectors of another length: the Lab embeds the text again and the map says how many numbers there are. The memory the stage 1 note asks for grows with the generator's weights (about 1.75 times their size, at least 1 GB).
 
 No listed model is fp16. Transformers.js checks whether fp16 works by asking the browser for its default GPU, not the one the Lab opened, and refuses an fp16 model when that GPU lacks shader-f16. On a laptop with an NVIDIA and an Intel GPU, Chrome on Linux gave the NVIDIA one without shader-f16 while the Lab ran on the Intel one, so fp16 embedders failed with "The device (webgpu) does not support fp16". The Lab now explains that message. q4f16 doesn't go through that check.
 
@@ -81,7 +81,7 @@ No listed model is fp16. Transformers.js checks whether fp16 works by asking the
 | Qwen2.5 0.5B Instruct | 2.0 s | repeated words, no sentence | 17 tok/s |
 | Llama 3.2 1B Instruct | 3.0 s | repeated words, no sentence | 12 tok/s |
 
-Qwen2.5 and Llama load and run, but their output is broken on this GPU, likely from q4f16's 16-bit math. They may work on another GPU.
+Qwen2.5 0.5B Instruct (`onnx-community/Qwen2.5-0.5B-Instruct`) and Llama 3.2 1B Instruct (the split export, `onnx-community/Llama-3.2-1B-Instruct-ONNX`) load and run, but their output is broken on this GPU, likely from q4f16's 16-bit math, so they're off the menu. They may work on another GPU, and either still loads from a folder.
 
 | Embedder, with Qwen3 0.6B | Numbers | Paragraph 4's rank | Answer |
 | --- | --- | --- | --- |

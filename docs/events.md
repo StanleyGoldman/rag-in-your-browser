@@ -51,7 +51,7 @@ Every event's data also has `version`, the Lab release that fired it (`0.2.0`; `
 - `f16` (boolean): the Lab found a real GPU (not a CPU fallback) with `shader-f16`. It is true with `ready` false only when that GPU's device failed to open.
 - `model`: `generator` (the model that writes the answers) or `embedder` (the model that embeds the text). Before the model menus, these were always Qwen3 0.6B and all-MiniLM-L6-v2; now `choice` says which.
 - `choice` (new after 0.1.0): which model, from a fixed list. A host that reads only `model` keeps working; to tell the models apart, read `choice` too. Events from before it have no `choice`, and their model is the default.
-  - generators: `qwen3-0.6b` (the default), `smollm2-360m`, `qwen2.5-0.5b`, `lfm2-1.2b`, `gemma3-1b`, `llama3.2-1b`
+  - generators: `qwen3-0.6b` (the default), `smollm2-360m`, `lfm2-1.2b`, `gemma3-1b`
   - embedders: `all-minilm-l6-v2` (the default), `bge-small-en-v1.5`, `arctic-embed-xs`, `multilingual-e5-small`, `all-mpnet-base-v2`, `nomic-embed-v1.5`
   - `other`: a model folder the reader picked that doesn't hold one of the listed models file for file. Its folder name and files never go in the event.
 
