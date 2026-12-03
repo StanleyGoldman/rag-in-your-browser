@@ -145,8 +145,7 @@
 /*
   The GPU memory gauge, under the GPU check: the total, a bar with a part per
   model and one for the working space (SVG, so lab.ts sizes the parts without
-  inline styles), a mark at about what the generator needs, and the parts
-  listed. The parts borrow the accent and two of the file colours.
+  inline styles), and the parts listed. The parts borrow the accent and two of the file colours.
 */
 .lab-mem-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; }
 .lab-mem-head .lab-status { margin: 0; }
@@ -155,7 +154,6 @@
 .lab-mem-generator { fill: var(--lab-accent); background: var(--lab-accent); }
 .lab-mem-embedder { fill: var(--lab-file-1); background: var(--lab-file-1); }
 .lab-mem-working { fill: var(--lab-file-3); background: var(--lab-file-3); }
-.lab-mem-mark { stroke: var(--lab-ink); stroke-width: 2; }
 .lab-mem-scale { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0 8px; font-size: var(--lab-size-small); color: var(--lab-muted); }
 .lab-mem-parts { margin: 0 0 8px; padding: 0; list-style: none; font-size: var(--lab-size-small); }
 .lab-mem-parts li { display: flex; align-items: center; gap: 6px; }

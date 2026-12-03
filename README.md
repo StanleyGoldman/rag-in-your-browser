@@ -55,7 +55,7 @@ The Lab needs WebGPU and a real GPU with the `shader-f16` feature. It checks bot
 
 The same help is on the Lab's page, in stage 1, Models.
 
-Once WebGPU is ready, stage 1 shows a gauge of the GPU memory the Lab is using: the total, a part for each model and one for the working space a run needs (the KV cache and scratch), the peak so far, and a mark at about what the chosen generator needs. WebGPU doesn't tell a page how much memory the GPU has or has free, so the gauge can't show that. It counts only the Lab's own buffers: both models run on the one device the Lab opens, and the Lab wraps that device's `createBuffer` to count each buffer until it's destroyed or collected. The models load in turn, so a buffer counts under the model that was loading when it was made, or under the working space when none was. ONNX Runtime pools and reuses freed buffers, so the split is a sketch; the total is exact.
+Once WebGPU is ready, stage 1 shows a gauge of the GPU memory the Lab is using: the total, a part for each model and one for the working space a run needs (the KV cache and scratch), and the peak so far, on a scale with room past what the chosen generator needs. WebGPU doesn't tell a page how much memory the GPU has or has free, so the gauge can't show that. It counts only the Lab's own buffers: both models run on the one device the Lab opens, and the Lab wraps that device's `createBuffer` to count each buffer until it's destroyed or collected. The models load in turn, so a buffer counts under the model that was loading when it was made, or under the working space when none was. ONNX Runtime pools and reuses freed buffers, so the split is a sketch; the total is exact.
 
 ## Getting the models
 
