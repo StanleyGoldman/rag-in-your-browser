@@ -4,8 +4,9 @@
 //   A Captions: no axis; a region shows a floating card, and so does a dot (in place of its tooltip, with map facts, not the panel's text); prompts are marked inline with a small Ask after each.
 //   B Word poles: each edge of the map is labelled with the words its chunks share; a region lights up and names itself in place; prompts become a list of chips.
 //   C Named terrain: no axes at all; the crowded areas carry place names; a region fills an info strip under the map listing its chunks; prompts become cards.
+//   D The picks so far: C's place names; B's name in place on hover, standing in for the place name under it; A's dot card; B's numbered rows.
 // The file legend's hover is the same in all three (main.ts).
-import { chunks, density, dots, explained, peaks, poles, qPoint, regionAt, ringPath, type Region } from "./read";
+import { chunks, density, dots, explained, inside, peaks, poles, qPoint, regionAt, ringPath, type Region } from "./read";
 
 export type Part = { text: string; prompt: boolean };
 export type Ctx = {
@@ -139,6 +140,42 @@ const Captions: Variant = {
   },
 };
 
+/** B's hover: the region outlined, its words and facts written in the middle of it. */
+function nameInPlace(ctx: Ctx, glow: SVGGElement, name: SVGGElement, r: Region | null) {
+  glow.replaceChildren();
+  name.replaceChildren();
+  ctx.dim(r?.members ?? null);
+  if (!r) return;
+  glow.append(s("path", { d: ringPath(r.ring), class: "proto-region-ring proto-b-glow" }));
+  const t = s("text", { class: "proto-b-place", x: r.cx, y: r.cy - 14, "text-anchor": "middle" });
+  t.append(s("tspan", { x: r.cx, dy: 0 }, r.words.length ? r.words.join(" · ") : "(no shared words)"));
+  t.append(s("tspan", { x: r.cx, dy: 13, class: "proto-b-sub" }, `${chunkWord(r.members.length)} · ${density(r.level, r.levels).toLowerCase()}${r.hasQ ? " · Q is here" : ""}`));
+  name.append(t);
+}
+
+/** B's prompts: the lead with (1) (2) (3), then a numbered row per question, each with Ask. */
+function numberedRows(ctx: Ctx, el: HTMLElement, parts: Part[]) {
+  const list = h("ul", "proto-b-chips");
+  let n = 0;
+  const lead = parts.map((p) => (p.prompt ? `(${++n})` : p.text));
+  for (const p of parts.filter((p) => p.prompt)) {
+    const li = h("li", "proto-b-chip");
+    li.append(h("span", "proto-b-chip-n", String(list.children.length + 1)), h("span", "proto-b-chip-text", p.text), askButton(ctx, p.text, "Ask", "proto-b-ask"));
+    list.append(li);
+  }
+  el.replaceChildren(lead.join(""), list);
+}
+
+/** C's place names: the top 2 words of each crowded area, written on it. */
+function placeNames(ctx: Ctx, names: SVGGElement) {
+  names.replaceChildren();
+  for (const r of peaks(ctx.root, ctx.svg)) {
+    const t = s("text", { class: "proto-c-name", x: r.cx, y: r.cy - 10, "text-anchor": "middle" }, r.words.slice(0, 2).join(" & "));
+    t.dataset.at = `${r.cx},${r.cy}`;
+    names.append(t);
+  }
+}
+
 /** B: each edge carries the words its chunks share; a region names itself in place; prompts become chips. */
 const Poles: Variant = {
   key: "B",
@@ -163,28 +200,8 @@ const Poles: Variant = {
         if (p.bottom.length) label(`↓ ${p.bottom.join(" · ")}`, { x: W / 2, y: H - 8, "text-anchor": "middle" });
         note.textContent = `Each edge names the words most common among the chunks on that side. Left↔right keeps ${x} of how the chunks differ, up↕down ${y}.`;
       },
-      region(r) {
-        glow.replaceChildren();
-        name.replaceChildren();
-        ctx.dim(r?.members ?? null);
-        if (!r) return;
-        glow.append(s("path", { d: ringPath(r.ring), class: "proto-region-ring proto-b-glow" }));
-        const t = s("text", { class: "proto-b-place", x: r.cx, y: r.cy - 14, "text-anchor": "middle" });
-        t.append(s("tspan", { x: r.cx, dy: 0 }, r.words.length ? r.words.join(" · ") : "(no shared words)"));
-        t.append(s("tspan", { x: r.cx, dy: 13, class: "proto-b-sub" }, `${chunkWord(r.members.length)} · ${density(r.level, r.levels).toLowerCase()}${r.hasQ ? " · Q is here" : ""}`));
-        name.append(t);
-      },
-      prompts(el, parts) {
-        const list = h("ul", "proto-b-chips");
-        let n = 0;
-        const lead = parts.map((p) => (p.prompt ? `(${++n})` : p.text));
-        for (const p of parts.filter((p) => p.prompt)) {
-          const li = h("li", "proto-b-chip");
-          li.append(h("span", "proto-b-chip-n", String(list.children.length + 1)), h("span", "proto-b-chip-text", p.text), askButton(ctx, p.text, "Ask", "proto-b-ask"));
-          list.append(li);
-        }
-        el.replaceChildren(lead.join(""), list);
-      },
+      region: (r) => nameInPlace(ctx, glow, name, r),
+      prompts: (el, parts) => numberedRows(ctx, el, parts),
     };
   },
 };
@@ -202,11 +219,7 @@ const Terrain: Variant = {
     };
     idle();
     return {
-      mapChanged() {
-        names.replaceChildren();
-        for (const r of peaks(ctx.root, ctx.svg))
-          names.append(s("text", { class: "proto-c-name", x: r.cx, y: r.cy - 10, "text-anchor": "middle" }, r.words.slice(0, 2).join(" & ")));
-      },
+      mapChanged: () => placeNames(ctx, names),
       region(r) {
         outline.replaceChildren();
         ctx.dim(r?.members ?? null);
@@ -239,4 +252,39 @@ const Terrain: Variant = {
   },
 };
 
-export const VARIANTS: Variant[] = [Captions, Poles, Terrain];
+/** D: the picks so far, put together. */
+const Picks: Variant = {
+  key: "D",
+  name: "The picks",
+  attach(ctx) {
+    // A gives the dot card (and drops the dots' tooltips); its region card goes unused.
+    const a = Captions.attach(ctx);
+    const names = ctx.layer("proto-c-names", true);
+    const glow = ctx.layer("proto-region");
+    const name = ctx.layer("proto-b-name", true);
+    let hovered: Region | null = null;
+    // The hover's label stands in for the place names inside the hovered ring.
+    const giveWay = () => {
+      for (const t of names.querySelectorAll<SVGTextElement>("text")) {
+        const [x, y] = (t.dataset.at ?? "").split(",").map(Number);
+        t.classList.toggle("proto-hidden", hovered !== null && inside([x, y], hovered.ring));
+      }
+    };
+    return {
+      mapChanged() {
+        a.mapChanged?.();
+        placeNames(ctx, names);
+        giveWay();
+      },
+      region(r) {
+        hovered = r;
+        nameInPlace(ctx, glow, name, r);
+        giveWay();
+      },
+      dot: (i, at) => a.dot!(i, at),
+      prompts: (el, parts) => numberedRows(ctx, el, parts),
+    };
+  },
+};
+
+export const VARIANTS: Variant[] = [Captions, Poles, Terrain, Picks];

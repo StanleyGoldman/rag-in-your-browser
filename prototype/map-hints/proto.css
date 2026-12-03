@@ -34,7 +34,8 @@
 /* A: the axes in words under the map; a floating card for a region; prompts marked inline. */
 html[data-variant="A"] .lab-map-axes,
 html[data-variant="B"] .lab-map-axes,
-html[data-variant="C"] .lab-map-axes { display: none; }
+html[data-variant="C"] .lab-map-axes,
+html[data-variant="D"] .lab-map-axes { display: none; }
 .proto-a-card { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 2px; width: 240px; padding: 8px 10px; border: 1px solid var(--lab-rule); border-left: 3px solid var(--lab-accent); border-radius: 6px; background: var(--lab-surface); box-shadow: 0 4px 14px color-mix(in srgb, var(--lab-ink) 15%, transparent); font-size: 13px; line-height: 1.35; pointer-events: none; }
 .proto-a-card[hidden] { display: none; }
 .proto-q { color: var(--lab-question); font-weight: 500; }
@@ -72,3 +73,6 @@ html[data-variant="C"] .lab-map-axes { display: none; }
 .proto-a-card.proto-a-dot { border-left-color: var(--lab-dot, var(--lab-ink-soft)); }
 .proto-a-swatch { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--lab-dot, var(--lab-ink-soft)); vertical-align: 1px; }
 .proto-a-gist { font-style: italic; color: var(--lab-ink-soft); }
+
+/* D: a place name gives way to the hover's label. */
+.proto-c-name.proto-hidden { display: none; }
