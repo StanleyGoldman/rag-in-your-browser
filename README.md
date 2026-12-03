@@ -189,7 +189,7 @@ gh api -X POST repos/StanleyGoldman/rag-in-your-browser/environments/github-page
 
 ## Which version a build is
 
-The build stamps a version into `lab.js`, shown small at the foot of the Lab. It comes from `git describe`: `0.2.0` in a clean checkout of tag `v0.2.0`, `0.2.0-3-g<commit>` three commits after it, the commit alone before the first release, `-dirty` with uncommitted changes, and `unknown` outside a git checkout. Set `LAB_VERSION` to override it, for a build from a source archive: `LAB_VERSION=0.2.0 make build`.
+The build stamps a version into `lab.js`, which every usage event carries (the Lab no longer shows it on the page). It comes from `git describe`: `0.2.0` in a clean checkout of tag `v0.2.0`, `0.2.0-3-g<commit>` three commits after it, the commit alone before the first release, `-dirty` with uncommitted changes, and `unknown` outside a git checkout. Set `LAB_VERSION` to override it, for a build from a source archive: `LAB_VERSION=0.2.0 make build`.
 
 ## License
 

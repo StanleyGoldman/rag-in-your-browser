@@ -76,7 +76,6 @@ import { createPanels, type PanelItem } from "./panels";
 import { LAB_HTML } from "./markup";
 import type { Embedder, Generator, LoadProgress, Runtime } from "./runtime";
 import { GARDEN, GARDEN_NAME, SAMPLE, SAMPLE_FILE, SAMPLE_NAME } from "./sample";
-import { showVersion, VERSION } from "./version";
 
 const LOCAL_MODEL_PATH = "/models/";
 
@@ -145,7 +144,6 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   root.classList.add("lab");
   root.classList.remove("lab-ready");
   root.innerHTML = LAB_HTML;
-  showVersion(root, VERSION);
   const { store } = runtime;
   const gpuStatus = el<HTMLElement>(root, "lab-gpu-status");
   const gpuTried = el<HTMLElement>(root, "lab-gpu-tried");

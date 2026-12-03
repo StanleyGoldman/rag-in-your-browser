@@ -97,4 +97,4 @@ The Ask handler in `mount` embeds the question with the embedder's query label, 
 
 - **Usage events.** `usage` (`src/events.ts`) fires a `rag-in-your-browser:usage` event on `window` at each step: the GPU check, loads, downloads, chunking, asks, answers and errors. Their data are counts, timings and values from fixed lists, never anything the reader typed. [`events.md`](events.md) lists them.
 - **The look.** `src/lab.css` styles only `.lab` and `lab-*` classes, with every colour from a `--lab-*` custom property and IBM Plex from `src/fonts/`. [`embedding.md`](embedding.md) covers putting a build on another page.
-- **The version.** `build.mjs` stamps `git describe` into `lab.js` (`labVersion` in `release.mjs`), and `showVersion` prints it at the foot of the Lab.
+- **The version.** `build.mjs` stamps `git describe` into `lab.js` (`labVersion` in `release.mjs`), and every usage event carries it (`src/events.ts`); the Lab doesn't show it on the page.

@@ -63,8 +63,8 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   expect(text(r.querySelector("header .lab-title")!)).toBe("RAG in your browser");
   expect(text(r.querySelector("header .lab-intro")!)).toContain("This Lab runs retrieval-augmented generation (RAG) end to end in this tab.");
   expect(text(r.querySelector(".lab-step")!)).toContain("WebGPU is ready");
-  // The release, small at the foot (src/version.ts; "dev" unstamped).
-  expect(text(r.lastElementChild!)).toBe("Lab version dev");
+  // No version line at the foot: the release rides on usage events only (src/version.ts).
+  expect(r.querySelector(".lab-version")).toBeNull();
 });
 
 test("the drawn Lab has no inline styles and loads nothing by URL", async () => {
