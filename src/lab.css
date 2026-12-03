@@ -90,17 +90,16 @@
 .lab-ready .lab-pill:first-child .lab-n, .lab-ready #lab-stage-1 .lab-n { background: var(--lab-good); }
 
 /*
-  The strip: the stages side by side, scrolling sideways. Each stage is as wide
-  as a reading column, or the strip's width when that's narrower (100cqw), and
-  scrolls on its own. The strip is the stages' offsetParent: lab.ts scrolls to
+  The strip: the stages side by side, scrolling sideways. Each stage is 520px
+  wide, stages 3 and 4 720px, or the strip's width when that's narrower (100cqw),
+  and each scrolls on its own. The strip doesn't scroll by itself: only a pill
+  moves it. The strip is the stages' offsetParent: lab.ts scrolls to
   a stage by its offsetLeft.
 */
 .lab-strip { position: relative; container-type: inline-size; display: flex; gap: 14px; min-height: 0; overflow-x: auto; padding: 14px 14px 36px; scroll-snap-type: x proximity; scroll-padding: 14px; }
-.lab-step { box-sizing: border-box; flex: 0 0 min(360px, 100cqw); overflow-y: auto; scroll-snap-align: start; padding: 0 20px 20px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-surface); }
-.lab-stage-models { flex-basis: min(520px, 100cqw); }
-.lab-stage-answer { flex-basis: min(440px, 100cqw); }
-/* Stage 3 is twice a reading column: the map, its main sight, fills the width (lab.ts sizes it to the width it gets). */
-.lab-stage-chunks { flex-basis: min(720px, 100cqw); }
+.lab-step { box-sizing: border-box; flex: 0 0 min(520px, 100cqw); overflow-y: auto; scroll-snap-align: start; padding: 0 20px 20px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-surface); }
+/* Stages 3 and 4 are wider: the map, stage 3's main sight, fills the width (lab.ts sizes it to the width it gets), and stage 4 lists the chunks it finds there. */
+.lab-stage-wide { flex-basis: min(720px, 100cqw); }
 .lab-step > h2 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 16px 0 10px; border-bottom: 1px solid var(--lab-rule); background: var(--lab-surface); }
 .lab-step h3 { margin-top: 20px; }
 /*

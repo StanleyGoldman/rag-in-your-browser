@@ -105,7 +105,6 @@ ${folder("emb", EMBEDDER, "The embedder")}
 <summary>Every file the models asked for</summary>
 <ol id="lab-requests" class="lab-log"></ol>
 </details>`,
-  "lab-stage-models",
 )}
 ${stage(
   2,
@@ -147,7 +146,7 @@ ${stage(
 <p id="lab-chunks" class="lab-hint" aria-live="polite">No text yet.</p>
 <p id="lab-embed-text" class="lab-mono" aria-live="polite"></p>
 </div>`,
-  "lab-stage-chunks",
+  "lab-stage-wide",
 )}
 ${stage(
   4,
@@ -162,6 +161,7 @@ ${stage(
 <summary>Every chunk, by score</summary>
 <ol id="lab-ranked" class="lab-log"></ol>
 </details>`,
+  "lab-stage-wide",
 )}
 ${stage(
   5,
@@ -177,7 +177,6 @@ ${stage(
 <p class="lab-sub">The prompt it sees</p>
 <pre id="lab-prompt" class="lab-out"></pre>
 </section>`,
-  "lab-stage-answer",
 )}
 ${stage(6, `<section class="lab-side lab-side-alone lab-well" aria-labelledby="lab-alone-title">
 <h4 id="lab-alone-title" class="lab-chip lab-chip-alone">The model alone, no retrieval</h4>
@@ -189,5 +188,5 @@ ${stage(6, `<section class="lab-side lab-side-alone lab-well" aria-labelledby="l
 <p id="lab-alone-saved" class="lab-hint"></p>
 <p class="lab-sub">The prompt it sees</p>
 <pre id="lab-alone-prompt" class="lab-out"></pre>
-</section>`, "lab-stage-answer")}
+</section>`)}
 </div>`;

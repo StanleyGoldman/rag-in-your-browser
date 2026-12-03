@@ -317,8 +317,6 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     [el<HTMLElement>(root, "lab-gen-status").closest(".lab-item"), "generator", () => generator],
     [el<HTMLElement>(root, "lab-emb-status").closest(".lab-item"), "embedder", () => embedder],
   ] as const;
-  /** Whether both models were loaded at the last ready(): the strip moves on to stage 2 when they first are. */
-  let bothLoaded = false;
 
   const SLIDERS_WAIT = "The sliders wait while the model writes its answers: they would re-embed the chunks on the GPU it's using.";
   /** Each step's controls, brought in line with what's loading, downloading or answering. */
@@ -347,8 +345,6 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     for (const [item, kind, model] of checklist) item?.classList.toggle("lab-item-done", model() !== null && !loading.has(kind));
     const both = generator !== null && embedder !== null && loading.size === 0;
     root.classList.toggle("lab-ready", both);
-    if (both && !bothLoaded) showStage(2);
-    bothLoaded = both;
     for (const sync of syncs) sync();
     askHint.textContent = why;
     // Re-chunking mid-answer would re-embed on the GPU the generator is using.

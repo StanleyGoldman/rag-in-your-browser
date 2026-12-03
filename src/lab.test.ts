@@ -104,7 +104,7 @@ test("stage 1 holds both models in one panel: the download first, said once, the
 test("stage 3 shows the map first, the chunking controls under it", async () => {
   const r = await mounted(fakeRuntime().runtime);
   const stage = r.querySelector("#lab-stage-3")!;
-  expect(stage.classList.contains("lab-stage-chunks")).toBe(true);
+  expect(stage.classList.contains("lab-stage-wide")).toBe(true);
   const map = stage.querySelector("#lab-map")!;
   expect(map.compareDocumentPosition(stage.querySelector("#lab-size")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
@@ -141,7 +141,7 @@ test("pressing Download stores the generator and loads it from the browser's sto
   expect(loaded).toEqual([GENERATOR.folder]);
 });
 
-test("once both models load, stage 1 is marked done and the strip moves on to stage 2", async () => {
+test("once both models load, stage 1 is marked done and the strip stays where the reader left it", async () => {
   const r = await mounted(fakeRuntime().runtime);
   const strip = r.querySelector<HTMLElement>(".lab-strip")!;
   const moves: unknown[] = [];
@@ -149,12 +149,12 @@ test("once both models load, stage 1 is marked done and the strip moves on to st
   await vi.waitFor(() => expect(button(r, /^Download · /)).toHaveLength(2));
   button(r, /^Download · 578/)[0].click();
   await vi.waitFor(() => expect(text(r)).toContain("Loaded Qwen3 0.6B from the download"));
-  // One model isn't enough: the strip stays on stage 1.
-  expect(moves).toEqual([]);
+  // One model isn't enough to mark stage 1 done.
   expect(r.classList.contains("lab-ready")).toBe(false);
   button(r, /^Download · 91/)[0].click();
   await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
-  expect(moves).toHaveLength(1);
+  // The strip doesn't scroll on its own: the reader may still be reading stage 1.
+  expect(moves).toEqual([]);
   expect(text(r.querySelector("#lab-ask-hint")!)).toBe("Add a file with some text to ask about (step 2).");
 });
 
