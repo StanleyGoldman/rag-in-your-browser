@@ -58,13 +58,13 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   expect(r.querySelector("textarea")).not.toBeNull();
   expect([...r.querySelectorAll("input[type=range]")]).toHaveLength(2);
   expect(r.querySelector("svg")).not.toBeNull();
-  expect(all).toContain("Every chunk, by score");
+  expect(r.querySelector("#lab-panels")).not.toBeNull();
   // The header says what the whole Lab does, above every stage, in a fold that starts open.
   expect(text(r.querySelector("header .lab-title")!)).toBe("RAG in your browser");
   expect(text(r.querySelector("header .lab-intro")!)).toContain("This Lab runs retrieval-augmented generation (RAG) end to end in this tab.");
   expect(text(r.querySelector(".lab-step")!)).toContain("WebGPU is ready");
-  // The release, small at the foot (src/version.ts; "dev" unstamped).
-  expect(text(r.lastElementChild!)).toBe("Lab version dev");
+  // No version line at the foot: the release rides on usage events only (src/version.ts).
+  expect(r.querySelector(".lab-version")).toBeNull();
 });
 
 test("the drawn Lab has no inline styles and loads nothing by URL", async () => {
@@ -256,9 +256,19 @@ test("a stage's pill scrolls the strip to it, leaving the page's URL alone", asy
   strip.scrollTo = ((to: unknown) => void moves.push(to)) as typeof strip.scrollTo;
   const pill = [...r.querySelectorAll<HTMLAnchorElement>(".lab-pill")].find((a) => text(a) === "4 Ask and retrieve")!;
   const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+  const lit = () => [...r.querySelectorAll<HTMLElement>(".lab-pill-on")].map((a) => [text(a), a.getAttribute("aria-current")]);
+  // The stage you're on starts as 1; a click lights the stage it goes to and every one before it, with only its own the current step.
+  expect(lit()).toEqual([["1 Models", "step"]]);
   pill.dispatchEvent(click);
   expect(click.defaultPrevented).toBe(true);
   expect(moves).toHaveLength(1);
+  expect(lit()).toEqual([
+    ["1 Models", null],
+    ["2 Your files", null],
+    ["3 Chunks", null],
+    ["4 Ask and retrieve", "step"],
+  ]);
+  expect(r.querySelectorAll("[aria-current]")).toHaveLength(1);
 });
 
 /** The files in stage 2's list, as shown: folder, name and word count. */
@@ -381,46 +391,118 @@ test("the map colours each dot by its file, with a key, once there's more than o
   }
 });
 
-test("Clear empties the question and takes it off the lists, and waits while there's nothing to clear", async () => {
-  const r = await mounted(fakeRuntime().runtime);
-  const q = r.querySelector<HTMLInputElement>("#lab-question")!;
-  const clear = r.querySelector<HTMLButtonElement>("#lab-clear-question")!;
-  expect(clear.disabled).toBe(true);
-  typeInto(q, "Who kept the light?");
-  expect(clear.disabled).toBe(false);
-  r.querySelector<HTMLElement>("#lab-ranked")!.append(document.createElement("li"));
-  clear.click();
-  expect(q.value).toBe("");
-  expect(r.querySelectorAll("#lab-ranked li")).toHaveLength(0);
-  expect(clear.disabled).toBe(true);
-});
-
-test("the map's zoom buttons: in, out, and Reset view back to every chunk", async () => {
+/** The Lab with both models loaded and the one-file sample in: an embedder whose vectors differ, so the map has spread. */
+async function withSample(): Promise<HTMLElement> {
   const { runtime } = fakeRuntime();
-  runtime.loadEmbedder = async () => ({ embed: async (ts) => ts.map((t) => new Float32Array([t.length % 7, t.length % 5, t.length % 3])), dispose: async () => {} });
+  runtime.loadEmbedder = async () => ({
+    embed: async (ts) => ts.map((t) => new Float32Array([t.length % 7, t.length % 5, t.length % 3, /storm|boat|shed/i.test(t) ? 4 : 0])),
+    dispose: async () => {},
+  });
   const r = await mounted(runtime);
   await vi.waitFor(() => expect(button(r, /^Download · 91/)).toHaveLength(1));
   button(r, /^Download · 91/)[0].click();
   await vi.waitFor(() => expect(text(r)).toContain("Loaded all-MiniLM-L6-v2"));
-  button(r, /^Several files$/)[0].click();
+  button(r, /^Download · 578/)[0].click();
+  await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
+  button(r, /^One file$/)[0].click();
   await vi.waitFor(() => expect(r.querySelectorAll("#lab-map .lab-pt").length).toBeGreaterThan(3));
+  return r;
+}
+const askIt = async (r: HTMLElement, q: string) => {
+  typeInto(r.querySelector<HTMLInputElement>("#lab-question")!, q);
+  button(r, /^Ask$/)[0].click();
+  await vi.waitFor(() => expect(r.querySelectorAll(".lab-panel-top")).toHaveLength(3));
+  await vi.waitFor(() => expect(r.querySelector<HTMLButtonElement>("#lab-ask")!.disabled).toBe(false));
+};
+const chips = (r: HTMLElement) => [...r.querySelectorAll(".lab-panel-chip")].map(text);
+
+test("stage 4 has a panel per chunk: in file order before a question, then the top 3 large and the rest by score", async () => {
+  const r = await withSample();
+  const dots = r.querySelectorAll("#lab-map .lab-pt").length;
+  await vi.waitFor(() => expect(r.querySelectorAll(".lab-panel")).toHaveLength(dots));
+  expect(r.querySelectorAll(".lab-panel-top")).toHaveLength(0);
+  expect(chips(r)).toEqual(Array.from({ length: dots }, (_, k) => `chunk ${k + 1}`));
+  expect(text(r.querySelector(".lab-panels-title")!)).toBe(`Every chunk, in file order (${dots}). Ask a question to rank them.`);
+  expect(r.querySelectorAll(".lab-panel-score, .lab-panel-bar")).toHaveLength(0);
+
+  await askIt(r, "When did the storm wreck the boat shed?");
+  expect(chips(r)).toEqual(Array.from({ length: dots }, (_, k) => `#${k + 1}`));
+  expect(text(r.querySelector(".lab-panels-title")!)).toBe(`Every other chunk, by score (${dots - 3})`);
+  const scores = [...r.querySelectorAll(".lab-panel-score")].map((e) => Number(text(e)));
+  expect(scores).toEqual([...scores].sort((a, b) => b - a));
+  // The best score fills its bar; each panel says its file and place, and where the map puts it.
+  expect(r.querySelector<HTMLElement>(".lab-panel-top .lab-panel-fill")!.dataset.w).toBe("100");
+  const first = r.querySelector(".lab-panel-top")!;
+  expect(text(first)).toMatch(/harbor-point-lighthouse\.md · ¶\d+ · \d+ words/);
+  expect(text(first)).toMatch(/Score: 1st\. Map: \d+(st|nd|rd|th) nearest Q · the map (agrees|puts it \d+ places (further|closer))/);
+  // The question's words are marked in the chunks' text.
+  const marks = [...r.querySelectorAll(".lab-panel-text mark")].map((m) => text(m).toLowerCase());
+  expect(marks.length).toBeGreaterThan(0);
+  for (const m of marks) expect(m).toMatch(/^(storm|wreck|boat|shed)/);
+});
+
+test("hovering a dot lights its panel, and hovering a panel lights its dot", async () => {
+  const r = await withSample();
+  await askIt(r, "When did the storm wreck the boat shed?");
+  const hover = (e: Element) => e.dispatchEvent(new Event("pointerover", { bubbles: true }));
+  const litPanels = () => [...r.querySelectorAll<HTMLElement>(".lab-panel.lab-lit")].map((p) => p.dataset.i);
+  const litDots = () => [...r.querySelectorAll("#lab-map .lab-pt.lab-lit")].map((g) => g.getAttribute("data-i"));
+
+  hover(r.querySelector('#lab-map .lab-pt[data-i="2"] .lab-map-hit')!);
+  expect(litPanels()).toEqual(["2"]);
+  expect(litDots()).toEqual(["2"]);
+  expect(r.querySelector("#lab-map")!.classList.contains("lab-map-has-lit")).toBe(true);
+
+  hover(r.querySelector('.lab-panel[data-i="5"] .lab-panel-text')!);
+  expect(litDots()).toEqual(["5"]);
+  expect(litPanels()).toEqual(["5"]);
+
+  r.querySelector("#lab-panels")!.dispatchEvent(new Event("pointerleave"));
+  expect(litDots()).toEqual([]);
+  expect(litPanels()).toEqual([]);
+});
+
+test("Clear empties the question and takes it off the map and the panels, and waits while there's nothing to clear", async () => {
+  const r = await withSample();
+  const q = r.querySelector<HTMLInputElement>("#lab-question")!;
+  const clear = r.querySelector<HTMLButtonElement>("#lab-clear-question")!;
+  expect(clear.disabled).toBe(true);
+  await askIt(r, "When did the storm wreck the boat shed?");
+  expect(r.querySelector("#lab-map .lab-map-q")).not.toBeNull();
+  expect(r.querySelectorAll("#lab-map .lab-map-link")).toHaveLength(3);
+  expect(clear.disabled).toBe(false);
+  clear.click();
+  expect(q.value).toBe("");
+  expect(r.querySelectorAll(".lab-panel-top")).toHaveLength(0);
+  expect(text(r.querySelector(".lab-panels-title")!)).toContain("in file order");
+  expect(r.querySelector("#lab-map .lab-map-q")).toBeNull();
+  expect(r.querySelectorAll("#lab-map .lab-map-link")).toHaveLength(0);
+  expect(clear.disabled).toBe(true);
+});
+
+test("the map's zoom buttons: in, out, and Reset view back to every chunk", async () => {
+  const r = await withSample();
   const [zin, zout, reset] = ["#lab-zoom-in", "#lab-zoom-out", "#lab-zoom-reset"].map((id) => r.querySelector<HTMLButtonElement>(id)!);
   const level = () => text(r.querySelector("#lab-zoom-level")!);
-  const firstDot = () => r.querySelector("#lab-map .lab-pt circle")!.getAttribute("cx");
+  const firstDot = () => r.querySelector('#lab-map .lab-pt[data-i="0"]')!.getAttribute("transform");
+  // Let the dots settle where they belong before reading one.
+  await new Promise((done) => setTimeout(done, 900));
   expect([zout.disabled, reset.disabled, level()]).toEqual([true, true, "1×"]);
   const home = firstDot();
+  // Two quick clicks zoom twice, though the first is still gliding.
   zin.click();
   zin.click();
-  expect([zout.disabled, reset.disabled, level()]).toEqual([false, false, "4×"]);
+  await vi.waitFor(() => expect([zout.disabled, reset.disabled, level()]).toEqual([false, false, "4×"]));
   expect(firstDot()).not.toBe(home);
   zout.click();
-  expect(level()).toBe("2×");
+  await vi.waitFor(() => expect(level()).toBe("2×"));
   reset.click();
-  expect([zout.disabled, reset.disabled, level()]).toEqual([true, true, "1×"]);
-  expect(firstDot()).toBe(home);
+  // The level reads "1×" a little before the glide ends (it rounds to tenths), so wait for the dot to get home too.
+  await vi.waitFor(() => expect([zout.disabled, reset.disabled, level(), firstDot()]).toEqual([true, true, "1×", home]));
   // New chunks start from the whole map again.
   zin.click();
-  button(r, /^One file$/)[0].click();
+  await vi.waitFor(() => expect(level()).toBe("2×"));
+  button(r, /^Several files$/)[0].click();
   await vi.waitFor(() => expect(level()).toBe("1×"));
 });
 

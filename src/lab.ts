@@ -25,12 +25,6 @@ import {
   embedderSettings,
   chunkDocs,
   chunkPlace,
-  clampView,
-  MAP_HOME,
-  MAP_MAX_ZOOM,
-  panBy,
-  zoomAt,
-  type MapView,
   commonFolder,
   freeName,
   clampOverlap,
@@ -65,9 +59,8 @@ import {
   type HubOffer,
   isTextFile,
   modelPath,
+  mapRanks,
   pca,
-  placeLabels,
-  plotScale,
   project,
   rank,
   TOP_K,
@@ -78,10 +71,11 @@ import {
   type Picked,
   type Ranked,
 } from "./logic";
+import { createMap, type MapItem } from "./map";
+import { createPanels, type PanelItem } from "./panels";
 import { LAB_HTML } from "./markup";
 import type { Embedder, Generator, LoadProgress, Runtime } from "./runtime";
 import { GARDEN, GARDEN_NAME, SAMPLE, SAMPLE_FILE, SAMPLE_NAME } from "./sample";
-import { showVersion, VERSION } from "./version";
 
 const LOCAL_MODEL_PATH = "/models/";
 
@@ -150,7 +144,6 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   root.classList.add("lab");
   root.classList.remove("lab-ready");
   root.innerHTML = LAB_HTML;
-  showVersion(root, VERSION);
   const { store } = runtime;
   const gpuStatus = el<HTMLElement>(root, "lab-gpu-status");
   const gpuTried = el<HTMLElement>(root, "lab-gpu-tried");
@@ -191,8 +184,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   const clearQuestion = el<HTMLButtonElement>(root, "lab-clear-question");
   const askHint = el<HTMLElement>(root, "lab-ask-hint");
   const embedStatus = el<HTMLElement>(root, "lab-embed-status");
-  const retrieved = el<HTMLOListElement>(root, "lab-retrieved");
-  const ranked = el<HTMLOListElement>(root, "lab-ranked");
+  const panelsBox = el<HTMLElement>(root, "lab-panels");
   const prompt = el<HTMLElement>(root, "lab-prompt");
   const answer = el<HTMLElement>(root, "lab-answer");
   const speed = el<HTMLElement>(root, "lab-speed");
@@ -222,11 +214,54 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     const first = root.querySelector<HTMLElement>("#lab-stage-1");
     if (target && first) strip.scrollTo({ left: target.offsetLeft - first.offsetLeft, behavior: "smooth" });
   };
+  // The pills up to the stage you're on are lit (green, lab.css), so the chain fills as you go: the stage is the one clicked, or, as the strip scrolls, the one that shows most. Only its own pill is the current step.
+  const pills = [...root.querySelectorAll<HTMLAnchorElement>("a.lab-pill")];
+  const lightPill = (k: number) => {
+    for (const p of pills) {
+      const n = Number(p.dataset.stage);
+      p.classList.toggle("lab-pill-on", n <= k);
+      if (n === k) p.setAttribute("aria-current", "step");
+      else p.removeAttribute("aria-current");
+    }
+  };
+  /** The stage that shows most in the strip; the first of any that show as much. */
+  const mostShown = () => {
+    const box = strip.getBoundingClientRect();
+    let best = 1;
+    let bestShown = -1;
+    for (let k = 1; k <= pills.length; k++) {
+      const r = root.querySelector<HTMLElement>(`#lab-stage-${k}`)?.getBoundingClientRect();
+      if (!r || r.width === 0) continue;
+      const shown = Math.max(0, Math.min(r.right, box.right) - Math.max(r.left, box.left)) / r.width;
+      if (shown > bestShown + 0.01) [best, bestShown] = [k, shown];
+    }
+    return best;
+  };
+  /** While a click's smooth scroll runs, the clicked pill stays lit rather than each stage the strip passes. */
+  let clicked = 0;
+  let clickTimer = 0;
+  strip.addEventListener(
+    "scroll",
+    () => {
+      if (clicked) {
+        window.clearTimeout(clickTimer);
+        clickTimer = window.setTimeout(() => (clicked = 0), 150);
+        return;
+      }
+      lightPill(mostShown());
+    },
+    { passive: true },
+  );
+  lightPill(1);
   root.querySelector(".lab-pills")!.addEventListener("click", (e) => {
     const pill = (e.target as Element).closest<HTMLAnchorElement>("a.lab-pill");
     if (!pill) return;
     e.preventDefault();
-    showStage(Number(pill.dataset.stage));
+    clicked = Number(pill.dataset.stage);
+    lightPill(clicked);
+    window.clearTimeout(clickTimer);
+    clickTimer = window.setTimeout(() => (clicked = 0), 900);
+    showStage(clicked);
   });
 
   // ---- WebGPU, or stop ----
@@ -830,7 +865,6 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     if (!vectors || chunks !== cs) return; // a newer run took over
     const all = lastQuestion ? rank(cs, vectors, lastQuestion.vector) : null;
     if (all) {
-      showRanked(all);
       if (answer.textContent !== "" && stale.hidden && askedWith !== cs) markStale(true);
     }
     drawMap(cs, vectors, all, lastQuestion?.vector ?? null);
@@ -843,128 +877,57 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     answer.classList.toggle("lab-stale", on);
   };
 
-  // ---- the map: PCA of the chunks' embeddings, drawn as SVG (no inline style: the CSP) ----
-  const SVG = "http://www.w3.org/2000/svg";
+  // ---- the map (map.ts: PCA of the chunks' embeddings, drawn with D3) and stage 4's chunk panels (panels.ts) ----
+  // Hovering a dot lights its panel, and a panel its dot.
   /** Above this many chunks only the top 3 get numbers; the rest have theirs in the tooltip. */
   const LABEL_ALL = 40;
-  function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent: Element, cls?: string): SVGElementTagNameMap[K] {
-    const node = document.createElementNS(SVG, tag);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-    if (cls) node.setAttribute("class", cls);
-    parent.append(node);
-    return node;
-  }
   const percent = (f: number) => `${Math.round(f * 100)}%`;
   const snippet = (s: string) => (s.length > 90 ? `${s.slice(0, 90)}…` : s);
+  const chunkMap = createMap({ svg: map, zoomIn, zoomOut, zoomReset, zoomLevel }, (i) => panels.light(i));
+  const panels = createPanels(panelsBox, (i) => chunkMap.light(i));
 
-  /** The last map drawn, to draw again at a new width: the SVG's user units are its CSS pixels. */
-  let lastDraw: { cs: Chunk[]; vectors: Float32Array[]; all: Ranked[] | null; q: Float32Array | null; width: number } | null = null;
-  new ResizeObserver(() => {
-    if (!lastDraw) return;
-    const width = Math.max(280, Math.round(map.getBoundingClientRect().width));
-    if (width !== lastDraw.width) drawMap(lastDraw.cs, lastDraw.vectors, lastDraw.all, lastDraw.q, true);
-  }).observe(map);
-
-  // ---- zooming and panning the map: each change draws it again, so dots and labels keep their size ----
-  let view: MapView = MAP_HOME;
-  /** The map's size in its own units, and how many of them a CSS pixel is. */
-  const mapBox = () => {
-    const rect = map.getBoundingClientRect();
-    const width = lastDraw?.width ?? 400;
-    return { width, height: Math.round(width * 0.7), perPx: rect.width > 0 ? width / rect.width : 1, rect };
-  };
-  /** A pointer's place on the map, in the map's units. */
-  const mapPoint = (e: { clientX: number; clientY: number }): [number, number] => {
-    const { perPx, rect } = mapBox();
-    return [(e.clientX - rect.left) * perPx, (e.clientY - rect.top) * perPx];
-  };
+  /** The last chunks drawn, so Clear can draw them again without the question. */
+  let lastDraw: { cs: Chunk[]; vectors: Float32Array[] } | null = null;
   /** The chunks the view was set for: new ones start again from the whole map. */
   let viewFor: Chunk[] | null = null;
-  /** A map's principal components, kept for the last vectors, so a drag doesn't redo them each frame. */
+  /** A map's principal components, kept for the last vectors, so a new question doesn't redo them. */
   let fitFor: { vectors: Float32Array[]; fit: ReturnType<typeof pca> } | null = null;
-  function setView(next: MapView) {
-    view = clampView(next);
-    showView();
-    if (lastDraw) drawMap(lastDraw.cs, lastDraw.vectors, lastDraw.all, lastDraw.q, true);
-  }
-  /** The zoom buttons and level, in line with the view. */
-  function showView() {
-    zoomOut.disabled = view.k <= 1;
-    zoomIn.disabled = view.k >= MAP_MAX_ZOOM;
-    zoomReset.disabled = view.k === 1;
-    zoomLevel.textContent = `${view.k < 10 ? view.k.toFixed(1).replace(/\.0$/, "") : Math.round(view.k)}×`;
-    map.classList.toggle("lab-map-zoomed", view.k > 1);
-  }
-  /** Zooms by `factor` around the map's centre, as the buttons do. */
-  const zoomCentre = (factor: number) => {
-    const { width, height } = mapBox();
-    setView(zoomAt(view, factor, [width / 2, height / 2], { width, height }));
-  };
-  zoomIn.addEventListener("click", () => zoomCentre(2));
-  zoomOut.addEventListener("click", () => zoomCentre(0.5));
-  zoomReset.addEventListener("click", () => setView(MAP_HOME));
-  map.addEventListener(
-    "wheel",
-    (e) => {
-      if (!lastDraw) return;
-      e.preventDefault();
-      // A trackpad pinch arrives as a wheel with ctrlKey and small steps; a mouse wheel's are about 100.
-      const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002));
-      const { width, height } = mapBox();
-      setView(zoomAt(view, factor, mapPoint(e), { width, height }));
-    },
-    { passive: false },
-  );
-  // One pointer drags the map; two pinch it.
-  const pointers = new Map<number, [number, number]>();
-  let pinchFrom = 0;
-  const spread = () => {
-    const [a, b] = [...pointers.values()];
-    return Math.hypot(a[0] - b[0], a[1] - b[1]);
-  };
-  map.addEventListener("pointerdown", (e) => {
-    if (!lastDraw) return;
-    pointers.set(e.pointerId, mapPoint(e));
-    map.setPointerCapture?.(e.pointerId);
-    map.classList.add("lab-map-dragging");
-    if (pointers.size === 2) pinchFrom = spread();
-  });
-  map.addEventListener("pointermove", (e) => {
-    const last = pointers.get(e.pointerId);
-    if (!last) return;
-    const now = mapPoint(e);
-    const box = mapBox();
-    if (pointers.size === 1) {
-      pointers.set(e.pointerId, now);
-      setView(panBy(view, now[0] - last[0], now[1] - last[1], box));
-    } else if (pointers.size === 2) {
-      pointers.set(e.pointerId, now);
-      const d = spread();
-      const [a, b] = [...pointers.values()];
-      if (pinchFrom > 0) setView(zoomAt(view, d / pinchFrom, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], box));
-      pinchFrom = d;
-    }
-  });
-  const release = (e: PointerEvent) => {
-    pointers.delete(e.pointerId);
-    pinchFrom = pointers.size === 2 ? spread() : 0;
-    if (pointers.size === 0) map.classList.remove("lab-map-dragging");
-  };
-  map.addEventListener("pointerup", release);
-  map.addEventListener("pointercancel", release);
 
   function clearMap(why: string) {
     lastDraw = null;
-    map.replaceChildren();
+    chunkMap.clear();
+    panels.clear();
     legend.replaceChildren();
     mapStatus.textContent = why;
   }
 
-  function drawMap(cs: Chunk[], vectors: Float32Array[], all: Ranked[] | null, q: Float32Array | null, resized = false) {
+  /** Draws the map and the panels for chunks `cs`, ranked by `all` once there's a question (`q`). */
+  function drawMap(cs: Chunk[], vectors: Float32Array[], all: Ranked[] | null, q: Float32Array | null) {
     // How many numbers the embedder in use gives: 384 for MiniLM, 768 for the bigger ones.
     if (vectors.length > 0) for (const d of root.querySelectorAll(".lab-dims")) d.textContent = String(vectors[0].length);
+    lastDraw = { cs, vectors };
+    const sources = [...new Set(cs.map((c) => c.source))];
+    const byFile = sources.length > 1;
+    const shared = commonFolder(sources);
+    const ranks = new Map(all?.map((r, k) => [r.index, { score: r.score, rank: k + 1 }]));
+    const asked = all ? (lastQuestion?.text ?? null) : null;
+    const panelItems = (mapRank: number[] | null): PanelItem[] =>
+      cs.map((c) => ({
+        i: c.index,
+        file: c.source.slice(shared.length),
+        paragraph: c.paragraph,
+        words: c.words,
+        text: c.text,
+        cls: byFile ? fileClass(c.source) : "",
+        score: ranks.get(c.index)?.score ?? null,
+        rank: ranks.get(c.index)?.rank ?? null,
+        mapRank: mapRank?.[c.index] ?? null,
+      }));
     if (cs.length < 3) {
-      clearMap(`A map needs at least 3 chunks; this text has ${cs.length}. The scores below still work.`);
+      chunkMap.clear();
+      legend.replaceChildren();
+      mapStatus.textContent = `A map needs at least 3 chunks; this text has ${cs.length}. The scores below still work.`;
+      panels.show(panelItems(null), asked);
       return;
     }
     const started = performance.now();
@@ -972,44 +935,9 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     const fit = fitFor.fit;
     const qPoint = q ? project(fit, q) : null;
     const ms = performance.now() - started;
-    // One user unit per CSS pixel, so the labels keep their size from a phone to a desktop.
-    const W = Math.max(280, Math.round(map.getBoundingClientRect().width || 400));
-    const H = Math.round(W * 0.7);
-    map.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    // New chunks start from the whole map; a new question or width keeps the view.
-    if (viewFor !== cs) {
-      viewFor = cs;
-      view = MAP_HOME;
-      showView();
-    }
-    const home = plotScale(qPoint ? [...fit.points, qPoint] : fit.points, { width: W, height: H, pad: 22 });
-    const to = (p: [number, number]): [number, number] => {
-      const [x, y] = home(p);
-      return [x * view.k + view.x * W, y * view.k + view.y * H];
-    };
-    /** Whether a spot is on the map as zoomed: only those get a label. */
-    const inView = ([x, y]: [number, number]) => x >= 0 && x <= W && y >= 0 && y <= H;
-    const scores = new Map(all?.map((r) => [r.index, r.score]));
-    const top = new Set(all?.slice(0, TOP_K).map((r) => r.index));
-    map.replaceChildren();
-    svg("rect", { x: 0.5, y: 0.5, width: W - 1, height: H - 1 }, map, "lab-map-frame");
-    svg("text", { x: W - 6, y: H - 6, "text-anchor": "end" }, map, "lab-map-axis").textContent = `→ axis 1: ${percent(fit.explained[0])} of the spread`;
-    svg("text", { x: 10, y: H - 6, transform: `rotate(-90 10 ${H - 6})` }, map, "lab-map-axis").textContent = `→ axis 2: ${percent(fit.explained[1])}`;
-    if (qPoint) {
-      const [qx, qy] = to(qPoint);
-      for (const i of top) {
-        const [x, y] = to(fit.points[i]);
-        svg("line", { x1: qx, y1: qy, x2: x, y2: y }, map, "lab-map-link");
-      }
-    }
-    // Dots first, the top 3 last so they sit on the rest; then every label, placed so none overlaps an earlier one.
-    const order = cs.map((c) => c.index).sort((a, b) => Number(top.has(a)) - Number(top.has(b)));
     // With more than one file, each dot takes its file's colour, with a key under the map.
-    const sources = [...new Set(cs.map((c) => c.source))];
-    const byFile = sources.length > 1;
     map.classList.toggle("lab-map-files", byFile);
     legend.replaceChildren();
-    const shared = commonFolder(sources);
     if (byFile)
       for (const name of sources) {
         const item = document.createElement("li");
@@ -1017,35 +945,25 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         item.append(swatch(name), name.slice(shared.length));
         legend.append(item);
       }
-    for (const i of order) {
-      const c = cs[i];
-      const [x, y] = to(fit.points[i]);
-      const g = svg("g", {}, map, `${top.has(i) ? "lab-pt lab-pt-top" : "lab-pt"}${byFile ? ` ${fileClass(c.source)}` : ""}`);
-      const score = scores.get(i);
-      svg("title", {}, g).textContent = `chunk ${i + 1} (${chunkPlace(c)})${score === undefined ? "" : `, score ${formatScore(score)}`}: ${snippet(c.text)}`;
-      svg("circle", { cx: x, cy: y, r: top.has(i) ? 6 : 4 }, g);
-    }
-    // Font sizes match style.css; a monospace glyph is about 0.62 of its size wide.
-    const labels: { at: [number, number]; text: string; cls: string; size: number }[] = [];
-    for (const r of all?.slice(0, TOP_K) ?? []) if (inView(to(fit.points[r.index]))) labels.push({ at: to(fit.points[r.index]), text: `${r.index + 1} · ${formatScore(r.score)}`, cls: "lab-map-label lab-map-label-top", size: 12 });
-    if (qPoint) {
-      const [qx, qy] = to(qPoint);
-      const g = svg("g", {}, map);
-      svg("title", {}, g).textContent = `the question: ${lastQuestion?.text ?? ""}`;
-      svg("path", { d: `M${qx} ${qy - 8}l8 8l-8 8l-8 -8z` }, g, "lab-map-q");
-      if (inView([qx, qy])) labels.push({ at: [qx, qy], text: "Q", cls: "lab-map-qlabel", size: 12 });
-    }
-    if (cs.length <= LABEL_ALL) for (const i of order) if (!top.has(i) && inView(to(fit.points[i]))) labels.push({ at: to(fit.points[i]), text: String(i + 1), cls: "lab-map-label", size: 11 });
-    const spots = placeLabels(
-      labels.map(({ at: [x, y], text, size }) => ({ x, y, width: text.length * size * 0.62, height: size })),
-      { width: W, height: H },
-      { gap: 6 },
-    );
-    labels.forEach((l, k) => {
-      svg("text", { x: spots[k].x, y: spots[k].y, "text-anchor": spots[k].anchor }, map, l.cls).textContent = l.text;
+    // Two chunks can share a text (a repeated paragraph): the repeats are numbered, so each keeps its own dot.
+    const seen = new Map<string, number>();
+    const items: MapItem[] = cs.map((c) => {
+      const base = `${c.source}\u0000${c.text}`;
+      const n = seen.get(base) ?? 0;
+      seen.set(base, n + 1);
+      const r = ranks.get(c.index);
+      return {
+        i: c.index,
+        key: `${base}\u0000${n}`,
+        point: fit.points[c.index],
+        title: `chunk ${c.index + 1} (${chunkPlace(c)})${r ? `, score ${formatScore(r.score)}` : ""}: ${snippet(c.text)}`,
+        cls: byFile ? fileClass(c.source) : "",
+        rank: r?.rank ?? null,
+      };
     });
-    lastDraw = { cs, vectors, all, q, width: W };
-    if (resized) return;
+    chunkMap.draw({ items, q: qPoint, qTitle: `the question: ${lastQuestion?.text ?? ""}`, labelAll: LABEL_ALL, explained: [fit.explained[0], fit.explained[1]] }, viewFor !== cs);
+    viewFor = cs;
+    panels.show(panelItems(qPoint ? mapRanks(fit.points, qPoint) : null), asked);
     const kept = fit.explained[0] + fit.explained[1];
     mapStatus.textContent =
       `Mapped ${cs.length} chunks in ${ms.toFixed(0)} ms. The two axes keep ${percent(kept)} of how the chunks differ; the other ${percent(1 - kept)} doesn't show here.` +
@@ -1223,8 +1141,6 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   clearQuestion.addEventListener("click", () => {
     question.value = "";
     lastQuestion = null;
-    retrieved.replaceChildren();
-    ranked.replaceChildren();
     embedStatus.textContent = "";
     if (lastDraw) drawMap(lastDraw.cs, lastDraw.vectors, null, null);
     ready();
@@ -1315,14 +1231,6 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     return run;
   }
 
-  const showRanked = (all: Ranked[]) => {
-    const top = all.slice(0, TOP_K);
-    retrieved.replaceChildren();
-    ranked.replaceChildren();
-    for (const r of top) line(retrieved, `${formatScore(r.score)}  chunk ${r.index + 1} (${chunkPlace(r)}): ${r.text}`);
-    for (const r of all) line(ranked, `${formatScore(r.score)}  chunk ${r.index + 1} (${chunkPlace(r)}): ${r.text}`, top.includes(r) ? "lab-top" : undefined);
-  };
-
   let firstAnswer = true;
   /** The chunks the shown answer with retrieval was retrieved from. */
   let askedWith: Chunk[] | null = null;
@@ -1372,8 +1280,6 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     const qText = question.value.trim();
     usage("ask", { chunks: chunks.length, ...options() });
     const reuse = aloneReusable(aloneLast, qText);
-    retrieved.replaceChildren();
-    ranked.replaceChildren();
     prompt.textContent = "";
     answer.textContent = "";
     speed.textContent = "";
@@ -1411,7 +1317,6 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
 
       const all = rank(cs, vectors, q);
       const retrievalMs = performance.now() - qStarted;
-      showRanked(all);
       drawMap(cs, vectors, all, q);
       const top = all.slice(0, TOP_K);
 

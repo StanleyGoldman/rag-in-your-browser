@@ -2,7 +2,7 @@
 
 Retrieval-augmented generation (RAG), run end to end in a browser tab. The Lab cuts your files into chunks, embeds them with a small embedding model ([all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2) by default), finds the chunks closest in meaning to your question, puts them into a prompt, and a small language model ([Qwen3 0.6B](https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX) by default) writes the answer on your GPU. It then asks the same model the same question with no retrieval, so the two answers sit side by side. Nothing you paste leaves your browser.
 
-![The Lab after a question about the several-file sample: the header with the title, the chain of six stages and the "What this is" fold, closed; stage 3's map of the chunks, coloured by file, with lines from the question to the 3 chunks it retrieved; stage 4's ranked chunks and their scores; and, cut off at the right, stage 5's answer with retrieval, "November", and the prompt the model read.](docs/screenshot.png)
+![The Lab after a question about the several-file sample: the header with the title, the chain of six stages lit green up to stage 3, and the "What this is" fold, closed; stage 3's map of the chunks, with its zoom buttons above and its file legend below, coloured by file over shaded relief, with dashed lines from the question (Q) to the 3 chunks it retrieved; and stage 4's panels for those 3 chunks, each with its score bar, file, how its place on the map compares with its score, and its text with the question's words marked.](docs/screenshot.png)
 
 _Stages 3 to 6 after the question "When is the water shut off for the winter?" on the several-file sample, run on WebGPU in Chrome. With retrieval the model answers November, from `notes/calendar.md`; alone, in stage 6, it guesses December._
 
@@ -10,7 +10,7 @@ _Stages 3 to 6 after the question "When is the water shut off for the winter?" o
 
 Stage 2 holds a list of named files, and the Lab chunks and searches all of them together. Add `.txt` and `.md` files or a whole folder from your disk, make a new file and write in it, or start from a sample: **One file** (a made-up lighthouse) or **Several files** (a made-up community garden's notes, in a folder). Click a file to open it in the editor, where you can rename it or change its text; ✕ removes it. A file you add under a name already in the list replaces it; a folder keeps its paths (`notes/calendar.md`), and its hidden files and folders (`.git`) are skipped. Step 4 says which file each chunk came from, and with more than one file the map in stage 3 colours each dot by its file, with a key. The files live only in the tab: a reload starts empty.
 
-The map zooms with its + and − buttons, the mouse wheel or a pinch, and a drag moves around it; **Reset view** goes back to every chunk. The dots and labels keep their size as you zoom, so close dots spread apart.
+The map is drawn with [D3](https://d3js.org/): contour lines show where chunks crowd, teal where they're few to orange where they're most. It zooms with its + and − buttons, the mouse wheel or a pinch, and a drag moves around it; **Reset view** goes back to every chunk. The dots and labels keep their size as you zoom, so close dots spread apart. Stage 4 shows a panel for every chunk: the 3 retrieved large, then the rest by score, each with its score, file, where the map puts it and its text with the question's words marked. Hovering a dot lights its panel, and a panel its dot. The pills turn green up to the stage you're on.
 
 It is the companion to the Post _RAG in your browser_ on [stanprogram.com](https://stanprogram.com/), which explains each stage. The Lab runs the models with [Transformers.js](https://github.com/huggingface/transformers.js) and ONNX Runtime Web, on WebGPU only: a browser without WebGPU gets a message saying so, and no slower fallback.
 
@@ -130,7 +130,7 @@ Each target installs the npm dependencies first when they're missing or out of d
 
 ```
 dist/
-├── lab.js       the Lab and Transformers.js, one ES module
+├── lab.js       the Lab, Transformers.js and D3's modules, one ES module
 ├── lab.css      the Lab's styles: its colours and type scale as --lab-* custom properties, its fonts and its layout
 ├── fonts/       IBM Plex Sans and Mono (Latin-1 woff2), with their licence
 ├── index.html   the page make serve shows: the mount element, with shell.css
@@ -148,7 +148,8 @@ To put the Lab on a page of your own, see [`docs/embedding.md`](docs/embedding.m
 - `src/index.ts`: the entry point. It mounts the Lab into `#lab` on the real browser.
 - `src/lab.ts`: `mount(element, runtime)`, which draws the Lab (`src/markup.ts`) and runs every stage.
 - `src/runtime.ts`: everything that needs a GPU, the network or storage, behind one interface. Tests mount the Lab with a fake one (`src/fake-runtime.ts`), so the UI and its events are tested without a GPU.
-- `src/logic.ts`: the pure logic: chunking files, ranking, the prompts, the map and its zoom, and the storage layout.
+- `src/logic.ts`: the pure logic: chunking files, ranking, the prompts, the map's helpers, and the storage layout.
+- `src/map.ts`: stage 3's map, drawn with D3. `src/panels.ts`: stage 4's chunk panels.
 - `src/sample.ts`: the two samples, one file and several.
 - `src/gpu-memory.ts` counts the GPU memory the Lab is using, for stage 1's gauge.
 - `src/gpu.ts` picks the GPU, `src/store.ts` stores the downloaded models, `src/version.ts` shows the release the build was stamped with.
@@ -188,8 +189,8 @@ gh api -X POST repos/StanleyGoldman/rag-in-your-browser/environments/github-page
 
 ## Which version a build is
 
-The build stamps a version into `lab.js`, shown small at the foot of the Lab. It comes from `git describe`: `0.2.0` in a clean checkout of tag `v0.2.0`, `0.2.0-3-g<commit>` three commits after it, the commit alone before the first release, `-dirty` with uncommitted changes, and `unknown` outside a git checkout. Set `LAB_VERSION` to override it, for a build from a source archive: `LAB_VERSION=0.2.0 make build`.
+The build stamps a version into `lab.js`, which every usage event carries (the Lab no longer shows it on the page). It comes from `git describe`: `0.2.0` in a clean checkout of tag `v0.2.0`, `0.2.0-3-g<commit>` three commits after it, the commit alone before the first release, `-dirty` with uncommitted changes, and `unknown` outside a git checkout. Set `LAB_VERSION` to override it, for a build from a source archive: `LAB_VERSION=0.2.0 make build`.
 
 ## License
 
-MIT, in [`LICENSE`](LICENSE). Transformers.js is Apache-2.0 and ONNX Runtime Web is MIT; both come from npm. The IBM Plex fonts in `src/fonts/` are under the SIL Open Font License 1.1, in [`src/fonts/LICENSE.txt`](src/fonts/LICENSE.txt), which every build ships beside them; [`src/fonts/README.md`](src/fonts/README.md) says which release they come from.
+MIT, in [`LICENSE`](LICENSE). Transformers.js is Apache-2.0, ONNX Runtime Web is MIT and the D3 modules are ISC; all come from npm. The IBM Plex fonts in `src/fonts/` are under the SIL Open Font License 1.1, in [`src/fonts/LICENSE.txt`](src/fonts/LICENSE.txt), which every build ships beside them; [`src/fonts/README.md`](src/fonts/README.md) says which release they come from.

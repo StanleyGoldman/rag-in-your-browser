@@ -706,33 +706,75 @@ export function clampOverlap(size: number, overlap: number): { overlap: number; 
 
 export type LabelSpot = { x: number; y: number; anchor: "start" | "end" };
 
+/** The map's zoom range: 1 shows every chunk. */
+export const MAP_MAX_ZOOM = 40;
+
 /**
- * How far the map is zoomed and panned: a point the default view puts at
- * (px, py) is drawn at (px * k + x * width, py * k + y * height). `k` runs
- * from 1 (every chunk in sight) to MAP_MAX_ZOOM; the offsets are fractions
- * of the map's size, so a view keeps when the map is drawn at a new width.
+ * The map's height for a width and the room under its top in its stage (null
+ * when the stage isn't laid out): 0.7 of the width, but no more than the room,
+ * so the question and its chunks show without scrolling the stage. It never
+ * gets flatter than 0.45 of the width, or 240px.
  */
-export type MapView = { k: number; x: number; y: number };
-export const MAP_HOME: MapView = { k: 1, x: 0, y: 0 };
-export const MAP_MAX_ZOOM = 16;
-
-/** `view` kept in bounds: zoom from 1 to MAP_MAX_ZOOM, and panned no further than the default view's edges. */
-export function clampView({ k, x, y }: MapView): MapView {
-  const kk = Math.min(MAP_MAX_ZOOM, Math.max(1, k));
-  const fit = (v: number) => Math.min(0, Math.max(1 - kk, v));
-  return { k: kk, x: fit(x), y: fit(y) };
+export function mapHeight(width: number, room: number | null): number {
+  const tall = Math.round(width * 0.7);
+  if (room === null) return tall;
+  return Math.min(tall, Math.max(room, 240, Math.round(width * 0.45)));
 }
 
-/** `view` zoomed by `factor`, keeping the spot under (mx, my) in place, as a map zooms around the pointer. */
-export function zoomAt(view: MapView, factor: number, [mx, my]: [number, number], { width, height }: { width: number; height: number }): MapView {
-  const k = Math.min(MAP_MAX_ZOOM, Math.max(1, view.k * factor));
-  const keep = (m: number, off: number, size: number) => (m - ((m - off * size) / view.k) * k) / size;
-  return clampView({ k, x: keep(mx, view.x, width), y: keep(my, view.y, height) });
+/** Each chunk's place by distance from the question on the map (2 axes only), in chunk order: 1 = nearest. */
+export function mapRanks(points: readonly (readonly [number, number])[], q: readonly [number, number]): number[] {
+  const d = points.map((p) => Math.hypot(p[0] - q[0], p[1] - q[1]));
+  const order = d.map((_, i) => i).sort((a, b) => d[a] - d[b] || a - b);
+  const ranks = new Array<number>(points.length);
+  order.forEach((i, k) => (ranks[i] = k + 1));
+  return ranks;
 }
 
-/** `view` moved by (dx, dy) in the map's units. */
-export function panBy(view: MapView, dx: number, dy: number, { width, height }: { width: number; height: number }): MapView {
-  return clampView({ k: view.k, x: view.x + dx / width, y: view.y + dy / height });
+/** "1st", "2nd", "3rd", "4th", "11th", "22nd". */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${suffix}`;
+}
+
+/** How a chunk's place on the map compares with its score's: within one place, the map agrees. */
+export function mapAgreement(rank: number, mapRank: number): { agrees: boolean; text: string } {
+  const off = mapRank - rank;
+  if (Math.abs(off) <= 1) return { agrees: true, text: "the map agrees" };
+  return { agrees: false, text: off > 0 ? `the map puts it ${off} places further` : `the map puts it ${-off} places closer` };
+}
+
+const STOP_WORDS = new Set(
+  "the a an and or but of to in on at by for with from as is are was were be been being it its this that these those what when where which who whom whose why how did does do my your our their his her them they you we i me not no yes than then so if into out up down over under about after before can could would should will".split(" "),
+);
+
+/** The question's words worth marking in a chunk: 3 letters or more, not a common word, each once, lower case. */
+export function questionWords(question: string): string[] {
+  return [...new Set(question.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? [])].filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+}
+
+/** `text` cut into pieces, `marked` where a piece starts with one of `words` at a word's start (so "wreck" marks "wrecked"). */
+export function markWords(text: string, words: readonly string[]): { text: string; marked: boolean }[] {
+  if (words.length === 0 || text === "") return text === "" ? [] : [{ text, marked: false }];
+  const escaped = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${escaped.join("|")})[\\p{L}\\p{N}']*`, "giu");
+  const out: { text: string; marked: boolean }[] = [];
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index > at) out.push({ text: text.slice(at, m.index), marked: false });
+    out.push({ text: m[0], marked: true });
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) out.push({ text: text.slice(at), marked: false });
+  return out;
+}
+
+/** How many colours the map's contour lines step through, sparse to crowded (lab.css: .lab-relief-0 to -8). */
+export const RELIEF_STEPS = 9;
+
+/** The colour step for contour `k` of `n`, lowest density first: 0 to RELIEF_STEPS - 1. */
+export function reliefStep(k: number, n: number): number {
+  return n <= 1 ? RELIEF_STEPS - 1 : Math.round((k / (n - 1)) * (RELIEF_STEPS - 1));
 }
 
 /**
