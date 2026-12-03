@@ -167,7 +167,7 @@ ${stage(
 <div class="lab-map-tools" role="group" aria-label="Zoom the map"><button type="button" id="lab-zoom-in" class="lab-btn lab-btn-icon" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="lab-zoom-out" class="lab-btn lab-btn-icon" aria-label="Zoom out" title="Zoom out" disabled>−</button><button type="button" id="lab-zoom-reset" class="lab-btn" disabled>Reset view</button><span id="lab-zoom-level" class="lab-mono" aria-live="polite">1×</span></div>
 <svg id="lab-map" viewBox="0 0 400 300" role="img" aria-labelledby="lab-map-caption"></svg>
 <ul id="lab-map-legend" class="lab-map-legend" aria-label="Files on the map"></ul>
-<figcaption id="lab-map-caption" class="lab-hint">Each dot is a chunk, numbered as in step 4. The embedder turns each chunk into <span class="lab-dims">a list of</span> numbers. The map keeps only the two directions where the chunks differ most (PCA), so it's a rough sketch: similar chunks tend to sit close. <strong>Distance on the map isn't the score.</strong> The score uses all <span class="lab-dims">of the</span> numbers, so the nearest dot isn't always the best match. The ◆ Q is your question, with lines to the 3 retrieved chunks and their scores. With more than one file, a dot's colour is its file, as in the key above and the list in step 2. Hover over a dot to read it. Zoom with the buttons, the mouse wheel or a pinch, and drag to move around; Reset view shows every chunk again.</figcaption>
+<figcaption id="lab-map-caption" class="lab-hint">Each dot is a chunk, numbered as in step 4. The embedder turns each chunk into <span class="lab-dims">a list of</span> numbers. The map keeps only the two directions where the chunks differ most (PCA), so it's a rough sketch: similar chunks tend to sit close. <strong>Distance on the map isn't the score.</strong> The score uses all <span class="lab-dims">of the</span> numbers, so the nearest dot isn't always the best match. The ◆ Q is your question, with dashed lines to the 3 retrieved chunks; their scores are in step 4. The contour lines show where chunks crowd, teal where they're few, through mustard, to orange where they're most. With more than one file, a dot's colour is its file, as in the key above and the list in step 2. Hover over a dot to read it and light its panel in step 4. Zoom with the buttons, the mouse wheel or a pinch, and drag to move around; Reset view shows every chunk again.</figcaption>
 </figure>
 <div class="lab-chunking lab-well">
 <h3>How the text is cut into chunks</h3>
@@ -186,12 +186,8 @@ ${stage(
 <p id="lab-ask-hint" class="lab-hint" aria-live="polite">Load both models first (step 1).</p>
 <p id="lab-embed-status" class="lab-note" aria-live="polite"></p>
 <h3>Retrieved: the 3 chunks closest in meaning to the question</h3>
-<p class="lab-hint">The score is the cosine similarity of the chunk's embedding and the question's. 1 means the same meaning, 0 means unrelated.</p>
-<ol id="lab-retrieved" class="lab-log"></ol>
-<details>
-<summary>Every chunk, by score</summary>
-<ol id="lab-ranked" class="lab-log"></ol>
-</details>`,
+<p class="lab-hint">The score is the cosine similarity of the chunk's embedding and the question's. 1 means the same meaning, 0 means unrelated. Each chunk's panel also says where the map in step 3 puts it, and hovering a panel lights its dot there.</p>
+<div id="lab-panels" class="lab-panels"></div>`,
   "lab-stage-wide",
 )}
 <div class="lab-pair">
@@ -199,7 +195,7 @@ ${stage(
   5,
   `<div class="lab-side-intro">
 <p class="lab-hint">The generator (step 1a) reads the 3 chunks retrieved in step 4, an instruction to answer only from them, then your question. It runs with thinking off, a 256-token limit and greedy decoding (always the likeliest next token). The GPU writes this answer first, then step 6's.</p>
-<p id="lab-stale" class="lab-hint lab-stale-note" hidden>The chunks changed since the answer with retrieval, and the lists in step 4 and the map in step 3 are for the new ones. Ask again for an answer from them. The answer in step 6 still stands: it never saw the chunks.</p>
+<p id="lab-stale" class="lab-hint lab-stale-note" hidden>The chunks changed since the answer with retrieval, and the panels in step 4 and the map in step 3 are for the new ones. Ask again for an answer from them. The answer in step 6 still stands: it never saw the chunks.</p>
 </div>
 <section class="lab-side lab-side-rag lab-well" aria-labelledby="lab-stage-5-title">
 <p id="lab-rag-status" class="lab-status" aria-live="polite">Not asked yet.</p>

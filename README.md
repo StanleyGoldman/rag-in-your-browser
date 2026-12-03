@@ -10,7 +10,7 @@ _Stages 3 to 6 after the question "When is the water shut off for the winter?" o
 
 Stage 2 holds a list of named files, and the Lab chunks and searches all of them together. Add `.txt` and `.md` files or a whole folder from your disk, make a new file and write in it, or start from a sample: **One file** (a made-up lighthouse) or **Several files** (a made-up community garden's notes, in a folder). Click a file to open it in the editor, where you can rename it or change its text; ✕ removes it. A file you add under a name already in the list replaces it; a folder keeps its paths (`notes/calendar.md`), and its hidden files and folders (`.git`) are skipped. Step 4 says which file each chunk came from, and with more than one file the map in stage 3 colours each dot by its file, with a key. The files live only in the tab: a reload starts empty.
 
-The map zooms with its + and − buttons, the mouse wheel or a pinch, and a drag moves around it; **Reset view** goes back to every chunk. The dots and labels keep their size as you zoom, so close dots spread apart.
+The map is drawn with [D3](https://d3js.org/): contour lines show where chunks crowd, teal where they're few to orange where they're most. It zooms with its + and − buttons, the mouse wheel or a pinch, and a drag moves around it; **Reset view** goes back to every chunk. The dots and labels keep their size as you zoom, so close dots spread apart. Stage 4 shows a panel for every chunk: the 3 retrieved large, then the rest by score, each with its score, file, where the map puts it and its text with the question's words marked. Hovering a dot lights its panel, and a panel its dot. The pill of the stage you're on turns green.
 
 It is the companion to the Post _RAG in your browser_ on [stanprogram.com](https://stanprogram.com/), which explains each stage. The Lab runs the models with [Transformers.js](https://github.com/huggingface/transformers.js) and ONNX Runtime Web, on WebGPU only: a browser without WebGPU gets a message saying so, and no slower fallback.
 
@@ -130,7 +130,7 @@ Each target installs the npm dependencies first when they're missing or out of d
 
 ```
 dist/
-├── lab.js       the Lab and Transformers.js, one ES module
+├── lab.js       the Lab, Transformers.js and D3's modules, one ES module
 ├── lab.css      the Lab's styles: its colours and type scale as --lab-* custom properties, its fonts and its layout
 ├── fonts/       IBM Plex Sans and Mono (Latin-1 woff2), with their licence
 ├── index.html   the page make serve shows: the mount element, with shell.css
@@ -148,7 +148,8 @@ To put the Lab on a page of your own, see [`docs/embedding.md`](docs/embedding.m
 - `src/index.ts`: the entry point. It mounts the Lab into `#lab` on the real browser.
 - `src/lab.ts`: `mount(element, runtime)`, which draws the Lab (`src/markup.ts`) and runs every stage.
 - `src/runtime.ts`: everything that needs a GPU, the network or storage, behind one interface. Tests mount the Lab with a fake one (`src/fake-runtime.ts`), so the UI and its events are tested without a GPU.
-- `src/logic.ts`: the pure logic: chunking files, ranking, the prompts, the map and its zoom, and the storage layout.
+- `src/logic.ts`: the pure logic: chunking files, ranking, the prompts, the map's helpers, and the storage layout.
+- `src/map.ts`: stage 3's map, drawn with D3. `src/panels.ts`: stage 4's chunk panels.
 - `src/sample.ts`: the two samples, one file and several.
 - `src/gpu-memory.ts` counts the GPU memory the Lab is using, for stage 1's gauge.
 - `src/gpu.ts` picks the GPU, `src/store.ts` stores the downloaded models, `src/version.ts` shows the release the build was stamped with.
@@ -192,4 +193,4 @@ The build stamps a version into `lab.js`, shown small at the foot of the Lab. It
 
 ## License
 
-MIT, in [`LICENSE`](LICENSE). Transformers.js is Apache-2.0 and ONNX Runtime Web is MIT; both come from npm. The IBM Plex fonts in `src/fonts/` are under the SIL Open Font License 1.1, in [`src/fonts/LICENSE.txt`](src/fonts/LICENSE.txt), which every build ships beside them; [`src/fonts/README.md`](src/fonts/README.md) says which release they come from.
+MIT, in [`LICENSE`](LICENSE). Transformers.js is Apache-2.0, ONNX Runtime Web is MIT and the D3 modules are ISC; all come from npm. The IBM Plex fonts in `src/fonts/` are under the SIL Open Font License 1.1, in [`src/fonts/LICENSE.txt`](src/fonts/LICENSE.txt), which every build ships beside them; [`src/fonts/README.md`](src/fonts/README.md) says which release they come from.

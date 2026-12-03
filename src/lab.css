@@ -33,7 +33,8 @@
   --lab-accent-wash: #FCEBDF;    /* hovered buttons, retrieval's chip */
   --lab-link-hover: #B4440E;     /* hovered links */
   --lab-question: #1D4ED8;       /* the question on the map */
-  --lab-good: #2F7D3B;           /* a check that passed, a loaded model, stage 1 once both are */
+  --lab-good: #2F7D3B;           /* a check that passed, a loaded model, stage 1 once both are, the pill of the stage you're on */
+  --lab-good-wash: #E4F1E6;      /* behind the pill of the stage you're on */
   --lab-bad: #B3261E;            /* a check that failed, an error */
   --lab-code-wash: #ECEAE3;      /* behind inline code */
   /* One colour per file on the map and in the file list, in list order; a ninth file reuses the first. None is the accent or the question's blue. */
@@ -114,10 +115,14 @@
 .lab-pill { display: inline-flex; gap: 6px; align-items: center; padding: 3px 10px 3px 3px; border: 1px solid var(--lab-rule); border-radius: 999px; background: var(--lab-paper); font-size: var(--lab-size-small); text-decoration: none; }
 .lab-n { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 999px; background: var(--lab-ink); color: var(--lab-surface); font-family: var(--lab-font-mono); font-size: 13px; font-weight: 500; }
 .lab-ready .lab-pill:first-child .lab-n, .lab-ready #lab-stage-1 .lab-n { background: var(--lab-good); }
+/* The stage you're on (lab.ts lights it as the strip scrolls, or when its pill is clicked): the whole pill turns green, not just its number as stage 1's does once the models load. */
+.lab-pill { transition: background-color 150ms, border-color 150ms; }
+.lab-pill.lab-pill-on { border-color: var(--lab-good); background: var(--lab-good-wash); }
+.lab-pill.lab-pill-on .lab-n { background: var(--lab-good); }
 
 /*
   The strip: the stages side by side, scrolling sideways. Each stage is 520px
-  wide, stages 3 and 4 720px, or the strip's width when that's narrower (100cqw),
+  wide, stage 4 720px and stage 3 (the map) 960px, or the strip's width when that's narrower (100cqw),
   and each scrolls on its own, but 5 and 6 scroll together (.lab-pair, below). The strip doesn't scroll by itself: only a pill
   moves it. The strip is the stages' offsetParent: lab.ts scrolls to
   a stage by its offsetLeft.
@@ -126,6 +131,7 @@
 .lab-step { box-sizing: border-box; flex: 0 0 min(520px, 100cqw); overflow-y: auto; scroll-snap-align: start; padding: 0 20px 20px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-surface); }
 /* Stages 3 and 4 are wider: the map, stage 3's main sight, fills the width (lab.ts sizes it to the width it gets), and stage 4 lists the chunks it finds there. */
 .lab-stage-wide { flex-basis: min(720px, 100cqw); }
+#lab-stage-3 { flex-basis: min(960px, 100cqw); }
 .lab-step > h2 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 16px 0 10px; border-bottom: 1px solid var(--lab-rule); background: var(--lab-surface); }
 .lab-step h3 { margin-top: 20px; }
 /*
@@ -246,7 +252,6 @@
 .lab-version { position: absolute; left: 0; bottom: 0; margin: 6px 14px; color: var(--lab-ink-soft); font-size: var(--lab-size-small); }
 .lab-progress { width: 100%; accent-color: var(--lab-accent); }
 .lab input[type="range"] { accent-color: var(--lab-accent); }
-.lab-top { font-weight: 600; }
 .lab-out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 2.5rem; border: 1px solid var(--lab-rule); border-radius: 6px; background: var(--lab-surface); padding: 0.75rem; }
 .lab-slider input[type="range"] { width: 100%; vertical-align: middle; }
 .lab-slider output { font-family: var(--lab-font-mono); }
@@ -256,17 +261,99 @@
 .lab-chunking > :not(.lab-slider) { grid-column: 1 / -1; }
 .lab-chunking > h3 { margin-top: 0; }
 @container (max-width: 480px) { .lab-chunking { grid-template-columns: 1fr; } }
-.lab-map svg { display: block; width: 100%; height: auto; border: 1px solid var(--lab-rule); border-radius: 6px; background: var(--lab-surface); }
-.lab-map-frame { fill: none; stroke: var(--lab-rule); }
-.lab-map-axis { font-family: var(--lab-font-mono); font-size: 11px; fill: var(--lab-muted); }
-.lab-pt circle { fill: var(--lab-surface); stroke: var(--lab-ink-soft); stroke-width: 1.5; }
-.lab-pt-top circle { fill: var(--lab-accent); stroke: var(--lab-accent-deep); }
-/* Label sizes match lab.ts, which places them by an estimate of their width. */
-.lab-map-label { font-family: var(--lab-font-mono); font-size: 11px; fill: var(--lab-ink-soft); paint-order: stroke; stroke: var(--lab-surface); stroke-width: 3px; }
-.lab-map-label-top { fill: var(--lab-accent-deep); font-weight: 500; font-size: 12px; }
+/*
+  The map (map.ts), "Editorial": graph paper, contour lines where chunks
+  crowd, coloured like a relief map (.lab-relief-0, sparse, to -8, crowded:
+  teal, mustard, then the accent), the dots, the question's ◆ with dashed
+  lines to the 3 retrieved chunks. A lit dot (hovered, or its panel hovered:
+  .lab-lit) rings and draws crosshairs to the frame; the others fade a little.
+  Dragging the map pans it, so its text can't be selected.
+*/
+.lab-map svg { display: block; width: 100%; height: auto; border: 1px solid var(--lab-rule); border-radius: 6px; background: var(--lab-surface); user-select: none; -webkit-user-select: none; cursor: grab; touch-action: pan-x pan-y; }
+.lab-map svg:active { cursor: grabbing; }
+.lab-map svg.lab-map-zoomed { touch-action: none; }
+.lab-map svg text { pointer-events: none; }
+.lab-map-frame { fill: var(--lab-surface); stroke: var(--lab-rule); }
+.lab-map-grid line { stroke: var(--lab-rule); stroke-opacity: 0.45; stroke-width: 0.6; }
+.lab-map-axis { font-family: var(--lab-font-mono); font-size: 10px; fill: var(--lab-muted); letter-spacing: 0.04em; }
+.lab-relief { stroke-linejoin: round; }
+.lab-relief-0 { --lab-relief: var(--lab-file-1); fill-opacity: 0.035; stroke-opacity: 0.55; stroke-width: 0.8; }
+.lab-relief-1 { --lab-relief: color-mix(in lab, var(--lab-file-1), var(--lab-file-3) 25%); fill-opacity: 0.04; stroke-opacity: 0.6; stroke-width: 0.9; }
+.lab-relief-2 { --lab-relief: color-mix(in lab, var(--lab-file-1), var(--lab-file-3) 50%); fill-opacity: 0.045; stroke-opacity: 0.65; stroke-width: 0.95; }
+.lab-relief-3 { --lab-relief: color-mix(in lab, var(--lab-file-1), var(--lab-file-3) 75%); fill-opacity: 0.05; stroke-opacity: 0.7; stroke-width: 1; }
+.lab-relief-4 { --lab-relief: var(--lab-file-3); fill-opacity: 0.055; stroke-opacity: 0.75; stroke-width: 1.1; }
+.lab-relief-5 { --lab-relief: color-mix(in lab, var(--lab-file-3), var(--lab-accent) 25%); fill-opacity: 0.06; stroke-opacity: 0.8; stroke-width: 1.2; }
+.lab-relief-6 { --lab-relief: color-mix(in lab, var(--lab-file-3), var(--lab-accent) 50%); fill-opacity: 0.07; stroke-opacity: 0.85; stroke-width: 1.3; }
+.lab-relief-7 { --lab-relief: color-mix(in lab, var(--lab-file-3), var(--lab-accent) 75%); fill-opacity: 0.075; stroke-opacity: 0.9; stroke-width: 1.4; }
+.lab-relief-8 { --lab-relief: var(--lab-accent); fill-opacity: 0.085; stroke-opacity: 0.95; stroke-width: 1.5; }
+.lab-relief { fill: var(--lab-relief); stroke: var(--lab-relief); }
+.lab-map-link { stroke: var(--lab-question); stroke-width: 1.1; stroke-dasharray: 4 3; }
+.lab-map-dot { fill: var(--lab-ink-soft); stroke: var(--lab-surface); stroke-width: 1; transition: fill-opacity 150ms; }
+.lab-pt-top .lab-map-dot { fill: var(--lab-accent); stroke-width: 1.5; }
+.lab-map-ring { fill: none; stroke: var(--lab-accent); stroke-opacity: 0; stroke-width: 1.2; transition: stroke-opacity 150ms; }
+.lab-map-hit { fill: transparent; }
+.lab-map-cross { stroke: var(--lab-accent); stroke-width: 0.8; stroke-dasharray: 2 3; stroke-opacity: 0; transition: stroke-opacity 150ms; }
+.lab-pt.lab-lit .lab-map-ring { stroke-opacity: 1; }
+.lab-pt.lab-lit .lab-map-cross { stroke-opacity: 0.7; }
+.lab-map-has-lit .lab-pt:not(.lab-lit) .lab-map-dot { fill-opacity: 0.45; }
+/* Label sizes match map.ts, which places them by an estimate of their width. */
+.lab-map-label { font-family: var(--lab-font-mono); font-size: 10px; fill: var(--lab-muted); paint-order: stroke; stroke: var(--lab-surface); stroke-width: 3px; }
+.lab-map-label-top { fill: var(--lab-accent-deep); font-weight: 600; font-size: 12px; }
+.lab-map-label.lab-lit { fill: var(--lab-accent-deep); }
 .lab-map-q { fill: var(--lab-question); stroke: var(--lab-surface); stroke-width: 1.5; }
-.lab-map-qlabel { font-family: var(--lab-font-mono); font-size: 12px; font-weight: 500; fill: var(--lab-question); paint-order: stroke; stroke: var(--lab-surface); stroke-width: 3px; }
-.lab-map-link { stroke: var(--lab-question); stroke-width: 1; stroke-dasharray: 3 3; }
+.lab-map-qlabel { font-family: var(--lab-font-mono); font-size: 9px; font-weight: 600; fill: var(--lab-surface); }
+
+/*
+  Stage 4's chunk panels (panels.ts): after a question, the 3 retrieved large
+  with the accent on top, then every other chunk by score, its text cut to 4
+  lines until it's lit; before one, every chunk in file order. A lit panel
+  (hovered, or its dot hovered) takes the accent's wash. The score bar's
+  width comes in steps of 5% (data-w), since the CSP allows no inline style.
+*/
+.lab-panels { margin: 8px 0 0; }
+.lab-panels-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.lab-panels-title { margin: 18px 0 8px; font-size: var(--lab-size-small); font-weight: 500; color: var(--lab-ink-soft); }
+.lab-panels-rest { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.lab-panel { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--lab-rule); border-radius: 8px; background: var(--lab-surface); transition: background-color 150ms, border-color 150ms; }
+.lab-panel-top { border-color: var(--lab-accent-border); border-top: 3px solid var(--lab-accent); }
+.lab-panel.lab-lit { background: var(--lab-accent-wash); border-color: var(--lab-accent); }
+.lab-panel-head { display: flex; align-items: baseline; gap: 8px; font-family: var(--lab-font-mono); font-size: 12px; }
+.lab-panel-chip { padding: 1px 7px; border-radius: 999px; background: var(--lab-code-wash); color: var(--lab-ink); font-weight: 500; }
+.lab-panel-top .lab-panel-chip { background: var(--lab-accent); color: var(--lab-surface); }
+.lab-panel-no { color: var(--lab-muted); }
+.lab-panel-score { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--lab-ink); }
+.lab-panel-top .lab-panel-score { color: var(--lab-accent-deep); font-size: 15px; }
+.lab-panel-bar { height: 4px; border-radius: 2px; background: var(--lab-code-wash); overflow: hidden; }
+.lab-panel-fill { height: 100%; width: 0; border-radius: 2px; background: var(--lab-ink-soft); }
+.lab-panel-top .lab-panel-fill { background: var(--lab-accent); }
+.lab-panel-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--lab-muted); }
+.lab-panel-swatch { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--lab-dot, var(--lab-ink-soft)); }
+.lab-panel-agree { color: var(--lab-good); }
+.lab-panel-disagree { color: var(--lab-accent-deep); }
+.lab-panel-text { margin: 0; font-size: 13px; line-height: 1.45; color: var(--lab-ink); overflow-wrap: anywhere; }
+.lab-panels-rest .lab-panel-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; color: var(--lab-ink-soft); }
+.lab-panels-rest .lab-panel.lab-lit .lab-panel-text { -webkit-line-clamp: unset; }
+.lab-panel-text mark { padding: 0 1px; border-radius: 2px; background: var(--lab-accent-wash); color: inherit; box-shadow: inset 0 -1px 0 var(--lab-accent-border); }
+.lab-panel-fill[data-w="5"] { width: 5%; }
+.lab-panel-fill[data-w="10"] { width: 10%; }
+.lab-panel-fill[data-w="15"] { width: 15%; }
+.lab-panel-fill[data-w="20"] { width: 20%; }
+.lab-panel-fill[data-w="25"] { width: 25%; }
+.lab-panel-fill[data-w="30"] { width: 30%; }
+.lab-panel-fill[data-w="35"] { width: 35%; }
+.lab-panel-fill[data-w="40"] { width: 40%; }
+.lab-panel-fill[data-w="45"] { width: 45%; }
+.lab-panel-fill[data-w="50"] { width: 50%; }
+.lab-panel-fill[data-w="55"] { width: 55%; }
+.lab-panel-fill[data-w="60"] { width: 60%; }
+.lab-panel-fill[data-w="65"] { width: 65%; }
+.lab-panel-fill[data-w="70"] { width: 70%; }
+.lab-panel-fill[data-w="75"] { width: 75%; }
+.lab-panel-fill[data-w="80"] { width: 80%; }
+.lab-panel-fill[data-w="85"] { width: 85%; }
+.lab-panel-fill[data-w="90"] { width: 90%; }
+.lab-panel-fill[data-w="95"] { width: 95%; }
+.lab-panel-fill[data-w="100"] { width: 100%; }
 .lab-stale { opacity: 0.5; }
 .lab-stale-note { font-weight: 600; }
 .lab-busy { opacity: 0.6; }
@@ -335,9 +422,9 @@
 .lab-file-8 { --lab-dot: var(--lab-file-8); }
 .lab-swatch { flex: none; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 999px; background: var(--lab-dot, var(--lab-rule)); align-self: center; }
 .lab-docs-one .lab-swatch { display: none; }
-.lab-map-files .lab-pt circle { fill: var(--lab-dot); stroke: var(--lab-surface); }
+.lab-map-files .lab-map-dot { fill: var(--lab-dot); stroke: var(--lab-surface); }
 /* The retrieved three keep their file's colour, ringed in the accent and drawn bigger. */
-.lab-map-files .lab-pt-top circle { stroke: var(--lab-accent-deep); stroke-width: 2.5; }
+.lab-map-files .lab-pt-top .lab-map-dot { stroke: var(--lab-accent-deep); stroke-width: 2.5; }
 .lab-map-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--lab-size-small); color: var(--lab-ink-soft); }
 .lab-map-legend:empty { display: none; }
 .lab-map-legend li { display: flex; align-items: center; min-width: 0; overflow-wrap: anywhere; }

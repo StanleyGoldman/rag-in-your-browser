@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, clampView, MAP_HOME, MAP_MAX_ZOOM, panBy, zoomAt, commonFolder, cosine, freeName, EMBEDDER, folderFiles, formatBytes, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
+import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
 import { GARDEN, SAMPLE } from "./sample";
 
 test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs", () => {
@@ -414,24 +414,52 @@ test("commonFolder is the folder every name shares, or none", () => {
   expect(commonFolder([])).toBe("");
 });
 
-test("zoomAt keeps the spot under the pointer in place, and the view in bounds", () => {
-  const box = { width: 400, height: 280 };
-  const v = zoomAt(MAP_HOME, 2, [100, 70], box);
-  expect(v.k).toBe(2);
-  // The default view's (100, 70) is still drawn at (100, 70).
-  expect(100 * v.k + v.x * box.width).toBeCloseTo(100);
-  expect(70 * v.k + v.y * box.height).toBeCloseTo(70);
-  // Zooming out past the whole map stops at it; in past the limit stops there.
-  expect(zoomAt(v, 0.1, [0, 0], box)).toEqual(MAP_HOME);
-  expect(zoomAt(MAP_HOME, 1000, [200, 140], box).k).toBe(MAP_MAX_ZOOM);
+test("mapRanks orders the chunks by distance from the question on the map, ties in chunk order", () => {
+  expect(mapRanks([[3, 0], [1, 0], [0, 2], [-1, 0]], [0, 0])).toEqual([4, 1, 3, 2]);
+  expect(mapRanks([], [0, 0])).toEqual([]);
 });
 
-test("panBy moves the view but never past the whole map's edges", () => {
-  const box = { width: 400, height: 280 };
-  expect(panBy(MAP_HOME, 50, 50, box)).toEqual(MAP_HOME);
-  const v = panBy({ k: 2, x: -0.5, y: -0.5 }, 40, -28, box);
-  expect(v).toEqual({ k: 2, x: -0.4, y: -0.6 });
-  expect(clampView({ k: 2, x: -3, y: 1 })).toEqual({ k: 2, x: -1, y: 0 });
+test("ordinal says 1st, 2nd, 3rd, 4th, and 11th to 13th with th", () => {
+  expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "101st", "111th"]);
+});
+
+test("mapAgreement: within one place the map agrees; else how far it moves the chunk", () => {
+  expect(mapAgreement(1, 2)).toEqual({ agrees: true, text: "the map agrees" });
+  expect(mapAgreement(3, 3)).toEqual({ agrees: true, text: "the map agrees" });
+  expect(mapAgreement(1, 5)).toEqual({ agrees: false, text: "the map puts it 4 places further" });
+  expect(mapAgreement(9, 2)).toEqual({ agrees: false, text: "the map puts it 7 places closer" });
+});
+
+test("questionWords keeps the question's telling words once each, lower case", () => {
+  expect(questionWords("When did the storm wreck the boat shed? The STORM!")).toEqual(["storm", "wreck", "boat", "shed"]);
+  expect(questionWords("Is it on?")).toEqual([]);
+  expect(questionWords("Wer war Thornes Nachfolgerin?")).toEqual(["wer", "war", "thornes", "nachfolgerin"]);
+});
+
+test("markWords marks each word that starts with one of the question's, whole, at a word's start", () => {
+  expect(markWords("The storm wrecked the boathouse; a boat was lost.", ["wreck", "boat"])).toEqual([
+    { text: "The storm ", marked: false },
+    { text: "wrecked", marked: true },
+    { text: " the ", marked: false },
+    { text: "boathouse", marked: true },
+    { text: "; a ", marked: false },
+    { text: "boat", marked: true },
+    { text: " was lost.", marked: false },
+  ]);
+  // Not inside a word, any case, and a word with regex characters is taken as written.
+  expect(markWords("Shipwreck. WRECK", ["wreck"])).toEqual([
+    { text: "Shipwreck. ", marked: false },
+    { text: "WRECK", marked: true },
+  ]);
+  expect(markWords("a+b (c) aab", ["a+b"]).filter((p) => p.marked)).toEqual([{ text: "a+b", marked: true }]);
+  expect(markWords("no words", [])).toEqual([{ text: "no words", marked: false }]);
+  expect(markWords("", ["x"])).toEqual([]);
+});
+
+test("reliefStep spreads the contours over the colour steps, the most crowded last", () => {
+  expect([0, 1, 2, 3, 4].map((k) => reliefStep(k, 5))).toEqual([0, 2, 4, 6, 8]);
+  expect(reliefStep(0, 1)).toBe(RELIEF_STEPS - 1);
+  expect(reliefStep(8, 9)).toBe(8);
 });
 
 // ---- the model menus: a curated list of each, and any model folder from disk ----

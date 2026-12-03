@@ -1,0 +1,398 @@
+// The map in stage 3: every chunk placed by meaning (PCA of its embedding,
+// worked out in logic.ts), drawn with D3 as SVG in the "Editorial" look:
+// fine graph paper, contour lines where chunks crowd, coloured like a relief
+// map, the question as a ◆ with dashed lines to the 3 retrieved chunks.
+//
+// The map owns its zoom (d3-zoom: the wheel, a drag, a pinch, and the Lab's
+// zoom buttons) and its motion: dots glide to new places when the chunks
+// change, a new question flies in and its lines draw out. Under "reduce
+// motion" each change is drawn at once. Hovering a dot calls onHover with its
+// chunk; light() lights a dot from outside (a hovered panel in stage 4).
+// No inline style anywhere (the blog's CSP): colours come from classes in
+// lab.css, positions from SVG attributes.
+import { contourDensity } from "d3-contour";
+import { easeCubicInOut, easeCubicOut } from "d3-ease";
+import { select } from "d3-selection";
+import { timer, type Timer } from "d3-timer";
+import "d3-transition";
+import { zoom as d3zoom, zoomIdentity, type D3ZoomEvent, type ZoomTransform } from "d3-zoom";
+import { MAP_MAX_ZOOM, placeLabels, plotScale, reliefStep, RELIEF_STEPS, TOP_K } from "./logic";
+
+/** One chunk on the map. `key` stays the same across a re-chunk while the chunk's text does, so its dot glides. */
+export type MapItem = {
+  i: number;
+  key: string;
+  point: [number, number];
+  /** The dot's tooltip. */
+  title: string;
+  /** Extra classes: the file's colour, when there's more than one file. */
+  cls: string;
+  /** 1 = the best score, once there's a question. */
+  rank: number | null;
+};
+
+export type MapScene = {
+  items: MapItem[];
+  /** The question's place, once there is one. */
+  q: [number, number] | null;
+  qTitle: string;
+  /** Chunks above this many get a number only when in the top 3. */
+  labelAll: number;
+  /** The share of the chunks' spread each axis keeps. */
+  explained: [number, number];
+};
+
+export type MapParts = {
+  svg: SVGSVGElement;
+  zoomIn: HTMLButtonElement;
+  zoomOut: HTMLButtonElement;
+  zoomReset: HTMLButtonElement;
+  zoomLevel: HTMLElement;
+};
+
+const GLIDE = 800;
+const Q_FLY = 700;
+const LINKS_AT = 550;
+const LINKS = 650;
+const GRID = 32;
+const PAD = 34;
+
+type Pt = [number, number];
+type Placed = MapItem & { x: number; y: number; a: number };
+
+const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** A d3-contour polygon set as an SVG path. */
+const pathOf = (polys: number[][][][]) => polys.map((poly) => poly.map((ring) => `M${ring.map((p) => `${+p[0].toFixed(1)},${+p[1].toFixed(1)}`).join("L")}Z`).join("")).join("");
+const along = (a: { x: number; y: number }, b: { x: number; y: number }, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+
+export function createMap(parts: MapParts, onHover: (i: number | null) => void) {
+  const { svg, zoomIn, zoomOut, zoomReset, zoomLevel } = parts;
+  const sel = select(svg);
+  let W = 400;
+  let H = 280;
+  let scene: MapScene | null = null;
+  /** Where each dot is drawn now, in PCA units: a new motion starts from here. */
+  const shown = new Map<string, Pt>();
+  let from = new Map<string, Pt>();
+  let qFrom: Pt | null = null;
+  let qShown: Pt | null = null;
+  let started = 0;
+  let qStarted = -1;
+  let ticking: Timer | null = null;
+  let t: ZoomTransform = zoomIdentity;
+  /** Where the buttons zoom from: the view a button's animation is heading to, so two quick clicks zoom twice. */
+  let goal: ZoomTransform = zoomIdentity;
+  let lit: number | null = null;
+
+  const measure = () => {
+    W = Math.max(280, Math.round(svg.getBoundingClientRect().width || 400));
+    H = Math.round(W * 0.7);
+  };
+  const box = (): [[number, number], [number, number]] => [
+    [0, 0],
+    [W, H],
+  ];
+  const zoom = d3zoom<SVGSVGElement, unknown>()
+    .scaleExtent([1, MAP_MAX_ZOOM])
+    .extent(box)
+    .translateExtent([
+      [0, 0],
+      [Infinity, Infinity],
+    ])
+    // About 1.3× a mouse wheel tick, twice d3's default; a trackpad pinch (ctrlKey) a little more.
+    .wheelDelta((e: WheelEvent) => -e.deltaY * (e.deltaMode === 1 ? 0.1 : e.deltaMode ? 2 : 0.004) * (e.ctrlKey ? 2.5 : 1))
+    .on("zoom", (e: D3ZoomEvent<SVGSVGElement, unknown>) => {
+      t = e.transform;
+      if (e.sourceEvent) goal = t;
+      showZoom();
+      frame(performance.now());
+    });
+  // The map can't be panned past its own edges at any zoom.
+  zoom.translateExtent([
+    [0, 0],
+    [W, H],
+  ]);
+  sel.call(zoom);
+  // A double click zooms in d3 by default; here it's for nothing.
+  sel.on("dblclick.zoom", null);
+
+  function showZoom() {
+    zoomOut.disabled = zoomReset.disabled = t.k <= 1.001;
+    zoomIn.disabled = t.k >= MAP_MAX_ZOOM - 0.001;
+    zoomLevel.textContent = `${t.k < 10 ? (Math.round(t.k * 10) / 10).toString() : Math.round(t.k)}×`;
+    svg.classList.toggle("lab-map-zoomed", t.k > 1.001);
+  }
+  /** Zooms by `factor` around the map's centre, as the buttons do, gliding unless motion is reduced. */
+  function zoomBy(factor: number) {
+    const k = Math.min(MAP_MAX_ZOOM, Math.max(1, goal.k * factor));
+    const [cx, cy] = goal.invert([W / 2, H / 2]);
+    const next = zoom.constrain()(zoomIdentity.translate(W / 2 - cx * k, H / 2 - cy * k).scale(k), box(), box());
+    zoomTo(next);
+  }
+  function zoomTo(next: ZoomTransform) {
+    goal = next;
+    if (reduced()) sel.call(zoom.transform, next);
+    else sel.transition().duration(350).call(zoom.transform, next);
+  }
+  zoomIn.addEventListener("click", () => zoomBy(2));
+  zoomOut.addEventListener("click", () => zoomBy(0.5));
+  zoomReset.addEventListener("click", () => zoomTo(zoomIdentity));
+  showZoom();
+
+  svg.addEventListener("pointerover", (e) => {
+    const el = (e.target as Element).closest?.("[data-i]");
+    setLit(el ? Number(el.getAttribute("data-i")) : null, true);
+  });
+  svg.addEventListener("pointerleave", () => setLit(null, true));
+
+  new ResizeObserver(() => {
+    const was = W;
+    measure();
+    if (W !== was) {
+      zoom.translateExtent(box());
+      frame(performance.now());
+    }
+  }).observe(svg);
+
+  function setLit(i: number | null, fromMap: boolean) {
+    if (i === lit) return;
+    lit = i;
+    markLit();
+    if (fromMap) onHover(i);
+  }
+  function markLit() {
+    svg.classList.toggle("lab-map-has-lit", lit !== null);
+    for (const el of svg.querySelectorAll(".lab-lit")) el.classList.remove("lab-lit");
+    if (lit !== null) for (const el of svg.querySelectorAll(`[data-i="${lit}"]`)) el.classList.add("lab-lit");
+  }
+
+  /** The PCA → screen scale at zoom 1: both axes at one scale, the question included. */
+  function base() {
+    const pts = scene!.items.map((it) => it.point);
+    if (scene!.q) pts.push(scene!.q);
+    return plotScale(pts, { width: W, height: H, pad: PAD });
+  }
+
+  /** Draws one frame; true once every motion has finished. */
+  function frame(now: number): boolean {
+    if (!scene) return true;
+    const still = reduced();
+    const g = still ? 1 : Math.min(1, (now - started) / GLIDE);
+    const ge = easeCubicInOut(g);
+    const home = base();
+    const screen = (p: Pt): Pt => {
+      const [x, y] = home(p);
+      return [t.applyX(x), t.applyY(y)];
+    };
+    const items: Placed[] = scene.items.map((it) => {
+      const to = it.point;
+      const was = from.get(it.key);
+      const p: Pt = was ? [was[0] + (to[0] - was[0]) * ge, was[1] + (to[1] - was[1]) * ge] : to;
+      shown.set(it.key, p);
+      const [x, y] = screen(p);
+      return { ...it, x, y, a: was ? 1 : easeCubicOut(g) };
+    });
+    let q: { x: number; y: number; a: number } | null = null;
+    let links = 0;
+    let qDone = true;
+    if (scene.q) {
+      const qt = still || qStarted < 0 ? 1 : Math.min(1, (now - qStarted) / Q_FLY);
+      const qe = easeCubicOut(qt);
+      const [tx, ty] = screen(scene.q);
+      // A new question flies in from the top right corner; a moved one glides.
+      const [fx, fy] = qFrom ? screen(qFrom) : [W + 30, -30];
+      q = { x: fx + (tx - fx) * qe, y: fy + (ty - fy) * qe, a: easeCubicOut(Math.min(1, qt * 1.5)) };
+      qShown = scene.q;
+      const lt = still || qStarted < 0 ? 1 : Math.max(0, Math.min(1, (now - qStarted - LINKS_AT) / LINKS));
+      links = easeCubicInOut(lt);
+      qDone = lt >= 1;
+    } else qShown = null;
+    render(items, q, links);
+    markLit();
+    return g >= 1 && qDone;
+  }
+
+  function render(items: Placed[], q: { x: number; y: number; a: number } | null, links: number) {
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const layer = (name: string) => {
+      let l = sel.select<SVGGElement>(`g.${name}`);
+      if (l.empty()) l = sel.append("g").attr("class", name);
+      return l;
+    };
+    layer("lab-map-bg").selectAll("rect").data([0]).join("rect").attr("class", "lab-map-frame").attr("x", 0.5).attr("y", 0.5).attr("width", W - 1).attr("height", H - 1).attr("rx", 6);
+    const grid = layer("lab-map-grid");
+    grid
+      .selectAll<SVGLineElement, number>("line.lab-map-gv")
+      .data(Array.from({ length: Math.ceil(W / GRID) - 1 }, (_, k) => (k + 1) * GRID))
+      .join("line")
+      .attr("class", "lab-map-gv")
+      .attr("x1", (d) => d)
+      .attr("x2", (d) => d)
+      .attr("y1", 0)
+      .attr("y2", H);
+    grid
+      .selectAll<SVGLineElement, number>("line.lab-map-gh")
+      .data(Array.from({ length: Math.ceil(H / GRID) - 1 }, (_, k) => (k + 1) * GRID))
+      .join("line")
+      .attr("class", "lab-map-gh")
+      .attr("y1", (d) => d)
+      .attr("y2", (d) => d)
+      .attr("x1", 0)
+      .attr("x2", W);
+
+    // Where chunks crowd: contour lines of their density, coloured sparse to crowded like a relief map.
+    const contours =
+      items.length >= 4
+        ? contourDensity<Placed>()
+            .x((d) => d.x)
+            .y((d) => d.y)
+            .size([W, H])
+            .bandwidth(Math.max(18, Math.min(W, H) / 14))
+            .thresholds(RELIEF_STEPS)(items)
+        : [];
+    layer("lab-map-relief")
+      .selectAll("path")
+      .data(contours)
+      .join("path")
+      .attr("class", (_, k) => `lab-relief lab-relief-${reliefStep(k, contours.length)}`)
+      .attr("d", (c) => pathOf(c.coordinates));
+
+    const top = items.filter((d) => d.rank !== null && d.rank <= TOP_K).sort((a, b) => a.rank! - b.rank!);
+    layer("lab-map-links")
+      .selectAll<SVGLineElement, Placed>("line")
+      .data(q ? top : [], (d) => d.key)
+      .join("line")
+      .attr("class", "lab-map-link")
+      .attr("data-i", (d) => d.i)
+      .attr("x1", q?.x ?? 0)
+      .attr("y1", q?.y ?? 0)
+      .attr("x2", (d) => along(q!, d, links).x)
+      .attr("y2", (d) => along(q!, d, links).y);
+
+    // Dots, the top 3 last so they sit on the rest. Each carries crosshairs to the frame, shown when lit.
+    const isTop = (d: Placed) => q !== null && d.rank !== null && d.rank <= TOP_K;
+    const dots = layer("lab-map-dots")
+      .selectAll<SVGGElement, Placed>("g")
+      .data([...items].sort((a, b) => Number(isTop(a)) - Number(isTop(b))), (d) => d.key)
+      .join((enter) => {
+        const g = enter.append("g");
+        g.append("title");
+        g.append("line").attr("class", "lab-map-cross lab-map-cross-x");
+        g.append("line").attr("class", "lab-map-cross lab-map-cross-y");
+        g.append("circle").attr("class", "lab-map-ring").attr("r", 9);
+        g.append("circle").attr("class", "lab-map-dot");
+        g.append("circle").attr("class", "lab-map-hit").attr("r", 9);
+        return g;
+      })
+      .order()
+      .attr("class", (d) => `lab-pt${isTop(d) ? " lab-pt-top" : ""}${d.cls ? ` ${d.cls}` : ""}`)
+      .attr("data-i", (d) => d.i)
+      .attr("transform", (d) => `translate(${+d.x.toFixed(2)},${+d.y.toFixed(2)})`)
+      .attr("opacity", (d) => +d.a.toFixed(3));
+    dots.select("title").text((d) => d.title);
+    dots
+      .select(".lab-map-cross-x")
+      .attr("x1", (d) => -d.x)
+      .attr("x2", (d) => W - d.x)
+      .attr("y1", 0)
+      .attr("y2", 0);
+    dots
+      .select(".lab-map-cross-y")
+      .attr("y1", (d) => -d.y)
+      .attr("y2", (d) => H - d.y)
+      .attr("x1", 0)
+      .attr("x2", 0);
+    dots.select(".lab-map-dot").attr("r", (d) => (isTop(d) ? 5 : 3.4));
+
+    const qs = layer("lab-map-question")
+      .selectAll<SVGGElement, NonNullable<typeof q>>("g")
+      .data(q ? [q] : [])
+      .join((enter) => {
+        const g = enter.append("g");
+        g.append("title");
+        g.append("path").attr("class", "lab-map-q").attr("d", "M0 -9L9 0L0 9L-9 0Z");
+        g.append("text").attr("class", "lab-map-qlabel").attr("y", 3.5).attr("text-anchor", "middle").text("Q");
+        return g;
+      })
+      .attr("transform", (d) => `translate(${+d.x.toFixed(2)},${+d.y.toFixed(2)})`)
+      .attr("opacity", (d) => +d.a.toFixed(3));
+    qs.select("title").text(scene!.qTitle);
+
+    // Numbers beside the dots in sight, placed so none overlaps another: every dot when there are few, else the top 3.
+    const inView = (d: Placed) => d.x >= 0 && d.x <= W && d.y >= 0 && d.y <= H;
+    const numbered = (items.length <= scene!.labelAll ? [...top, ...items.filter((d) => !isTop(d))] : top).filter(inView);
+    const spots = placeLabels(
+      numbered.map((d) => {
+        const size = isTop(d) ? 12 : 10;
+        return { x: d.x, y: d.y, width: String(d.i + 1).length * size * 0.62, height: size };
+      }),
+      { width: W, height: H },
+      { gap: 5 },
+    );
+    layer("lab-map-nums")
+      .selectAll<SVGTextElement, Placed>("text")
+      .data(numbered, (d) => d.key)
+      .join("text")
+      .attr("class", (d) => (isTop(d) ? "lab-map-label lab-map-label-top" : "lab-map-label"))
+      .attr("data-i", (d) => d.i)
+      .attr("x", (_, k) => +spots[k].x.toFixed(2))
+      .attr("y", (_, k) => +spots[k].y.toFixed(2))
+      .attr("text-anchor", (_, k) => spots[k].anchor)
+      .text((d) => d.i + 1);
+
+    const pct = (f: number) => `${Math.round(f * 100)}%`;
+    layer("lab-map-axes")
+      .selectAll("text")
+      .data([`→ axis 1: ${pct(scene!.explained[0])} of the spread`, `→ axis 2: ${pct(scene!.explained[1])}`])
+      .join("text")
+      .attr("class", "lab-map-axis")
+      .attr("x", (_, k) => (k === 0 ? W - 8 : 12))
+      .attr("y", H - 8)
+      .attr("text-anchor", (_, k) => (k === 0 ? "end" : "start"))
+      .attr("transform", (_, k) => (k === 1 ? `rotate(-90 12 ${H - 8})` : null))
+      .text((d) => d);
+  }
+
+  function run() {
+    ticking?.stop();
+    if (frame(performance.now())) return;
+    ticking = timer(() => {
+      if (frame(performance.now())) ticking?.stop();
+    });
+  }
+
+  return {
+    /** Draws `next`. New chunks (`fresh`) start from the whole map; a new question or the same chunks keep the view. */
+    draw(next: MapScene, fresh: boolean) {
+      measure();
+      zoom.translateExtent(box());
+      const qChanged = next.q !== null && (qShown === null || Math.hypot(next.q[0] - qShown[0], next.q[1] - qShown[1]) > 1e-9);
+      scene = next;
+      from = new Map(shown);
+      const keep = new Set(next.items.map((it) => it.key));
+      for (const k of [...shown.keys()]) if (!keep.has(k)) shown.delete(k);
+      qFrom = qShown;
+      const now = performance.now();
+      started = now;
+      if (next.q === null) qStarted = -1;
+      else if (qChanged) qStarted = now;
+      if (fresh) {
+        goal = zoomIdentity;
+        sel.interrupt().call(zoom.transform, zoomIdentity);
+      }
+      run();
+    },
+    clear() {
+      ticking?.stop();
+      scene = null;
+      shown.clear();
+      qShown = null;
+      lit = null;
+      svg.replaceChildren();
+    },
+    /** Lights chunk `i`'s dot (from its panel), or none. */
+    light(i: number | null) {
+      setLit(i, false);
+    },
+  };
+}

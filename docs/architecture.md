@@ -24,7 +24,9 @@ A new file or slider value runs stage 3 again: it re-chunks and re-embeds the te
 | `src/index.ts` | The entry point: `mount(#lab, realRuntime())`. |
 | `src/lab.ts` | `mount(element, runtime)`: draws the Lab and wires every stage. The only file that touches the page. |
 | `src/markup.ts` | The Lab's HTML, `LAB_HTML`, and the stage names. |
-| `src/logic.ts` | The pure logic: chunking, cosine and ranking, the prompts, PCA and the map's zoom, the model list, and the download's storage layout. No DOM, no GPU. |
+| `src/logic.ts` | The pure logic: chunking, cosine and ranking, the prompts, PCA and the map's helpers (its scale, labels, ranks and contour colours), the question's words, the model list, and the download's storage layout. No DOM, no GPU. |
+| `src/map.ts` | `createMap`: stage 3's map, drawn with D3 as SVG, with its zoom, motion and hover. |
+| `src/panels.ts` | `createPanels`: stage 4's chunk panels, one per chunk. |
 | `src/runtime.ts` | The `Runtime` interface: everything that needs a GPU, the network or storage. `realRuntime()` is the browser and Transformers.js. |
 | `src/fake-runtime.ts` | A `Runtime` for the tests: fake models, no GPU. |
 | `src/gpu.ts` | Picks the WebGPU adapter the models run on. |
@@ -77,11 +79,11 @@ The reader's text is a list of `Doc`s (`{ name, text }`) in `mount`: pasted into
 
 **Embedding.** `embedChunks` sends the chunks to the embedder 16 at a time, with the embedder's passage label in front of each (`embedInputs`). The embedder returns one normalized vector per chunk (384 numbers for MiniLM). One embedding run is shared by the map and Ask (`embeddings`), and the embedder takes one call at a time (`embedQueue`), so the map's run and a question's never overlap. A run whose chunks changed under it is dropped.
 
-**The map.** `pca` (`src/logic.ts`) projects the vectors to two axes by power iteration, so chunks close in meaning sit close on the map. `drawMap` in `src/lab.ts` draws them as SVG, one colour per file, with the question as a Q once one is asked. `zoomAt`, `panBy` and `placeLabels` handle zooming, dragging and labels that keep their size.
+**The map.** `pca` (`src/logic.ts`) projects the vectors to two axes by power iteration, so chunks close in meaning sit close on the map. `drawMap` in `src/lab.ts` hands the points to `createMap` (`src/map.ts`), which draws them with D3 as SVG: graph paper, contour lines where chunks crowd (`d3-contour`, coloured sparse to crowded by `reliefStep` and the `.lab-relief-*` classes), one colour per file, and the question as a ◆ with dashed lines to the 3 retrieved chunks once one is asked. `d3-zoom` handles the wheel, dragging, pinching and the zoom buttons; `placeLabels` keeps the numbers from overlapping, at the same size at any zoom. Dots glide to new places when the chunks change, and a new question flies in and draws its lines, all on `d3-timer`; under "reduce motion" each change is drawn at once. No inline style: positions are SVG attributes, colours classes in `lab.css`.
 
 ## Stage 4: Ask and retrieve
 
-The Ask handler in `mount` embeds the question with the embedder's query label, then `rank` (`src/logic.ts`) scores every chunk by `cosine` to the question, best first. The top `TOP_K` (3) go into the prompt. Both lists show with their scores, and the map gains its Q.
+The Ask handler in `mount` embeds the question with the embedder's query label, then `rank` (`src/logic.ts`) scores every chunk by `cosine` to the question, best first. The top `TOP_K` (3) go into the prompt. `drawMap` then shows every chunk's panel (`createPanels`, `src/panels.ts`): the top 3 large, the rest by score, each with its score bar, file and place, its place on the map (`mapRanks`, `mapAgreement`) and its text with the question's words marked (`questionWords`, `markWords`). The map gains its Q. Hovering a dot lights its panel and a panel its dot.
 
 ## Stage 5: With retrieval
 
