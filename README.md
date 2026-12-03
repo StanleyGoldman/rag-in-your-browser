@@ -45,7 +45,7 @@ The container works in your checkout, so `dist/` and `node_modules/` land beside
 The Lab needs WebGPU and a real GPU with the `shader-f16` feature. It checks both first, lists every GPU the browser offered, and stops with a message if none fits.
 
 - **Chrome and Edge on Windows and macOS** have WebGPU on already.
-- **Chrome on Linux:** open `chrome://flags`, set both **Unsafe WebGPU Support** (`#enable-unsafe-webgpu`) and **Vulkan** (`#enable-vulkan`) to Enabled, and press Relaunch. With the first alone, Chrome hands out only a GPU without `shader-f16`. The first also turns off Chrome's blocklist of GPUs for every site, so you may want to set both back to Default afterwards.
+- **Chrome on Linux:** open `chrome://flags`, set both **Unsafe WebGPU Support** (`#enable-unsafe-webgpu`) and **Vulkan** (`#enable-vulkan`) to Enabled, and press Relaunch.
 - **Firefox on Linux:** open `about:config`, set `dom.webgpu.enabled` to `true`, then quit Firefox fully and start it again. The Lab hasn't been tried all the way through in Firefox yet.
 - **Phones:** best effort. The download works there, but the generator needs a GPU with `shader-f16` and about 1 GB of free memory, which many phones lack.
 
