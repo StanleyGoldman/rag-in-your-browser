@@ -87,21 +87,27 @@
   a stage by its offsetLeft.
 */
 .lab-strip { position: relative; container-type: inline-size; display: flex; gap: 14px; min-height: 0; overflow-x: auto; padding: 14px 14px 36px; scroll-snap-type: x proximity; scroll-padding: 14px; }
-.lab-step { box-sizing: border-box; flex: 0 0 min(360px, 100cqw); overflow-y: auto; scroll-snap-align: start; padding: 0 16px 14px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-surface); }
+.lab-step { box-sizing: border-box; flex: 0 0 min(360px, 100cqw); overflow-y: auto; scroll-snap-align: start; padding: 0 20px 20px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-surface); }
 .lab-stage-models { flex-basis: min(520px, 100cqw); }
 .lab-stage-answer { flex-basis: min(440px, 100cqw); }
 /* Stage 3 is twice a reading column: the map, its main sight, fills the width (lab.ts sizes it to the width it gets). */
 .lab-stage-chunks { flex-basis: min(720px, 100cqw); }
-.lab-step > h2 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 12px 0 8px; background: var(--lab-surface); }
+.lab-step > h2 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 16px 0 10px; border-bottom: 1px solid var(--lab-rule); background: var(--lab-surface); }
+.lab-step h3 { margin-top: 20px; }
+/*
+  Each group inside a stage sits in its own box, tinted with the paper and
+  padded, so a stage reads as a few blocks rather than one run of text: the
+  GPU check, the models, the map, the chunking controls, each answer.
+*/
+.lab-well { margin: 0 0 16px; padding: 14px 16px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-paper); }
 
 /*
   Stage 1: the GPU check, then one panel for both models: what the download
   is, said once; a row per model, ticked once it's loaded, with its buttons
   on the right and its status lines under it; then one folder section.
 */
-.lab-gpu { margin: 0 0 12px; padding: 6px 12px; border-left: 3px solid var(--lab-rule); }
+.lab-gpu { border-left-width: 3px; }
 .lab-gpu .lab-status, .lab-gpu .lab-log { margin: 0; }
-.lab-models { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-paper); }
 .lab-checklist { margin: 0 0 4px; padding: 0; list-style: none; border-top: 1px solid var(--lab-rule); }
 .lab-item { padding: 10px 0; border-bottom: 1px solid var(--lab-rule); }
 .lab-item p { margin: 0; }
@@ -155,29 +161,28 @@
 .lab textarea { min-height: 16rem; }
 .lab-ask-row { display: flex; gap: 8px; }
 .lab-ask-row input[type="text"] { flex: 1; min-width: 0; }
-.lab-tree, .lab-cmd { font-size: 0.85rem; line-height: 1.4; padding: 0.75rem; border: 1px solid var(--lab-rule); background: var(--lab-surface); overflow-x: auto; }
+.lab-tree, .lab-cmd { font-size: 0.85rem; line-height: 1.4; padding: 0.75rem; border: 1px solid var(--lab-rule); border-radius: 6px; background: var(--lab-surface); overflow-x: auto; }
 .lab-label { font-weight: 600; margin-right: 0.5rem; }
 .lab-check { list-style: none; padding-left: 0; }
 .lab-check .lab-hit::before { content: "✓ "; }
 .lab-check .lab-miss::before { content: "✗ "; }
 .lab-check .lab-hit { color: var(--lab-good); }
-.lab-hint { color: var(--lab-ink-soft); font-size: 0.9rem; }
+.lab-hint { color: var(--lab-ink-soft); font-size: 0.85rem; line-height: 1.5; }
 /* The Lab fills its element exactly, so the version line floats in a corner instead of adding height. */
 .lab-version { position: absolute; left: 0; bottom: 0; margin: 6px 14px; color: var(--lab-ink-soft); font-family: var(--lab-font-mono); font-size: 0.75rem; }
 .lab-progress { width: 100%; accent-color: var(--lab-accent); }
 .lab input[type="range"] { accent-color: var(--lab-accent); }
 .lab-top { font-weight: 600; }
-.lab-out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 2.5rem; border: 1px solid var(--lab-rule); background: var(--lab-surface); padding: 0.75rem; }
+.lab-out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 2.5rem; border: 1px solid var(--lab-rule); border-radius: 6px; background: var(--lab-surface); padding: 0.75rem; }
 .lab-slider input[type="range"] { width: 100%; vertical-align: middle; }
 .lab-slider output { font-family: var(--lab-font-mono); font-size: 0.9rem; }
-.lab-map { margin: 0.5rem 0 1rem; }
 .lab h3.lab-first { margin-top: 0; }
 /* Under the map: the two sliders side by side, their notes across both. */
-.lab-chunking { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; padding-top: 10px; border-top: 1px solid var(--lab-rule); }
+.lab-chunking { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
 .lab-chunking > :not(.lab-slider) { grid-column: 1 / -1; }
 .lab-chunking > h3 { margin-top: 0; }
 @container (max-width: 480px) { .lab-chunking { grid-template-columns: 1fr; } }
-.lab-map svg { display: block; width: 100%; height: auto; border: 1px solid var(--lab-rule); background: var(--lab-surface); }
+.lab-map svg { display: block; width: 100%; height: auto; border: 1px solid var(--lab-rule); border-radius: 6px; background: var(--lab-surface); }
 .lab-map-frame { fill: none; stroke: var(--lab-rule); }
 .lab-map-axis { font-family: var(--lab-font-mono); font-size: 11px; fill: var(--lab-muted); }
 .lab-pt circle { fill: var(--lab-surface); stroke: var(--lab-ink-soft); stroke-width: 1.5; }
@@ -192,7 +197,7 @@
 .lab-stale-note { font-weight: 600; }
 .lab-busy { opacity: 0.6; }
 /* RAG on and off: stages 5 and 6, side by side on the strip. */
-.lab-side { min-width: 0; border-top: 4px solid var(--lab-rule); padding-top: 0.5rem; }
+.lab-side { min-width: 0; border-top-width: 4px; }
 .lab-side-rag { border-top-color: var(--lab-accent); }
 .lab-side-alone { border-top-color: var(--lab-muted); }
 .lab-chip { display: inline-block; margin: 0.25rem 0 0.5rem; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.95rem; }

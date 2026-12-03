@@ -76,9 +76,9 @@ export const LAB_HTML = `<header class="lab-bar">
 <div class="lab-strip">
 ${stage(
   1,
-  `<p class="lab-hint">About 670 MB from Hugging Face, once. After that everything runs on your GPU, and nothing you paste leaves this tab.</p>
-<p class="lab-desktop">Best on a desktop. The Lab needs a GPU with WebGPU. On a phone, use the Hugging Face downloads below (about 670 MB in all, Wi-Fi recommended), since picking a folder doesn't work there, and expect the model to need a GPU with shader-f16 and about 1 GB of free memory, which many phones lack.</p>
-<div class="lab-gpu">
+  `<p class="lab-hint">About 670 MB from Hugging Face, once. After that, everything runs on your GPU. Nothing you paste leaves this tab.</p>
+<p class="lab-desktop">Best on a desktop. The Lab needs a GPU with WebGPU. On a phone, use the Hugging Face downloads below, since picking a folder doesn't work there. They're about 670 MB in all, so use Wi-Fi. The model needs a GPU with shader-f16 and about 1 GB of free memory, which many phones lack.</p>
+<div class="lab-gpu lab-well">
 <p id="lab-gpu-status" class="lab-status">Checking for WebGPU…</p>
 <ul id="lab-gpu-tried" class="lab-log"></ul>
 <details id="lab-gpu-help" class="lab-help">
@@ -91,7 +91,7 @@ ${stage(
 <p>After a change, reload this page: step 1 should say WebGPU is ready, and list a GPU with shader-f16.</p>
 </details>
 </div>
-<div class="lab-models">
+<div class="lab-models lab-well">
 <p class="lab-hint"><strong>Recommended: download both from Hugging Face.</strong> <span id="lab-hub-about"></span> Nothing downloads until you press a button.</p>
 <ol class="lab-checklist">
 ${model("gen", GENERATOR, "The generator", "writes the answer")}
@@ -99,7 +99,7 @@ ${model("emb", EMBEDDER, "The embedder", "finds the passages")}
 </ol>
 <details class="lab-folder">
 <summary>Already have the files? Pick their folders instead</summary>
-<p>If you downloaded the models with the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a>, nothing needs to download again. Pick each model's <strong>folder</strong>, not a file inside it: open it in the dialog and choose it. Other files in it are ignored. Your browser may ask whether to "upload" the files to this site. That's its wording for any folder picker: the Lab reads them here, in this tab, and sends nothing anywhere.</p>
+<p>Already downloaded them with the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a>? Then nothing needs to download again. Pick each model's <strong>folder</strong>, not a file in it: open the folder in the dialog, then choose it. The Lab ignores other files there. Your browser may ask whether to "upload" the files. That's its word for any folder picker. The Lab reads them in this tab and sends nothing anywhere.</p>
 ${folder("gen", GENERATOR, "The generator", `hf download onnx-community/Qwen3-0.6B-ONNX --include "*.json" --include "onnx/model_q4f16*" --local-dir ~/Downloads/qwen3-0.6b`, GENERATOR_TREE)}
 ${folder("emb", EMBEDDER, "The embedder", `hf download Xenova/all-MiniLM-L6-v2 --include "*.json" --include "onnx/model.onnx" --local-dir ~/Downloads/all-minilm-l6-v2`, EMBEDDER_TREE)}
 </details>
@@ -113,7 +113,7 @@ ${folder("emb", EMBEDDER, "The embedder", `hf download Xenova/all-MiniLM-L6-v2 -
 )}
 ${stage(
   2,
-  `<p>Every stage of retrieval-augmented generation (RAG) runs here, in this tab: cutting your text into chunks, finding the chunks closest in meaning to your question with a small embedding model (all-MiniLM-L6-v2), putting them into a prompt, and a small language model (Qwen3 0.6B) writing the answer on your GPU. Nothing you paste leaves your browser.</p>
+  `<p>Every stage of retrieval-augmented generation (RAG) runs in this tab. Your text is cut into chunks. A small embedding model (all-MiniLM-L6-v2) finds the chunks closest in meaning to your question. Those go into a prompt, and a small language model (Qwen3 0.6B) writes the answer on your GPU. Nothing you paste leaves your browser.</p>
 <p><button type="button" id="lab-sample" class="lab-btn">Use the sample</button> or <label for="lab-file" class="lab-label">open a .txt or .md file</label> <input type="file" id="lab-file" accept=".txt,.md,.markdown,text/plain,text/markdown"> or paste below.</p>
 <p id="lab-file-status" class="lab-hint" aria-live="polite"></p>
 <p><label for="lab-text">The text to ask about. Blank lines separate paragraphs.</label></p>
@@ -123,11 +123,11 @@ ${stage(
   3,
   `<h3 class="lab-first">The map: every chunk, placed by meaning</h3>
 <p id="lab-map-status" class="lab-mono" aria-live="polite">The map appears once the embedder is loaded (step 1b) and there's text (step 2).</p>
-<figure class="lab-map">
+<figure class="lab-map lab-well">
 <svg id="lab-map" viewBox="0 0 400 300" role="img" aria-labelledby="lab-map-caption"></svg>
-<figcaption id="lab-map-caption" class="lab-hint">Each dot is a chunk, numbered as in step 4's lists. The embedder turns every chunk into 384 numbers; this map keeps only the two directions along which the chunks differ most (PCA), so it shows a rough sketch: chunks about similar things tend to sit close. <strong>Distance on the map isn't the score.</strong> The score is measured in all 384 numbers, so the closest dot to the question here isn't always the best match. The question is the ◆ Q, joined by lines to the 3 chunks retrieved, which are marked with their scores. Hover over a dot for its text.</figcaption>
+<figcaption id="lab-map-caption" class="lab-hint">Each dot is a chunk, numbered as in step 4. The embedder turns each chunk into 384 numbers. The map keeps only the two directions where the chunks differ most (PCA), so it's a rough sketch: similar chunks tend to sit close. <strong>Distance on the map isn't the score.</strong> The score uses all 384 numbers, so the nearest dot isn't always the best match. The ◆ Q is your question, with lines to the 3 retrieved chunks and their scores. Hover over a dot to read it.</figcaption>
 </figure>
-<div class="lab-chunking">
+<div class="lab-chunking lab-well">
 <h3>How the text is cut into chunks</h3>
 <p class="lab-slider"><label for="lab-size" class="lab-label">Chunk size</label> <input type="range" id="lab-size" min="10" max="200" step="10" value="120" aria-describedby="lab-slider-hint"> <output id="lab-size-out" for="lab-size">120 words</output></p>
 <p class="lab-slider"><label for="lab-overlap" class="lab-label">Overlap</label> <input type="range" id="lab-overlap" min="0" max="60" step="5" value="30" aria-describedby="lab-slider-hint"> <output id="lab-overlap-out" for="lab-overlap">30 words</output></p>
@@ -144,7 +144,7 @@ ${stage(
 <p id="lab-ask-hint" class="lab-hint" aria-live="polite">Load both models first (step 1).</p>
 <p id="lab-embed-status" class="lab-mono" aria-live="polite"></p>
 <h3>Retrieved: the 3 chunks closest in meaning to the question</h3>
-<p class="lab-hint">The score is the cosine similarity of the chunk's embedding and the question's: 1 is the same meaning, 0 unrelated.</p>
+<p class="lab-hint">The score is the cosine similarity of the chunk's embedding and the question's. 1 means the same meaning, 0 means unrelated.</p>
 <ol id="lab-retrieved" class="lab-log"></ol>
 <details>
 <summary>Every chunk, by score</summary>
@@ -153,9 +153,9 @@ ${stage(
 )}
 ${stage(
   5,
-  `<p class="lab-hint">Ask sends your question to the same model twice: once with the 3 retrieved chunks in front of it, once alone, as you'd ask a chatbot. Both have thinking off, the same 256-token limit and greedy decoding (the likeliest next token every time), so all that differs is the prompt: the chunks and the instruction to answer only from them. The GPU writes one answer at a time, the one with retrieval first.</p>
+  `<p class="lab-hint">Ask sends your question to the same model twice: once with the 3 retrieved chunks, once alone, as you'd ask a chatbot. Both runs have thinking off, a 256-token limit and greedy decoding (always the likeliest next token). Only the prompt differs: the chunks, and the instruction to answer only from them. The GPU writes the answer with retrieval first.</p>
 <p id="lab-stale" class="lab-hint lab-stale-note" hidden>The chunks changed since the answer with retrieval, and the lists in step 4 and the map in step 3 are for the new ones. Ask again for an answer from them. The model alone's answer still stands: it never saw the chunks.</p>
-<section class="lab-side lab-side-rag" aria-labelledby="lab-rag-title">
+<section class="lab-side lab-side-rag lab-well" aria-labelledby="lab-rag-title">
 <h4 id="lab-rag-title" class="lab-chip lab-chip-rag">With retrieval (RAG)</h4>
 <p class="lab-hint">The model reads the 3 chunks retrieved in step 4, then your question.</p>
 <p id="lab-rag-status" class="lab-status" aria-live="polite">Not asked yet.</p>
@@ -167,7 +167,7 @@ ${stage(
 </section>`,
   "lab-stage-answer",
 )}
-${stage(6, `<section class="lab-side lab-side-alone" aria-labelledby="lab-alone-title">
+${stage(6, `<section class="lab-side lab-side-alone lab-well" aria-labelledby="lab-alone-title">
 <h4 id="lab-alone-title" class="lab-chip lab-chip-alone">The model alone, no retrieval</h4>
 <p class="lab-hint">The model gets only your question: no chunks, no instructions. Your text and the sliders don't change this answer.</p>
 <p id="lab-alone-status" class="lab-status" aria-live="polite">Not asked yet.</p>
