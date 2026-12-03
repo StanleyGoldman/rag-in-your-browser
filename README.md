@@ -6,13 +6,33 @@ It is the companion to the Post _RAG in your browser_ on [stanprogram.com](https
 
 ## Running it
 
-You need Node 24 or later and a browser with WebGPU.
+You need Node 24 or later and a browser with WebGPU. To skip installing Node, use the dev container below.
 
 ```sh
 make serve
 ```
 
 Then open <http://localhost:8000/>. The page explains how to get the two models: download each from Hugging Face into the browser with a button, or pick folders you downloaded with the `hf` CLI.
+
+### In a dev container
+
+`.devcontainer/devcontainer.json` gives you Node 24 (the version CI uses), `make` and `git` without installing Node yourself. You need Docker and either an editor that opens dev containers (VS Code with the Dev Containers extension) or the [devcontainer CLI](https://github.com/devcontainers/cli):
+
+```sh
+npm install -g @devcontainers/cli
+```
+
+From the checkout, start the container (the first start pulls the image and runs `npm ci`), then run any `make` target in it:
+
+```sh
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . make check
+devcontainer exec --workspace-folder . make serve
+```
+
+`make serve`'s port 8000 is published on the host's loopback, so you open <http://localhost:8000/> in your own browser as usual. The browser stays on the host because the Lab needs its GPU through WebGPU, and WebGPU only runs on a secure origin such as `localhost`.
+
+The container works in your checkout, so `dist/` and `node_modules/` land beside the source as they would without it. On macOS or Windows, run `npm ci` again on the host before building outside the container: esbuild installs a binary for one platform at a time.
 
 ## `make` targets
 

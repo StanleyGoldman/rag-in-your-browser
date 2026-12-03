@@ -1,0 +1,22 @@
+// The Lab's dev container: Node 24 (the version CI uses) with make and git.
+// README.md, "In a dev container", says how to start it.
+{
+  "name": "rag-in-your-browser",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
+
+  // The checkout, node_modules included, is shared with the host. npm ci
+  // makes node_modules fit the container; on a host that isn't Linux, run
+  // npm ci again there before building outside the container (esbuild ships
+  // one binary per platform).
+  "postCreateCommand": "npm ci",
+
+  // make serve's port, published on the host's loopback only. appPort works
+  // with the devcontainer CLI too, which ignores forwardPorts. The browser
+  // runs on the host: WebGPU needs a secure context, and localhost is one.
+  "appPort": ["127.0.0.1:8000:8000"],
+  "portsAttributes": {
+    "8000": { "label": "The Lab (make serve)", "onAutoForward": "notify" }
+  },
+
+  "remoteUser": "node"
+}
