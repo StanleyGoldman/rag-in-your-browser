@@ -16,7 +16,7 @@ draft: true
 
 Every stage of retrieval-augmented generation (RAG) runs here, in this tab: cutting your text into chunks, finding the chunks closest in meaning to your question with a small embedding model (all-MiniLM-L6-v2), putting them into a prompt, and a small language model (Qwen3 0.6B) writing the answer on your GPU. Nothing you paste leaves your browser.
 
-The two models load from folders on your disk. Download them once with the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli): the generator, about 600 MB,
+The two models load in step 2, one of two ways. Each has a button that downloads it from Hugging Face into this browser (579 MB and 91 MB), which is the only way on a phone. Or download them once with the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli) and pick their folders: the generator, about 600 MB,
 
 ```sh
 hf download onnx-community/Qwen3-0.6B-ONNX --include "*.json" --include "onnx/model_q4f16*" --local-dir ~/Downloads/qwen3-0.6b
