@@ -2,6 +2,10 @@
 
 Retrieval-augmented generation (RAG), run end to end in a browser tab. The Lab cuts your files into chunks, embeds them with a small embedding model ([all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2) by default), finds the chunks closest in meaning to your question, puts them into a prompt, and a small language model ([Qwen3 0.6B](https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX) by default) writes the answer on your GPU. It then asks the same model the same question with no retrieval, so the two answers sit side by side. Nothing you paste leaves your browser.
 
+![The Lab after a question about the several-file sample: stage 3's map of the chunks, coloured by file, with lines from the question to the 3 chunks it retrieved; stage 4's ranked chunks and their scores; stage 5's answer with retrieval, "November", and the prompt the model read; and, cut off at the right, stage 6's answer without retrieval, "December".](docs/screenshot.png)
+
+_Stages 3 to 6 after the question "When is the water shut off for the winter?" on the several-file sample, run on WebGPU in Chrome. With retrieval the model answers November, from `notes/calendar.md`; alone, in stage 6, it guesses December._
+
 ## Your files
 
 Stage 2 holds a list of named files, and the Lab chunks and searches all of them together. Add `.txt` and `.md` files or a whole folder from your disk, make a new file and write in it, or start from a sample: **One file** (a made-up lighthouse) or **Several files** (a made-up community garden's notes, in a folder). Click a file to open it in the editor, where you can rename it or change its text; ✕ removes it. A file you add under a name already in the list replaces it; a folder keeps its paths (`notes/calendar.md`), and its hidden files and folders (`.git`) are skipped. Step 4 says which file each chunk came from, and with more than one file the map in stage 3 colours each dot by its file, with a key. The files live only in the tab: a reload starts empty.
@@ -138,6 +142,8 @@ Every file is referenced by a relative URL, so a build runs under any path. `bui
 To put the Lab on a page of your own, see [`docs/embedding.md`](docs/embedding.md).
 
 ## The code
+
+[`docs/architecture.md`](docs/architecture.md) walks through each RAG stage and the code behind it. In short:
 
 - `src/index.ts`: the entry point. It mounts the Lab into `#lab` on the real browser.
 - `src/lab.ts`: `mount(element, runtime)`, which draws the Lab (`src/markup.ts`) and runs every stage.

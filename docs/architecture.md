@@ -1,0 +1,97 @@
+# Architecture
+
+How the Lab runs retrieval-augmented generation (RAG) in a browser tab, stage by stage, and which code does each part. The Post _RAG in your browser_ on [stanprogram.com](https://stanprogram.com/) explains the ideas; this page says where they live in the code.
+
+## The pipeline
+
+The Lab draws six numbered stages side by side, and each one is a step of the pipeline (`STAGES` in `src/markup.ts` gives each a short name and a heading):
+
+```
+1 Models          load a generator and an embedder onto the GPU
+2 Your files      the reader's text, as a list of named files
+3 Chunks          cut the files into chunks, embed each one, map them
+4 Ask and retrieve embed the question, rank the chunks, keep the top 3
+5 With retrieval  build a prompt from those chunks and write an answer
+6 The model alone ask the same model the same question with no chunks
+```
+
+Stages 3 to 6 run again as the reader changes things: a new file or slider value re-chunks and re-embeds the text, and each Ask runs stages 4 to 6.
+
+## The files
+
+| File | What it holds |
+| --- | --- |
+| `src/index.ts` | The entry point: `mount(#lab, realRuntime())`. |
+| `src/lab.ts` | `mount(element, runtime)`: draws the Lab and wires every stage. The only file that touches the page. |
+| `src/markup.ts` | The Lab's HTML, `LAB_HTML`, and the stage names. |
+| `src/logic.ts` | The pure logic: chunking, cosine and ranking, the prompts, PCA and the map's zoom, the model list, and the download's storage layout. No DOM, no GPU. |
+| `src/runtime.ts` | The `Runtime` interface: everything that needs a GPU, the network or storage. `realRuntime()` is the browser and Transformers.js. |
+| `src/fake-runtime.ts` | A `Runtime` for the tests: fake models, no GPU. |
+| `src/gpu.ts` | Picks the WebGPU adapter the models run on. |
+| `src/gpu-memory.ts` | Counts the GPU memory the Lab's buffers use, for stage 1's gauge. |
+| `src/store.ts` | Stores downloaded models in the browser's private file system (OPFS). |
+| `src/events.ts` | The usage events the Lab fires for its host page ([`events.md`](events.md)). |
+| `src/sample.ts` | The two samples: one file and several. |
+| `src/version.ts` | The release the build was stamped with, shown at the foot of the Lab. |
+| `build.mjs` | Bundles the Lab with esbuild into `dist/` and copies ONNX Runtime's WebAssembly beside it. |
+| `tools/check-dist.mjs` | Checks a build: relative URLs only, no inline styles, no `.mjs`, colours only from `--lab-*`. |
+
+## The seam: `Runtime`
+
+`mount` takes a `Runtime` (`src/runtime.ts`) and never imports Transformers.js, WebGPU or OPFS itself. The real page passes `realRuntime()`. The tests (`src/lab.test.ts`, `src/events.test.ts`) pass `fakeRuntime()` and run the whole Lab in happy-dom: loading, chunking, asking and every event, with no GPU.
+
+A `Runtime` gives the Lab:
+
+- `gpu`: `navigator.gpu`, or nothing.
+- `loadGenerator` and `loadEmbedder`: a model from a set of files, as a `Generator` (chat template, token count, streamed greedy generation) or an `Embedder` (normalized vectors).
+- `store`: the downloaded models in OPFS (`src/store.ts`).
+- `configure`: Transformers.js's settings, among them the `fetch` every model file request goes through.
+- `fetch` and `watchResources`: the network, and a list of what the page loads.
+
+Pure logic stays in `src/logic.ts`, tested on its own in `src/logic.test.ts`.
+
+## Stage 1: Models
+
+**The GPU.** `pickAdapter` (`src/gpu.ts`) asks WebGPU for a high-performance and a low-power adapter and takes the first real one (not a fallback rasterizer) with the `shader-f16` feature, which the q4f16 generator needs. `mount` opens a device on it and hands that device to ONNX Runtime for both models, since ONNX Runtime's own pick could be a GPU without `shader-f16`. With no adapter that fits, the Lab says why and stops: there is no WebAssembly fallback.
+
+**The model list.** `GENERATORS` and `EMBEDDERS` (`src/logic.ts`) pin each model to a Hugging Face repo and commit, with every file's size, its dtype and, for an embedder, its pooling and its query and passage labels. `modelStep` in `src/lab.ts` draws one model's row: its menu, Download, Cancel, Remove and the folder picker.
+
+**Where the files come from.** The Lab never lets Transformers.js reach the network for a model. It sets `allowRemoteModels: false` and a `localModelPath` of `/models/`, and its own `fetch` answers each `/models/<name>/<file>` request from a `Map` of `Blob`s it holds in memory (`folders` in `mount`; `modelPath` in `src/logic.ts` reads the URL). Every request shows in the stage's request list. The `Map` is filled one of three ways:
+
+- **Download** (`download` in `src/store.ts`): fetches each file from `huggingface.co` at the pinned commit into OPFS, under `models/<name>@<commit>/`, in 32 MB parts so a cancelled download resumes where it stopped. `complete.json` is written last. `storedState`, `resumePlan` and `hubOffer` in `src/logic.ts` decide what the buttons offer.
+- **Stored**: a model already downloaded loads from OPFS with no network.
+- **Folder**: the reader picks a model folder from disk. `folderModel` and `checkFolder` (`src/logic.ts`) match it to a listed model or read an unlisted one's settings from its own files.
+
+**Loading.** `realRuntime().loadGenerator` and `loadEmbedder` call Transformers.js's `pipeline` on WebGPU with the model's dtype. ONNX Runtime's WebAssembly loads from `ort/` beside `lab.js` (`wasmPaths`, set from `import.meta.url`). The two models load one at a time: one pressed while the other loads waits in line, so their weights never pass through ONNX Runtime's WebAssembly memory together. Loading a model in a step first frees the one that step had.
+
+**The memory gauge.** `watchBuffers` (`src/gpu-memory.ts`) wraps the device's `createBuffer` and counts each buffer's bytes until it is destroyed or collected, under the model loading when it was made or under the working space a run needs. WebGPU tells a page nothing about the GPU's own memory, so the gauge shows only what the Lab uses.
+
+## Stage 2: Your files
+
+The reader's text is a list of `Doc`s (`{ name, text }`) in `mount`: pasted into a new file, added from `.txt` and `.md` files or a folder (`readFiles`), or taken from a sample (`src/sample.ts`). `drawDocs` draws the list and `showDoc` the editor. Nothing is stored: a reload starts empty.
+
+## Stage 3: Chunks
+
+**Chunking.** `chunkDocs` (`src/logic.ts`) chunks each file with `chunkText` and numbers the chunks across them all. A chunk never crosses a blank line or a file: a paragraph of up to `size` words is one chunk, and a longer one becomes windows of `size` words that overlap by `overlap`. The sliders set both (`CHUNK_DEFAULTS`: 120 and 30 words; `clampOverlap` keeps the overlap under the size). `rechunk` in `src/lab.ts` runs on every change.
+
+**Embedding.** `embedChunks` sends the chunks to the embedder 16 at a time, with the embedder's passage label in front of each (`embedInputs`). The embedder returns one normalized vector per chunk (384 numbers for MiniLM). One embedding run is shared by the map and Ask (`embeddings`), and the embedder takes one call at a time (`embedQueue`), so the map's run and a question's never overlap. A run whose chunks changed under it is dropped.
+
+**The map.** `pca` (`src/logic.ts`) projects the vectors to two axes by power iteration, so chunks close in meaning sit close on the map. `drawMap` in `src/lab.ts` draws them as SVG, one colour per file, with the question as a Q once one is asked. `zoomAt`, `panBy` and `placeLabels` handle zooming, dragging and labels that keep their size.
+
+## Stage 4: Ask and retrieve
+
+The Ask handler in `mount` embeds the question with the embedder's query label, then `rank` (`src/logic.ts`) scores every chunk by `cosine` to the question, best first. The top `TOP_K` (3) go into the prompt. Both lists show with their scores, and the map gains its Q.
+
+## Stage 5: With retrieval
+
+`buildMessages` (`src/logic.ts`) makes the chat: a system message (`SYSTEM_PROMPT`: answer only from the context) and one user message holding the three chunks and the question. `write` in `src/lab.ts` shows the prompt text the model reads, from its chat template with thinking off, counts its tokens, then streams the answer greedily (at most 256 new tokens), and reports the time to the first token and the tokens per second.
+
+## Stage 6: The model alone
+
+`buildAloneMessages` asks the same model the same question with no context, through the same `write`, after the first answer: the GPU writes one answer at a time. Decoding is greedy, so the same question gives the same answer, and `aloneReusable` reuses the last one instead of writing it again. `aloneSaved` says what skipping retrieval saved: its time, the shorter prompt and how much sooner the first token came.
+
+## Around the stages
+
+- **Usage events.** `usage` (`src/events.ts`) fires a `rag-in-your-browser:usage` event on `window` at each step: the GPU check, loads, downloads, chunking, asks, answers and errors. Their data are counts, timings and values from fixed lists, never anything the reader typed. [`events.md`](events.md) lists them.
+- **The look.** `src/lab.css` styles only `.lab` and `lab-*` classes, with every colour from a `--lab-*` custom property and IBM Plex from `src/fonts/`. [`embedding.md`](embedding.md) covers putting a build on another page.
+- **The version.** `build.mjs` stamps `git describe` into `lab.js` (`labVersion` in `release.mjs`), and `showVersion` prints it at the foot of the Lab.
