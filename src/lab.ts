@@ -24,7 +24,6 @@ import {
   checkFolder,
   embedderSettings,
   chunkDocs,
-  chunkPlace,
   commonFolder,
   freeName,
   clampOverlap,
@@ -46,7 +45,6 @@ import {
   type FolderTexts,
   formatBytes,
   formatPart,
-  formatScore,
   GENERATOR,
   HUB_HOST,
   hubOffer,
@@ -84,6 +82,7 @@ import { createMap, type MapItem } from "./map";
 import { createPanels, type PanelItem } from "./panels";
 import { LAB_HTML } from "./markup";
 import type { Embedder, Generator, LoadProgress, Runtime } from "./runtime";
+import { VERSION } from "./version";
 
 const LOCAL_MODEL_PATH = "/models/";
 
@@ -155,6 +154,20 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
   root.classList.add("lab");
   root.classList.remove("lab-ready");
   root.innerHTML = LAB_HTML;
+  // The About card's Copy button: the version onto the clipboard, for a bug
+  // report. Where the browser gives no clipboard (an insecure page, a refusal),
+  // it selects the version instead, ready for Ctrl+C. Opening the card again
+  // puts the button's label back.
+  const aboutCopy = el<HTMLButtonElement>(root, "lab-about-copy");
+  aboutCopy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(VERSION);
+      aboutCopy.textContent = "Copied";
+    } catch {
+      getSelection()?.selectAllChildren(el(root, "lab-about-version"));
+    }
+  });
+  el(root, "lab-about").addEventListener("toggle", () => (aboutCopy.textContent = "Copy"));
   const { store } = runtime;
   const gpuStatus = el<HTMLElement>(root, "lab-gpu-status");
   const gpuTried = el<HTMLElement>(root, "lab-gpu-tried");
@@ -193,20 +206,54 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
   };
   const fileStatus = el<HTMLElement>(root, "lab-file-status");
   /**
-   * Stage 2's hint: `lead`, then the questions to try, one plain <li> each
-   * (#lab-sample-prompts, hidden when there are none). The questions come
-   * from a gist's description (gistQuestions).
+   * Stage 2's hint: `lead`, then the questions to try, a numbered row each
+   * with an Ask button (#lab-sample-prompts, hidden when there are none). The
+   * questions come from a gist's description (gistQuestions).
    */
   function showSamplePrompts(lead: string, questions: readonly string[]) {
     fileStatus.textContent = lead;
     samplePrompts.replaceChildren(
-      ...questions.map((q) => {
+      ...questions.map((q, k) => {
         const li = document.createElement("li");
-        li.textContent = q;
+        const n = document.createElement("span");
+        n.className = "lab-prompt-n";
+        n.textContent = String(k + 1);
+        const said = document.createElement("span");
+        said.className = "lab-prompt-text";
+        said.textContent = q;
+        const go = document.createElement("button");
+        go.type = "button";
+        go.className = "lab-btn lab-prompt-ask";
+        go.textContent = "Ask";
+        go.setAttribute("aria-label", `Ask "${q}"`);
+        go.addEventListener("click", () => askSample(q));
+        li.append(n, said, go);
         return li;
       }),
     );
     samplePrompts.hidden = questions.length === 0;
+  }
+  /**
+   * A sample question's Ask: puts it in step 4's question and asks it, then shows the map in step 3,
+   * so the question's ◆ is seen landing. Until both models are in, it only fills the question.
+   */
+  function askSample(q: string) {
+    question.value = q;
+    ready();
+    if (ask.disabled) {
+      goToStage(4);
+      return question.focus({ preventScroll: true });
+    }
+    ask.click();
+    // A frame later: the Ask handler's own changes cancel a smooth scroll begun before them. The stage
+    // scrolls to its map at once, then the strip glides to the stage; a smooth scroll inside the stage
+    // would cancel the strip's in Chrome.
+    requestAnimationFrame(() => {
+      const stage = root.querySelector<HTMLElement>("#lab-stage-3");
+      const figure = stage?.querySelector("figure");
+      if (stage && figure) stage.scrollBy?.({ top: figure.getBoundingClientRect().top - stage.getBoundingClientRect().top - 12 });
+      goToStage(3);
+    });
   }
   /** Stage 2's hint with no questions after it. */
   const setFileStatus = (lead: string) => showSamplePrompts(lead, []);
@@ -918,8 +965,31 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
   /** Above this many chunks only the top 3 get numbers; the rest have theirs in the tooltip. */
   const LABEL_ALL = 40;
   const percent = (f: number) => `${Math.round(f * 100)}%`;
-  const snippet = (s: string) => (s.length > 90 ? `${s.slice(0, 90)}…` : s);
-  const chunkMap = createMap({ svg: map, zoomIn, zoomOut, zoomReset, zoomLevel }, (i) => panels.light(i), showPanel);
+  /** Each chunk's file colour, while the map shows more than one file: a hovered dot lights its file in the key. */
+  let fileOfChunk = new Map<number, string>();
+  const lightKey = (cls: string | null) => {
+    for (const li of legend.children) li.classList.toggle("lab-key-lit", cls !== null && li.querySelector(`.lab-swatch.${cls}`) !== null);
+    legend.classList.toggle("lab-key-has-lit", cls !== null);
+  };
+  const chunkMap = createMap(
+    { svg: map, zoomIn, zoomOut, zoomReset, zoomLevel },
+    (i) => {
+      panels.light(i);
+      lightKey(i === null ? null : (fileOfChunk.get(i) ?? null));
+    },
+    showPanel,
+  );
+  // Hovering a file in the key lights its dots and fades the rest.
+  const keyFile = (e: Event) => (e.target as Element).closest?.("li")?.querySelector(".lab-swatch")?.classList[1] ?? null;
+  legend.addEventListener("pointerover", (e) => {
+    const cls = keyFile(e);
+    chunkMap.lightFile(cls);
+    lightKey(cls);
+  });
+  legend.addEventListener("pointerleave", () => {
+    chunkMap.lightFile(null);
+    lightKey(null);
+  });
   /**
    * Brings chunk `i`'s panel into view: stage 4 scrolls to it at once, then the strip glides to stage 4.
    * Only the strip glides: in Chrome a smooth scroll of the stage (an inner scroller) cancels the strip's.
@@ -988,6 +1058,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
     const ms = performance.now() - started;
     // With more than one file, each dot takes its file's colour, with a key under the map.
     map.classList.toggle("lab-map-files", byFile);
+    fileOfChunk = new Map(byFile ? cs.map((c) => [c.index, fileClass(c.source)]) : []);
     legend.replaceChildren();
     if (byFile)
       for (const name of sources) {
@@ -1007,17 +1078,18 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
         i: c.index,
         key: `${base}\u0000${n}`,
         point: fit.points[c.index],
-        title: `chunk ${c.index + 1} (${chunkPlace(c)})${r ? `, score ${formatScore(r.score)}` : ""}: ${snippet(c.text)}`,
+        text: c.text,
+        file: byFile ? c.source.slice(shared.length) : "",
         cls: byFile ? fileClass(c.source) : "",
         rank: r?.rank ?? null,
       };
     });
-    chunkMap.draw({ items, q: qPoint, qTitle: `the question: ${lastQuestion?.text ?? ""}`, labelAll: LABEL_ALL, explained: [fit.explained[0], fit.explained[1]] }, viewFor !== cs);
+    chunkMap.draw({ items, q: qPoint, qTitle: `the question: ${lastQuestion?.text ?? ""}`, labelAll: LABEL_ALL }, viewFor !== cs);
     viewFor = cs;
     panels.show(panelItems(qPoint ? mapRanks(fit.points, qPoint) : null), asked);
     const kept = fit.explained[0] + fit.explained[1];
     mapStatus.textContent =
-      `Mapped ${cs.length} chunks in ${ms.toFixed(0)} ms. The two axes keep ${percent(kept)} of how the chunks differ; the other ${percent(1 - kept)} doesn't show here.` +
+      `Mapped ${cs.length} chunks in ${ms.toFixed(0)} ms. The map keeps ${percent(kept)} of how the chunks differ; the other ${percent(1 - kept)} doesn't show here.` +
       (cs.length > LABEL_ALL ? ` With this many, only the top 3 are numbered; hover over a dot for the rest.` : "") +
       (qPoint ? "" : " Ask a question to place it on the map.");
   }

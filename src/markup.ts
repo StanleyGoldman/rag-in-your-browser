@@ -5,6 +5,7 @@
 // a build ships, so lab.test.ts checks this markup once it's drawn. lab.ts
 // finds each control by its id.
 
+import { VERSION, versionUrl } from "./version";
 import { aboutSize, EMBEDDER, EMBEDDERS, folderTree, formatBytes, GENERATOR, GENERATORS, hfCommand, modelBlurb, modelSize, type ModelSpec } from "./logic";
 
 /** A menu entry: the model's name and its download's size. */
@@ -66,7 +67,8 @@ ${body}
 
 /**
  * The Lab as six numbered stages on one sideways strip, the models first,
- * under a header that never scrolls: the title and a pill for each stage, then
+ * under a header that never scrolls: the title, a pill for each stage and an
+ * "i" button whose card names the build's version (version.ts), then
  * what the Lab is (the RAG overview, the download's size, the desktop note) in
  * a fold that starts open, so a reader can close it to give the stages the
  * height. Stage 1 holds both models in one panel,
@@ -80,6 +82,12 @@ export const LAB_HTML = `<header class="lab-bar">
 <div class="lab-bar-row">
 <h1 class="lab-title">RAG in your browser</h1>
 <nav class="lab-pills" aria-label="Stages">${STAGES.map((s, i) => `<a href="#lab-stage-${i + 1}" class="lab-pill" data-stage="${i + 1}">${badge(i + 1)} ${s.pill}</a>`).join("")}</nav>
+<button type="button" id="lab-about-btn" class="lab-about-btn" popovertarget="lab-about" aria-label="About this Lab">i</button>
+<div id="lab-about" class="lab-about" popover>
+<p><strong>RAG in your browser</strong></p>
+<p class="lab-hint">Version <span id="lab-about-version" class="lab-mono">${VERSION}</span> <button type="button" id="lab-about-copy" class="lab-btn lab-about-copy">Copy</button></p>
+<p class="lab-hint"><a href="${versionUrl(VERSION)}" target="_blank" rel="noopener">This build on GitHub</a></p>
+</div>
 </div>
 <details class="lab-intro" open>
 <summary>What this is</summary>
@@ -178,8 +186,9 @@ ${stage(
 <li><strong>How it's made:</strong> the embedder turns each chunk into <span class="lab-dims">a list of</span> numbers. The map keeps only the two directions where the chunks differ most (PCA), so it's a rough sketch. The score uses all <span class="lab-dims">of the numbers</span>.</li>
 <li><strong>◆ Q:</strong> your question, with dashed lines to the 3 retrieved chunks. Their scores are in step 4.</li>
 <li><strong>Contour lines:</strong> where chunks crowd. Teal where they're few, through mustard, to orange where they're most.</li>
-<li><strong>Colours:</strong> with more than one file, a dot's colour is its file, as in the key above and the list in step 2.</li>
-<li><strong>Hover and click:</strong> hover over a dot to read it and light its panel in step 4. Click it to go to that panel.</li>
+<li><strong>Names in capitals:</strong> where chunks crowd, named from the words they share. Hover over an area to outline it and see what it holds.</li>
+<li><strong>Colours:</strong> with more than one file, a dot's colour is its file, as in the key above and the list in step 2. Hover over a file in the key to light its dots.</li>
+<li><strong>Hover and click:</strong> hover over a dot to see where it sits and light its panel in step 4. Click it to go to that panel.</li>
 <li><strong>Zoom:</strong> use the buttons, the mouse wheel or a pinch, and drag to move around. Reset view shows every chunk again.</li>
 </ul>
 </details>
