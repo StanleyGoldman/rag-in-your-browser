@@ -168,9 +168,9 @@ test("checkFolder says when the other model's folder was picked", () => {
   const sized = (paths: string[]) => new Map(paths.map((p) => [p, { size: 1 }]));
   const minilm = sized(EMBEDDER.files.map((f) => f.path));
   expect(checkFolder(EMBEDDER, "all-minilm-l6-v2", minilm, GENERATOR).ok).toBe(true);
-  expect(checkFolder(GENERATOR, "all-minilm-l6-v2", minilm, EMBEDDER).hint).toBe(`That's the folder for the embedder (step 2b). For the generator, pick "qwen3-0.6b".`);
+  expect(checkFolder(GENERATOR, "all-minilm-l6-v2", minilm, EMBEDDER).hint).toBe(`That's the folder for the embedder (step 1b). For the generator, pick "qwen3-0.6b".`);
   const qwen = sized(GENERATOR.files.map((f) => f.path));
-  expect(checkFolder(EMBEDDER, "qwen3-0.6b", qwen, GENERATOR).hint).toBe(`That's the folder for the generator (step 2a). For the embedder, pick "all-minilm-l6-v2".`);
+  expect(checkFolder(EMBEDDER, "qwen3-0.6b", qwen, GENERATOR).hint).toBe(`That's the folder for the generator (step 1a). For the embedder, pick "all-minilm-l6-v2".`);
 });
 
 test("pca finds the most spread-out direction first and says how much of the spread each axis keeps", () => {

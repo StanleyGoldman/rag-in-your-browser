@@ -30,10 +30,10 @@ Every URL the Lab uses is relative to `lab.js`, so the folder can sit under any 
 
 The listener script is optional; see **Usage events** below.
 
-- **The mount element.** `lab.js` looks for the element with id `lab` when it runs and draws the whole Lab into it: the steps, the WebGPU help with the Linux flags, the note for phones and the model instructions. Anything already inside the element is replaced. The Lab adds the class `lab` to it. A page without `#lab` gets nothing.
+- **The mount element.** `lab.js` looks for the element with id `lab` when it runs and draws the whole Lab into it: the six numbered stages on a sideways strip, the WebGPU help with the Linux flags, the note for phones and the model instructions. Anything already inside the element is replaced. The Lab adds the class `lab` to it. A page without `#lab` gets nothing.
 - **`type="module"`.** `lab.js` is an ES module. As a classic script it fails to parse.
 - **No JavaScript.** The Lab can't draw anything without JavaScript, so the `<noscript>` line is the host's to write.
-- **Styles.** `lab.css` is complete on its own: the Lab needs none of the host's classes or custom properties. It styles only the mount element (`.lab`) and the Lab's own classes (`lab-*`), and draws the Lab on its own paper, in its own fonts, in a reading column centred in the element's width. It loads IBM Plex Sans and Mono from `fonts/` beside it, so a CSP with `font-src 'self'` is enough; `fonts/LICENSE.txt` is the fonts' SIL Open Font License, which must ship with them. The Lab is light only.
+- **Styles.** `lab.css` is complete on its own: the Lab needs none of the host's classes or custom properties. It styles only the mount element (`.lab`) and the Lab's own classes (`lab-*`), and draws the Lab on its own paper, in its own fonts, across the element's full width. It loads IBM Plex Sans and Mono from `fonts/` beside it, so a CSP with `font-src 'self'` is enough; `fonts/LICENSE.txt` is the fonts' SIL Open Font License, which must ship with them. The Lab is light only.
 - **Re-theming.** Every colour comes from a `--lab-*` custom property. Set them on the mount element to re-theme the Lab, in a stylesheet of your own loaded after `lab.css`:
 
   ```css
@@ -41,7 +41,7 @@ The listener script is optional; see **Usage events** below.
   ```
 
   The defaults sit in `:where(.lab)`, so any rule of yours on the element wins. Set on `:root` or `body` they don't reach the Lab, since the element sets its own. The properties, with what each one colours, are at the top of `src/lab.css`: `--lab-paper`, `--lab-surface`, `--lab-ink`, `--lab-ink-soft`, `--lab-muted`, `--lab-rule`, `--lab-accent`, `--lab-accent-deep`, `--lab-accent-border`, `--lab-accent-wash`, `--lab-link-hover`, `--lab-question`, `--lab-good`, `--lab-bad` and `--lab-code-wash`, plus the fonts, `--lab-font-sans` and `--lab-font-mono`.
-- **Filling the window.** The Lab is as tall as its content. To have its paper fill the window, give the element `min-height: 100vh`, as `src/shell.css` does.
+- **Filling the window.** The Lab fills the element's width and is as tall as the window (`100dvh`), whatever its content: a header with a pill for each stage, over a strip of the six stages side by side. The strip scrolls sideways and each stage scrolls on its own, so the page itself never scrolls, down or sideways, even at phone width. A page with its own bar above the Lab sets a smaller height on the element, in a stylesheet loaded after `lab.css`, so the two together fill the window: `#lab { height: calc(100dvh - 3rem); }` under a 3rem bar.
 
 - **Usage events.** The Lab fires `rag-in-your-browser:usage` events on `window` and sends nothing anywhere itself. To count them, listen **before the Lab mounts**: the `gpu` event fires as soon as `lab.js` runs, so a listener added later misses it. Put your listener's script before `lab.js` on the page. Scripts run in page order, and a module script runs after every classic script above it. [`events.md`](events.md) lists each event and its fields. The blog loads its `track.js`, which forwards each event to Umami as `lab-<name>`, this way.
 

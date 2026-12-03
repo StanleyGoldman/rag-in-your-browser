@@ -104,6 +104,7 @@ function ticker(target: HTMLElement) {
 /** Draws the Lab into `root`, replacing what's in it, and runs it on `runtime`. Resolves once the WebGPU check is done. */
 export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> {
   root.classList.add("lab");
+  root.classList.remove("lab-ready");
   root.innerHTML = LAB_HTML;
   showVersion(root, VERSION);
   const { store } = runtime;
@@ -141,6 +142,21 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   const aloneSavedLine = el<HTMLElement>(root, "lab-alone-saved");
 
   root.classList.add("lab-running");
+
+  // ---- the strip: a pill scrolls it to its stage, without touching the page's URL ----
+  const strip = root.querySelector<HTMLElement>(".lab-strip")!;
+  /** Scrolls the strip sideways so stage `k` starts at its left edge. The strip is the stages' offsetParent (lab.css). */
+  const showStage = (k: number) => {
+    const target = root.querySelector<HTMLElement>(`#lab-stage-${k}`);
+    const first = root.querySelector<HTMLElement>("#lab-stage-1");
+    if (target && first) strip.scrollTo({ left: target.offsetLeft - first.offsetLeft, behavior: "smooth" });
+  };
+  root.querySelector(".lab-pills")!.addEventListener("click", (e) => {
+    const pill = (e.target as Element).closest<HTMLAnchorElement>("a.lab-pill");
+    if (!pill) return;
+    e.preventDefault();
+    showStage(Number(pill.dataset.stage));
+  });
 
   // ---- WebGPU, or stop ----
   const picked = await pickAdapter(runtime.gpu);
@@ -217,6 +233,13 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   let embedder: Embedder | null = null;
   const loading = new Set<ModelSpec>();
   let busy = false;
+  /** Stage 1's checklist: each model's item, ticked while the model is loaded. */
+  const checklist = [
+    [el<HTMLElement>(root, "lab-gen-status").closest(".lab-item"), GENERATOR, () => generator],
+    [el<HTMLElement>(root, "lab-emb-status").closest(".lab-item"), EMBEDDER, () => embedder],
+  ] as const;
+  /** Whether both models were loaded at the last ready(): the strip moves on to stage 2 when they first are. */
+  let bothLoaded = false;
 
   const SLIDERS_WAIT = "The sliders wait while the model writes its answers: they would re-embed the chunks on the GPU it's using.";
   /** Each step's controls, brought in line with what's loading, downloading or answering. */
@@ -232,11 +255,16 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
           : busy
             ? "Answering: Ask waits until both answers are written."
             : text.value.trim() === ""
-              ? "Add some text to ask about (step 3)."
+              ? "Add some text to ask about (step 2)."
               : question.value.trim() === ""
                 ? "Type a question."
                 : "";
     ask.disabled = why !== "";
+    for (const [item, spec, model] of checklist) item?.classList.toggle("lab-item-done", model() !== null && !loading.has(spec));
+    const both = generator !== null && embedder !== null && loading.size === 0;
+    root.classList.toggle("lab-ready", both);
+    if (both && !bothLoaded) showStage(2);
+    bothLoaded = both;
     for (const sync of syncs) sync();
     askHint.textContent = why;
     // Re-chunking mid-answer would re-embed on the GPU the generator is using.
@@ -256,7 +284,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   void showStorage();
 
   /**
-   * Step 2a or 2b: load the model from a folder the reader picks, or download
+   * Step 1a or 1b: load the model from a folder the reader picks, or download
    * it from Hugging Face into this browser's storage (store.ts) and load it
    * from there. Both end in the same load: env.fetch answers from the files.
    */
@@ -499,7 +527,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       embedding = null;
       lastQuestion = null;
       if (p) scheduleMap(0);
-      else clearMap("Waiting for the embedder (step 2b) to load…");
+      else clearMap("Waiting for the embedder (step 1b) to load…");
     },
   );
 
@@ -543,7 +571,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       out.push(...vs);
     }
     const ms = performance.now() - started;
-    embedText.textContent = `Embedded ${cs.length} chunk${cs.length === 1 ? "" : "s"} in ${seconds(ms)} s (${(cs.length / (ms / 1000)).toFixed(0)} a second). The map is in step 4.`;
+    embedText.textContent = `Embedded ${cs.length} chunk${cs.length === 1 ? "" : "s"} in ${seconds(ms)} s (${(cs.length / (ms / 1000)).toFixed(0)} a second). The map is below.`;
     return out;
   }
 
@@ -567,12 +595,12 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     window.clearTimeout(mapTimer);
     if (chunks.length === 0) {
       embedText.textContent = "";
-      clearMap("The map appears once there's text (step 3).");
+      clearMap("The map appears once there's text (step 2).");
       return;
     }
     if (!embedder) {
-      embedText.textContent = `Load the embedder (step 2b) to embed these ${chunks.length} chunks and map them.`;
-      clearMap("The map appears once the embedder is loaded (step 2b).");
+      embedText.textContent = `Load the embedder (step 1b) to embed these ${chunks.length} chunks and map them.`;
+      clearMap("The map appears once the embedder is loaded (step 1b).");
       return;
     }
     mapTimer = window.setTimeout(() => void refresh(), delay);

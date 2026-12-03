@@ -25,11 +25,18 @@ const button = (r: HTMLElement, label: RegExp) => {
 
 test("the Lab draws every stage and the help that lived in the blog's page", async () => {
   const r = await mounted(fakeRuntime().runtime);
-  expect([...r.querySelectorAll("h2")].map(text)).toEqual(["1. Your GPU", "2. The models", "3. Your text", "4. Ask"]);
+  // Six numbered stages on one sideways strip, the models first; a pill in the header for each.
+  const stages = ["1 Models", "2 Your text", "3 Chunks", "4 Ask and retrieve", "5 With retrieval", "6 The model alone"];
+  expect([...r.querySelectorAll(".lab-strip > .lab-step > h2")].map(text)).toEqual(stages);
+  expect([...r.querySelectorAll("nav .lab-pill")].map(text)).toEqual(stages);
   const all = text(r);
   // The desktop and phone note.
   expect(all).toContain("Best on a desktop");
   expect(all).toContain("about 670 MB in all");
+  // The phone note stays in sight, in stage 1, not behind a closed <details>.
+  const desktop = r.querySelector(".lab-desktop")!;
+  expect(desktop.closest("#lab-stage-1")).not.toBeNull();
+  expect(desktop.closest("details")).toBeNull();
   // How to turn WebGPU on, with the Linux flags.
   expect(all).toContain("chrome://flags");
   expect(all).toContain("#enable-unsafe-webgpu");
@@ -84,7 +91,7 @@ test("each model step offers the Hugging Face download first and picking a folde
   // The hf commands are behind the folder path too.
   for (const code of [...r.querySelectorAll("code")].filter((c) => text(c).startsWith("hf download"))) expect(code.closest("details")?.open).toBe(false);
   // And the download is named as the recommended way.
-  expect(text(r.querySelectorAll(".lab-step")[1])).toMatch(/recommended/i);
+  expect(text(r.querySelectorAll(".lab-step")[0])).toMatch(/recommended/i);
 });
 
 test("ONNX Runtime's files come from beside the Lab's script, with the WASM cache off", async () => {
@@ -118,4 +125,33 @@ test("pressing Download stores the generator and loads it from the browser's sto
   await vi.waitFor(() => expect(text(r)).toContain("Downloaded from Hugging Face and loaded."));
   expect(loaded).toEqual([GENERATOR.folder]);
   expect(text(r)).toContain("Loaded the generator from this browser's storage");
+});
+
+test("once both models load, stage 1 is marked done and the strip moves on to stage 2", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const strip = r.querySelector<HTMLElement>(".lab-strip")!;
+  const moves: unknown[] = [];
+  strip.scrollTo = ((to: unknown) => void moves.push(to)) as typeof strip.scrollTo;
+  await vi.waitFor(() => expect(button(r, /^Download from Hugging Face \(huggingface\.co, /)).toHaveLength(2));
+  button(r, /^Download from Hugging Face \(huggingface\.co, 578/)[0].click();
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded the generator from this browser's storage"));
+  // One model isn't enough: the strip stays on stage 1.
+  expect(moves).toEqual([]);
+  expect(r.classList.contains("lab-ready")).toBe(false);
+  button(r, /^Download from Hugging Face \(huggingface\.co, 91/)[0].click();
+  await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
+  expect(moves).toHaveLength(1);
+  expect(text(r.querySelector("#lab-ask-hint")!)).toBe("Add some text to ask about (step 2).");
+});
+
+test("a stage's pill scrolls the strip to it, leaving the page's URL alone", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const strip = r.querySelector<HTMLElement>(".lab-strip")!;
+  const moves: unknown[] = [];
+  strip.scrollTo = ((to: unknown) => void moves.push(to)) as typeof strip.scrollTo;
+  const pill = [...r.querySelectorAll<HTMLAnchorElement>(".lab-pill")].find((a) => text(a) === "4 Ask and retrieve")!;
+  const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+  pill.dispatchEvent(click);
+  expect(click.defaultPrevented).toBe(true);
+  expect(moves).toHaveLength(1);
 });

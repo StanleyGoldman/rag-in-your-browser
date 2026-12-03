@@ -194,7 +194,7 @@ export function tokensPerSecond(tokens: number, ms: number): number {
 export type ModelSpec = {
   /** What it does, for messages: "the generator". */
   role: string;
-  /** The step that picks it: "2a". */
+  /** The step that picks it: "1a". */
   step: string;
   /** The folder the hf command downloads into. */
   folder: string;
@@ -206,7 +206,7 @@ export type ModelSpec = {
 /** Qwen3 0.6B, q4f16: writes the answer. Its weights are the last file. */
 export const GENERATOR: ModelSpec = {
   role: "the generator",
-  step: "2a",
+  step: "1a",
   folder: "qwen3-0.6b",
   files: [
     { path: "config.json", what: "the model's shape", size: 912 },
@@ -221,7 +221,7 @@ export const GENERATOR: ModelSpec = {
 /** all-MiniLM-L6-v2, fp32: turns text into 384 numbers. Its weights are the last file. */
 export const EMBEDDER: ModelSpec = {
   role: "the embedder",
-  step: "2b",
+  step: "1b",
   folder: "all-minilm-l6-v2",
   files: [
     { path: "config.json", what: "the model's shape", size: 650 },
@@ -492,7 +492,7 @@ export function formatPart(part: number, whole: number): string {
   return unit(p) === unit(w) ? `${p.slice(0, p.indexOf(" "))} of ${w}` : `${p} of ${w}`;
 }
 
-/** The storage line under step 2, from navigator.storage.estimate(). */
+/** The storage line in step 1, from navigator.storage.estimate(). */
 export function storageSummary(estimate: { usage?: number; quota?: number }): string {
   const { usage, quota } = estimate;
   if (usage === undefined || quota === undefined) return "This browser doesn't say how much the site stores.";

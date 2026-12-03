@@ -1,8 +1,6 @@
 /*
   The page `make serve` shows (index.html): the Lab fills the window. The Lab
-  brings its own colours, fonts and column (lab.css), so the shell only takes
-  away the body's margin and lets the mount element fill the window's height.
-  Not part of the Lab's shipped CSS.
+  brings its own colours, fonts, layout and height (lab.css), so the shell only
+  takes away the body's margin. Not part of the Lab's shipped CSS.
 */
 body { margin: 0; }
-#lab { min-height: 100vh; }

@@ -43,13 +43,13 @@ The Lab needs WebGPU and a real GPU with the `shader-f16` feature. It checks bot
 - **Firefox on Linux:** open `about:config`, set `dom.webgpu.enabled` to `true`, then quit Firefox fully and start it again. The Lab hasn't been tried all the way through in Firefox yet.
 - **Phones:** best effort. The download works there, but the generator needs a GPU with `shader-f16` and about 1 GB of free memory, which many phones lack.
 
-The same help is on the Lab's page, under step 1.
+The same help is on the Lab's page, in stage 1, Models.
 
 ## Getting the models
 
 The Lab uses two models: Qwen3 0.6B (q4f16, 578.9 MB) writes the answers and all-MiniLM-L6-v2 (91.1 MB) embeds the text.
 
-**Download them in the Lab.** This is the recommended way. Step 2 has a button for each model that names the host and the size. Pressing it fetches the model's files from Hugging Face, at a commit pinned in `src/logic.ts`, into the browser's private storage for the site. Nothing downloads until you press a button. A download can be cancelled and resumed later, a stored model loads next time without the network, and Remove model deletes it.
+**Download them in the Lab.** This is the recommended way. Stage 1, Models, has a button for each model that names the host and the size. Pressing it fetches the model's files from Hugging Face, at a commit pinned in `src/logic.ts`, into the browser's private storage for the site. Nothing downloads until you press a button. A download can be cancelled and resumed later, a stored model loads next time without the network, and Remove model deletes it.
 
 **Or pick folders you already have.** If you use the Hugging Face CLI, each model step has a collapsed "Already have the files?" section with a folder picker. These commands make the two folders:
 
@@ -80,7 +80,7 @@ dist/
 ├── lab.js       the Lab and Transformers.js, one ES module
 ├── lab.css      the Lab's styles: its colours as --lab-* custom properties, its fonts and its layout
 ├── fonts/       IBM Plex Sans and Mono (Latin-1 woff2), with their licence
-├── index.html   the page make serve shows: the mount element filling the window, with shell.css
+├── index.html   the page make serve shows: the mount element, with shell.css
 └── ort/         ONNX Runtime's WebAssembly, loaded at run time from beside lab.js
 ```
 

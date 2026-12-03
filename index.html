@@ -3,8 +3,9 @@
   The page `make serve` shows: a shell with the mount element, filling the
   window. lab.js draws the whole Lab into #lab (src/markup.ts holds its
   markup); without JavaScript the page says it needs it, in the Lab's own
-  style since #lab already carries the class lab. shell.css only lets #lab
-  fill the window: lab.css brings the colours, fonts and column. Everything is
+  style since #lab already carries the class lab. shell.css only takes
+  away the body's margin: lab.css brings the colours, fonts and layout, and
+  fills the window's height. Everything is
   referenced by relative URL, so a build works under any path. No inline
   script or style: the blog serves the Lab under a CSP without them, and
   `make check` checks the built page for both (tools/check-dist.mjs).

@@ -21,9 +21,9 @@
 
 /* The theme. Every name a host may set. */
 :where(.lab) {
-  --lab-paper: #F6F4EF;          /* the page behind the Lab */
-  --lab-surface: #FFFFFF;        /* buttons, inputs, the map, the boxes */
-  --lab-ink: #111418;            /* text */
+  --lab-paper: #F6F4EF;          /* the page behind the Lab, the stage pills, the model checklist */
+  --lab-surface: #FFFFFF;        /* buttons, inputs, the map, the boxes, the stages; text on the stage numbers */
+  --lab-ink: #111418;            /* text, the stage numbers */
   --lab-ink-soft: #3A3F45;       /* hints, the map's dots and labels */
   --lab-muted: #5A5F66;          /* axis text, the model alone's side */
   --lab-rule: #DCDCD7;           /* borders and rules */
@@ -33,43 +33,84 @@
   --lab-accent-wash: #FCEBDF;    /* hovered buttons, retrieval's chip */
   --lab-link-hover: #B4440E;     /* hovered links */
   --lab-question: #1D4ED8;       /* the question on the map */
-  --lab-good: #2F7D3B;           /* a check that passed */
+  --lab-good: #2F7D3B;           /* a check that passed, a loaded model, stage 1 once both are */
   --lab-bad: #B3261E;            /* a check that failed, an error */
   --lab-code-wash: #ECEAE3;      /* behind inline code */
   --lab-font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --lab-font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
-/* The Lab's page: its paper, type and a reading column, centred in whatever width the host gives it. */
+/*
+  The Lab's page: its paper and type, filling the element's width and the
+  window's height. A header with a pill for each stage sits over the strip:
+  the six stages as columns side by side. The strip scrolls sideways and each
+  column scrolls on its own, so the page itself never scrolls, at any width.
+  A host with its own bar above the Lab sets a smaller height on the element.
+*/
 .lab {
   box-sizing: border-box;
-  padding: 56px max(20px, calc((100% - 720px) / 2)) 96px;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   background: var(--lab-paper);
   color: var(--lab-ink);
   font-family: var(--lab-font-sans);
-  font-size: 17px;
-  line-height: 1.65;
+  font-size: 15px;
+  line-height: 1.55;
   overflow-wrap: break-word;
 }
 .lab strong, .lab b, .lab summary, .lab h1, .lab h2, .lab h3, .lab h4 { font-weight: 600; }
-.lab h2 { font-size: 24px; line-height: 1.25; margin: 40px 0 8px; }
-.lab h3 { font-size: 19px; line-height: 1.3; margin: 32px 0 8px; }
-.lab p, .lab ul, .lab ol { margin: 0 0 18px; }
+.lab h2 { font-size: 17px; line-height: 1.3; margin: 0 0 10px; }
+.lab h3 { font-size: 15px; line-height: 1.3; margin: 18px 0 6px; }
+.lab p, .lab ul, .lab ol { margin: 0 0 10px; }
 .lab a { color: var(--lab-ink); }
 .lab a:hover { color: var(--lab-link-hover); }
 .lab code, .lab pre, .lab-mono { font-family: var(--lab-font-mono); }
 .lab code { font-size: 0.88em; background: var(--lab-code-wash); padding: 1px 5px; border-radius: 4px; }
 .lab pre code { background: none; padding: 0; font-size: inherit; }
-.lab-title { margin: 10px 0 24px; font-size: 46px; line-height: 1.1; letter-spacing: -0.02em; }
+.lab-title { margin: 0; font-size: 20px; line-height: 1.2; }
+
+/* The header: the title, then a pill for each stage. */
+.lab-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px; border-bottom: 1px solid var(--lab-rule); background: var(--lab-surface); }
+.lab-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab-pill { display: inline-flex; gap: 6px; align-items: center; padding: 3px 10px 3px 3px; border: 1px solid var(--lab-rule); border-radius: 999px; background: var(--lab-paper); font-size: 13px; text-decoration: none; }
+.lab-n { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 999px; background: var(--lab-ink); color: var(--lab-surface); font-family: var(--lab-font-mono); font-size: 12px; font-weight: 500; }
+.lab-ready .lab-pill:first-child .lab-n, .lab-ready #lab-stage-1 .lab-n { background: var(--lab-good); }
+
+/*
+  The strip: the stages side by side, scrolling sideways. Each stage is as wide
+  as a reading column, or the strip's width when that's narrower (100cqw), and
+  scrolls on its own. The strip is the stages' offsetParent: lab.ts scrolls to
+  a stage by its offsetLeft.
+*/
+.lab-strip { position: relative; container-type: inline-size; display: flex; gap: 14px; min-height: 0; overflow-x: auto; padding: 14px 14px 36px; scroll-snap-type: x proximity; scroll-padding: 14px; }
+.lab-step { box-sizing: border-box; flex: 0 0 min(360px, 100cqw); overflow-y: auto; scroll-snap-align: start; padding: 0 16px 14px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-surface); }
+.lab-stage-models { flex-basis: min(520px, 100cqw); }
+.lab-stage-answer { flex-basis: min(440px, 100cqw); }
+.lab-step > h2 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 12px 0 8px; background: var(--lab-surface); }
+
+/* Stage 1: the GPU check, then the two models as a checklist, each ticked once it's loaded. */
+.lab-gpu { margin: 0 0 12px; padding: 6px 12px; border-left: 3px solid var(--lab-rule); }
+.lab-gpu .lab-status, .lab-gpu .lab-log { margin: 0; }
+.lab-checklist { display: grid; gap: 12px; margin: 0 0 12px; padding: 0; list-style: none; }
+.lab-item { padding: 10px 14px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-paper); }
+.lab-item h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+.lab-item h3::before { content: ""; flex: none; display: grid; place-items: center; width: 16px; height: 16px; border: 2px solid var(--lab-rule); border-radius: 999px; font-size: 11px; }
+.lab-item-done { border-color: var(--lab-good); }
+.lab-item-done h3::before { content: "✓"; border-color: var(--lab-good); background: var(--lab-good); color: var(--lab-surface); }
+.lab-more { font-size: 0.9rem; }
 .lab-btn {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 18px;
+  min-height: 36px;
+  padding: 0 14px;
   border: 1px solid var(--lab-accent-border);
   border-radius: 999px;
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   background: var(--lab-surface);
   color: var(--lab-ink);
   cursor: pointer;
@@ -78,16 +119,17 @@
 .lab-btn-primary { background: var(--lab-accent); border-color: var(--lab-accent); color: var(--lab-surface); }
 .lab-btn-primary:hover:enabled { background: var(--lab-accent-deep); border-color: var(--lab-accent-deep); color: var(--lab-surface); }
 .lab-btn:disabled { cursor: default; opacity: 0.5; }
+/* A finger needs a bigger target than a mouse. */
+@media (pointer: coarse) { .lab-btn { min-height: 44px; } }
 /* .lab-btn and the like set display, which would beat the hidden attribute. */
 .lab [hidden] { display: none; }
 
 .lab-help, .lab-folder { margin: 0.5rem 0 1rem; }
 .lab-help summary, .lab-folder summary { cursor: pointer; }
-.lab-hub { margin-top: 1rem; padding: 0.5rem 0.75rem; border: 1px dashed var(--lab-rule); }
+.lab-hub .lab-or { font-size: 0.85rem; color: var(--lab-ink-soft); }
 .lab-hub .lab-btn { margin: 0 0.5rem 0.5rem 0; }
 .lab-cmd { white-space: pre-wrap; overflow-wrap: anywhere; }
 .lab-desktop { border-left: 3px solid var(--lab-rule); padding-left: 0.75rem; }
-.lab-step { margin-top: 2rem; }
 .lab-status { font-weight: 600; }
 .lab-good { color: var(--lab-good); }
 .lab-bad { color: var(--lab-bad); }
@@ -96,7 +138,9 @@
 .lab-log .lab-miss { color: var(--lab-bad); }
 .lab-log .lab-net { opacity: 0.7; }
 .lab textarea, .lab input[type="text"] { width: 100%; box-sizing: border-box; font: inherit; color: var(--lab-ink); background: var(--lab-surface); border: 1px solid var(--lab-rule); border-radius: 4px; padding: 0.4rem 0.6rem; }
-.lab input[type="text"] { width: calc(100% - 6rem); }
+.lab textarea { min-height: 16rem; }
+.lab-ask-row { display: flex; gap: 8px; }
+.lab-ask-row input[type="text"] { flex: 1; min-width: 0; }
 .lab-tree, .lab-cmd { font-size: 0.85rem; line-height: 1.4; padding: 0.75rem; border: 1px solid var(--lab-rule); background: var(--lab-surface); overflow-x: auto; }
 .lab-label { font-weight: 600; margin-right: 0.5rem; }
 .lab-check { list-style: none; padding-left: 0; }
@@ -104,12 +148,13 @@
 .lab-check .lab-miss::before { content: "✗ "; }
 .lab-check .lab-hit { color: var(--lab-good); }
 .lab-hint { color: var(--lab-ink-soft); font-size: 0.9rem; }
-.lab-version { color: var(--lab-ink-soft); font-family: var(--lab-font-mono); font-size: 0.75rem; margin-top: 2rem; }
+/* The Lab fills its element exactly, so the version line floats in a corner instead of adding height. */
+.lab-version { position: absolute; left: 0; bottom: 0; margin: 6px 14px; color: var(--lab-ink-soft); font-family: var(--lab-font-mono); font-size: 0.75rem; }
 .lab-progress { width: 100%; accent-color: var(--lab-accent); }
 .lab input[type="range"] { accent-color: var(--lab-accent); }
 .lab-top { font-weight: 600; }
 .lab-out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 2.5rem; border: 1px solid var(--lab-rule); background: var(--lab-surface); padding: 0.75rem; }
-.lab-slider input[type="range"] { width: min(16rem, 55%); vertical-align: middle; }
+.lab-slider input[type="range"] { width: 100%; vertical-align: middle; }
 .lab-slider output { font-family: var(--lab-font-mono); font-size: 0.9rem; }
 .lab-map { margin: 0.5rem 0 1rem; }
 .lab-map svg { display: block; width: 100%; height: auto; border: 1px solid var(--lab-rule); background: var(--lab-surface); }
@@ -126,11 +171,7 @@
 .lab-stale { opacity: 0.5; }
 .lab-stale-note { font-weight: 600; }
 .lab-busy { opacity: 0.6; }
-/* RAG on/off: two columns from 900px, widened past the reading column; stacked, retrieval first, below that. */
-.lab-compare { display: grid; gap: 1.25rem; margin-top: 1rem; }
-@media (min-width: 900px) {
-  .lab-compare { grid-template-columns: 1fr 1fr; width: min(1100px, calc(100vw - 40px)); margin-left: 50%; transform: translateX(-50%); }
-}
+/* RAG on and off: stages 5 and 6, side by side on the strip. */
 .lab-side { min-width: 0; border-top: 4px solid var(--lab-rule); padding-top: 0.5rem; }
 .lab-side-rag { border-top-color: var(--lab-accent); }
 .lab-side-alone { border-top-color: var(--lab-muted); }
@@ -139,8 +180,4 @@
 .lab-chip-alone { background: var(--lab-surface); color: var(--lab-ink-soft); border: 1px solid var(--lab-muted); }
 .lab-sub { font-weight: 600; margin: 0.75rem 0 0.25rem; }
 .lab-side .lab-out { margin-top: 0; }
-/* Stacked, a long prompt would push the model alone's answer far down: it scrolls in its own box. */
-@media (max-width: 899px) {
-  .lab-prompt-out { max-height: 14rem; overflow-y: auto; }
-}
 .lab-waiting { color: var(--lab-muted); font-weight: 400; }
