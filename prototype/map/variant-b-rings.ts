@@ -128,18 +128,19 @@ export class Rings extends Phaser.Scene {
             },
           ],
         });
-        // The label fades out on the map and fades back in on its ring.
+        // The label travels with its dot, so every dot stays named, and settles beside it on its ring.
         const f = finals[i];
         this.tweens.chain({
           targets: label,
           tweens: [
-            { alpha: 0, duration: 400 },
+            { x: label.x + (mx - dot.x), y: label.y + (my - dot.y), duration: 900, ease: "Cubic.easeInOut" },
             {
+              x: f.x,
+              y: f.y + ringDy[i],
               alpha: top ? 1 : 0.75,
-              delay: 900 + settle.delay + settle.duration - 400,
-              duration: 400,
-              onStart: () => {
-                label.setOrigin(0, 0).setPosition(f.x, f.y + ringDy[i]).setText(`${c.label}  ${c.score.toFixed(2)}`);
+              ...settle,
+              onStart: () => label.setText(`${c.label}  ${c.score.toFixed(2)}`),
+              onComplete: () => {
                 if (top) label.setColor(CSS.accentDeep).setFontStyle("bold");
                 if (Math.abs(ringDy[i]) > 5) leaders.lineBetween(e.x, e.y, e.right ? f.x - 2 : f.x + f.w + 2, f.y + ringDy[i] + f.h / 2);
               },

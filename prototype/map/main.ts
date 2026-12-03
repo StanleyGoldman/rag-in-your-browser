@@ -59,7 +59,8 @@ function start() {
   const v = VARIANTS[current];
   // Device pixels per world unit: the canvas is drawn at the size it shows, never stretched.
   const stage = $("stage");
-  const rs = Math.min(4, (stage.clientWidth * (window.devicePixelRatio || 1)) / v.size[0]);
+  // In capture mode the render scale is fixed: ?scale=2 gives a canvas twice the world size.
+  const rs = CAPTURE ? Number(params.get("scale") ?? 1) : Math.min(4, (stage.clientWidth * (window.devicePixelRatio || 1)) / v.size[0]);
   setRenderScale(rs);
   game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -70,7 +71,11 @@ function start() {
     antialias: true,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY },
     banner: false,
+    // Phaser swallows the mouse wheel over its canvas by default, which stops the page scrolling past a tall view (F).
+    input: { mouse: { preventDefaultWheel: false }, touch: { capture: false } },
   });
+  // In capture mode only cap.frame() moves the game: its own animation loop sleeps.
+  if (CAPTURE) game.events.once(Phaser.Core.Events.READY, () => game!.loop.sleep());
   for (const s of v.scenes) game.scene.add(s.key, s.cls, true, { phase, frame: s.frame, layout: s.layout } satisfies SceneData);
   // Debugging: step it by hand from the console when the tab is in the background.
   (window as unknown as { game: Phaser.Game }).game = game;
@@ -107,6 +112,30 @@ async function shot(ms: number) {
     document.body.append(el);
   }
   el.src = img.src;
+}
+
+/**
+ * Capture mode (?capture=1, used by prototype/capture.mjs): the game runs on
+ * a fake clock that only cap.frame(ms) advances, one exact step per frame,
+ * so a GIF made from the frames has no dropped frames and the exact speed.
+ * Tweens read Date.now, so the fake clock replaces it for the whole page.
+ */
+const CAPTURE = params.has("capture");
+if (CAPTURE) {
+  let fake = Date.now();
+  let t = 0;
+  Date.now = () => fake;
+  (window as unknown as { cap: unknown }).cap = {
+    phase: (p: Phase) => setPhase(p),
+    /** Moves the game `ms` forward and returns that frame as a PNG data URL. */
+    frame: (ms: number) =>
+      new Promise<string>((resolve) => {
+        game!.renderer.snapshot((img) => resolve((img as HTMLImageElement).src));
+        fake += ms;
+        t += ms;
+        game!.step(t, ms);
+      }),
+  };
 }
 
 function setUrl() {

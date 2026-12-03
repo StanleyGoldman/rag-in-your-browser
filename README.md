@@ -70,7 +70,7 @@ Picking a folder doesn't work on phones.
 | `make check`                 | Type-checks, runs the tests (vitest), builds, then checks the build's output. CI runs it too. |
 | `make clean`                 | Removes `dist/`.                                                                     |
 | `make release VERSION=x.y.z` | Tags and publishes a release; see [Releasing](#releasing).                           |
-| `make prototype`             | Throwaway: serves the Phaser map prototype (`prototype/map/`) on <http://localhost:8001/map/>. Its data, `real-data.json`, comes from `node prototype/map/embed-sample.ts`, which embeds the sample with the model folder from [Getting the models](#getting-the-models). |
+| `make prototype`             | Throwaway: serves the Phaser map prototype (`prototype/map/`) on <http://localhost:8001/map/>. Its data, `real-data.json`, comes from `node prototype/map/embed-sample.ts`, which embeds the sample with the model folder from [Getting the models](#getting-the-models). With it running, `node prototype/capture.mjs B` renders view B frame by frame in headless Chromium (Playwright) into `prototype/map/gifs/B.gif` and `B.mp4`, plus `B-review.mp4` (with a running clock, frame number and phase) and `B-sheet.png` (a timed frame every half second) for judging the pacing. |
 
 Each target installs the npm dependencies first when they're missing or out of date.
 
