@@ -54,8 +54,8 @@ async function press(r: HTMLElement, label: RegExp): Promise<void> {
   await vi.waitFor(() => expect(find(), `a button matching ${label}`).toBeDefined());
   find()!.click();
 }
-const DOWNLOAD_GEN = /^Download from Hugging Face \(huggingface\.co, 578/;
-const DOWNLOAD_EMB = /^Download from Hugging Face \(huggingface\.co, 91/;
+const DOWNLOAD_GEN = /^Download · 578/;
+const DOWNLOAD_EMB = /^Download · 91/;
 
 test("download-start and download-done: the whole MB stored when it starts, and the model's size when it ends", async () => {
   const r = await mounted(fakeRuntime().runtime);
@@ -112,7 +112,7 @@ test("model-load: a model stored on an earlier visit loads from storage", async 
   r.remove();
   events = [];
   const again = await mounted(fake.runtime);
-  await press(again, /^Load from this browser \(91/);
+  await press(again, /^Load · 91/);
   await vi.waitFor(() => expect(named("model-load")).toHaveLength(1));
   expect(named("model-load")).toEqual([loadData("embedder", "storage")]);
 });
@@ -141,16 +141,16 @@ test("error: a stored model that can't be read is the load stage", async () => {
   events = [];
   fake.runtime.store.files = async () => Promise.reject(new DOMException("gone", "NotFoundError"));
   const again = await mounted(fake.runtime);
-  await press(again, /^Load from this browser \(91/);
+  await press(again, /^Load · 91/);
   await vi.waitFor(() => expect(named("error")).toHaveLength(1));
   expect(named("error")).toEqual([{ name: "error", data: { stage: "load", version: "dev" } }]);
 });
 
-test("model-remove: Remove model names the model", async () => {
+test("model-remove: Remove names the model", async () => {
   const r = await mounted(fakeRuntime().runtime);
   await press(r, DOWNLOAD_EMB);
   await vi.waitFor(() => expect(named("model-load")).toHaveLength(1));
-  await press(r, /^Remove model \(91/);
+  await press(r, /^Remove$/);
   await vi.waitFor(() => expect(named("model-remove")).toHaveLength(1));
   expect(named("model-remove")).toEqual([{ name: "model-remove", data: { model: "embedder", version: "dev" } }]);
 });

@@ -7,26 +7,33 @@
 
 import { EMBEDDER, formatBytes, GENERATOR, modelSize, type ModelSpec } from "./logic";
 
-/** One model's step: the Hugging Face download first, then its folder, behind a closed <details> with the hf command. */
-function model(id: string, spec: ModelSpec, name: string, does: string, hf: string, tree: string): string {
-  return `<h3>${spec.step}. ${name}, ${does}</h3>
-<div class="lab-hub">
-<p class="lab-or"><strong>Recommended: download it from Hugging Face.</strong> <span id="lab-${id}-hub-about"></span></p>
-<p><button type="button" id="lab-${id}-download" class="lab-btn" disabled>Download from Hugging Face</button> <button type="button" id="lab-${id}-cancel" class="lab-btn" hidden>Cancel the download</button> <button type="button" id="lab-${id}-remove" class="lab-btn" hidden>Remove model</button></p>
+/**
+ * One model's row in stage 1's panel: its name, what it does and its size,
+ * its buttons, then its two status lines (the download, the load). Each
+ * button names the model by aria-describedby, since two rows read "Download".
+ */
+function model(id: string, spec: ModelSpec, name: string, does: string): string {
+  const about = `aria-describedby="lab-${id}-name"`;
+  return `<li class="lab-item">
+<div class="lab-model">
+<h3 id="lab-${id}-name">${spec.step}. ${name}</h3>
+<p class="lab-model-does">${does} · ${formatBytes(modelSize(spec))}</p>
+<p class="lab-model-btns"><button type="button" id="lab-${id}-download" class="lab-btn" ${about} disabled>Download</button><button type="button" id="lab-${id}-cancel" class="lab-btn" ${about} hidden>Cancel</button><button type="button" id="lab-${id}-remove" class="lab-btn" ${about} hidden>Remove</button></p>
+</div>
 <p id="lab-${id}-hub-status" class="lab-status" aria-live="polite">Waiting for WebGPU (step 1).</p>
 <p><progress id="lab-${id}-hub-progress" class="lab-progress" max="1" value="0" hidden></progress></p>
-</div>
-<p id="lab-${id}-status" class="lab-status" aria-live="polite">Not loaded yet.</p>
+<p id="lab-${id}-status" class="lab-status" aria-live="polite"></p>
 <p><progress id="lab-${id}-progress" class="lab-progress" max="1" value="0" hidden></progress></p>
-<details class="lab-folder">
-<summary>Already have the files? Pick their folder instead</summary>
-<p>If you downloaded ${spec.role} with the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a>, nothing needs to download again. This command makes its folder (${formatBytes(modelSize(spec))}):</p>
+</li>`;
+}
+
+/** One model's part of the shared "pick their folders" section: the hf command that makes its folder, the folder's layout, and its picker. */
+function folder(id: string, spec: ModelSpec, name: string, hf: string, tree: string): string {
+  return `<h4>${name} (${formatBytes(modelSize(spec))})</h4>
 <pre class="lab-cmd"><code>${hf}</code></pre>
-<p>Pick the <strong>folder</strong>, not a file inside it: open it in the dialog and choose it. Other files in it are ignored. Your browser may ask whether to "upload" the files to this site. That's its wording for any folder picker: the Lab reads them here, in this tab, and sends nothing anywhere.</p>
 <pre class="lab-tree">${tree}</pre>
 <p><label for="lab-${id}-folder" class="lab-label">${name}'s folder</label> <input type="file" id="lab-${id}-folder" webkitdirectory multiple disabled aria-describedby="lab-${id}-status"></p>
-<ul id="lab-${id}-check" class="lab-log lab-check"><li>Nothing picked yet.</li></ul>
-</details>`;
+<ul id="lab-${id}-check" class="lab-log lab-check"><li>Nothing picked yet.</li></ul>`;
 }
 
 const GENERATOR_TREE = `qwen3-0.6b/
@@ -57,7 +64,9 @@ ${body}
 
 /**
  * The Lab as six numbered stages on one sideways strip, the models first, with
- * a pill for each stage in the header. The strip fills the element and scrolls
+ * a pill for each stage in the header. Stage 1 holds both models in one panel,
+ * a row each, with one folder section for both; stage 3 is twice as wide as
+ * the others, the map first and the chunking controls under it. The strip fills the element and scrolls
  * sideways; each stage scrolls on its own (lab.css).
  */
 export const LAB_HTML = `<header class="lab-bar">
@@ -82,30 +91,22 @@ ${stage(
 <p>After a change, reload this page: step 1 should say WebGPU is ready, and list a GPU with shader-f16.</p>
 </details>
 </div>
+<div class="lab-models">
+<p class="lab-hint"><strong>Recommended: download both from Hugging Face.</strong> <span id="lab-hub-about"></span> Nothing downloads until you press a button.</p>
 <ol class="lab-checklist">
-<li class="lab-item">${model(
-  "gen",
-  GENERATOR,
-  "The generator",
-  "which writes the answer",
-  `hf download onnx-community/Qwen3-0.6B-ONNX --include "*.json" --include "onnx/model_q4f16*" --local-dir ~/Downloads/qwen3-0.6b`,
-  GENERATOR_TREE,
-)}</li>
-<li class="lab-item">${model(
-  "emb",
-  EMBEDDER,
-  "The embedder",
-  "which finds the passages",
-  `hf download Xenova/all-MiniLM-L6-v2 --include "*.json" --include "onnx/model.onnx" --local-dir ~/Downloads/all-minilm-l6-v2`,
-  EMBEDDER_TREE,
-)}</li>
+${model("gen", GENERATOR, "The generator", "writes the answer")}
+${model("emb", EMBEDDER, "The embedder", "finds the passages")}
 </ol>
+<details class="lab-folder">
+<summary>Already have the files? Pick their folders instead</summary>
+<p>If you downloaded the models with the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a>, nothing needs to download again. Pick each model's <strong>folder</strong>, not a file inside it: open it in the dialog and choose it. Other files in it are ignored. Your browser may ask whether to "upload" the files to this site. That's its wording for any folder picker: the Lab reads them here, in this tab, and sends nothing anywhere.</p>
+${folder("gen", GENERATOR, "The generator", `hf download onnx-community/Qwen3-0.6B-ONNX --include "*.json" --include "onnx/model_q4f16*" --local-dir ~/Downloads/qwen3-0.6b`, GENERATOR_TREE)}
+${folder("emb", EMBEDDER, "The embedder", `hf download Xenova/all-MiniLM-L6-v2 --include "*.json" --include "onnx/model.onnx" --local-dir ~/Downloads/all-minilm-l6-v2`, EMBEDDER_TREE)}
+</details>
+</div>
 <p id="lab-storage" class="lab-hint" aria-live="polite"></p>
 <details class="lab-more">
-<summary>About the models and the download</summary>
-<p>The Lab uses two models. The recommended way to get them is each one's download button: your browser fetches the model from Hugging Face into its own storage for this site, ${formatBytes(modelSize(GENERATOR))} and ${formatBytes(modelSize(EMBEDDER))}. Nothing downloads until you press a button, and a stored model loads from this browser next time, without the network.</p>
-<p>If you already have the files from the Hugging Face CLI, pick their folders instead: each model has a folder picker under its download.</p>
-<h3>Every file the models asked for</h3>
+<summary>Every file the models asked for</summary>
 <ol id="lab-requests" class="lab-log"></ol>
 </details>`,
   "lab-stage-models",
@@ -120,18 +121,21 @@ ${stage(
 )}
 ${stage(
   3,
-  `<h3>How the text is cut into chunks</h3>
+  `<h3 class="lab-first">The map: every chunk, placed by meaning</h3>
+<p id="lab-map-status" class="lab-mono" aria-live="polite">The map appears once the embedder is loaded (step 1b) and there's text (step 2).</p>
+<figure class="lab-map">
+<svg id="lab-map" viewBox="0 0 400 300" role="img" aria-labelledby="lab-map-caption"></svg>
+<figcaption id="lab-map-caption" class="lab-hint">Each dot is a chunk, numbered as in step 4's lists. The embedder turns every chunk into 384 numbers; this map keeps only the two directions along which the chunks differ most (PCA), so it shows a rough sketch: chunks about similar things tend to sit close. <strong>Distance on the map isn't the score.</strong> The score is measured in all 384 numbers, so the closest dot to the question here isn't always the best match. The question is the ◆ Q, joined by lines to the 3 chunks retrieved, which are marked with their scores. Hover over a dot for its text.</figcaption>
+</figure>
+<div class="lab-chunking">
+<h3>How the text is cut into chunks</h3>
 <p class="lab-slider"><label for="lab-size" class="lab-label">Chunk size</label> <input type="range" id="lab-size" min="10" max="200" step="10" value="120" aria-describedby="lab-slider-hint"> <output id="lab-size-out" for="lab-size">120 words</output></p>
 <p class="lab-slider"><label for="lab-overlap" class="lab-label">Overlap</label> <input type="range" id="lab-overlap" min="0" max="60" step="5" value="30" aria-describedby="lab-slider-hint"> <output id="lab-overlap-out" for="lab-overlap">30 words</output></p>
 <p id="lab-slider-hint" class="lab-hint" aria-live="polite">A paragraph longer than the size is cut into windows that share the overlap's words. The overlap is at most half the size.</p>
 <p id="lab-chunks" class="lab-hint" aria-live="polite">No text yet.</p>
 <p id="lab-embed-text" class="lab-mono" aria-live="polite"></p>
-<h3>The map: every chunk, placed by meaning</h3>
-<p id="lab-map-status" class="lab-mono" aria-live="polite">The map appears once the embedder is loaded (step 1b) and there's text (step 2).</p>
-<figure class="lab-map">
-<svg id="lab-map" viewBox="0 0 400 300" role="img" aria-labelledby="lab-map-caption"></svg>
-<figcaption id="lab-map-caption" class="lab-hint">Each dot is a chunk, numbered as in step 4's lists. The embedder turns every chunk into 384 numbers; this map keeps only the two directions along which the chunks differ most (PCA), so it shows a rough sketch: chunks about similar things tend to sit close. <strong>Distance on the map isn't the score.</strong> The score is measured in all 384 numbers, so the closest dot to the question here isn't always the best match. The question is the ◆ Q, joined by lines to the 3 chunks retrieved, which are marked with their scores. Hover over a dot for its text.</figcaption>
-</figure>`,
+</div>`,
+  "lab-stage-chunks",
 )}
 ${stage(
   4,

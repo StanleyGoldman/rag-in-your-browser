@@ -311,26 +311,26 @@ test("resumePlan skips whole files, resumes a short one where it stopped, and re
   expect(resumePlan(EMBEDDER, full(EMBEDDER))).toEqual([]);
 });
 
-test("hubOffer: nothing stored offers the download, naming Hugging Face and the size, and no Remove", () => {
-  expect(hubOffer({ kind: "none" })).toEqual({ action: "download", label: "Download from Hugging Face (huggingface.co, 578.9 MB)", remove: null, note: null });
+test("hubOffer: nothing stored offers the download with the size, and no Remove", () => {
+  expect(hubOffer({ kind: "none" })).toEqual({ action: "download", label: "Download · 578.9 MB", remove: null, note: null });
 });
 
-test("hubOffer: an unfinished download offers Resume with what's here, and Remove names what it frees", () => {
+test("hubOffer: an unfinished download offers Resume with what's here, and Remove", () => {
   expect(hubOffer({ kind: "partial", have: 312_000_000, total: 578_918_290 })).toEqual({
     action: "resume",
-    label: "Resume the download from Hugging Face (312.0 of 578.9 MB here)",
-    remove: "Remove the unfinished download (312.0 MB)",
+    label: "Resume · 312.0 of 578.9 MB",
+    remove: "Remove",
     note: "An unfinished download is in this browser: 312.0 of 578.9 MB.",
   });
 });
 
 test("hubOffer: a complete model loads from this browser with no download, and says when the last load died", () => {
-  expect(hubOffer({ kind: "complete", total: 91_100_283, crashed: false })).toEqual({ action: "load", label: "Load from this browser (91.1 MB, downloaded earlier)", remove: "Remove model (91.1 MB)", note: null });
+  expect(hubOffer({ kind: "complete", total: 91_100_283, crashed: false })).toEqual({ action: "load", label: "Load · 91.1 MB", remove: "Remove", note: null });
   expect(hubOffer({ kind: "complete", total: 91_100_283, crashed: true }).note).toBe("The last load from this browser didn't finish: the tab may have run out of memory and been closed. Try again, or remove the model.");
 });
 
 test("hubOffer takes the size from the model when nothing is stored", () => {
-  expect(hubOffer({ kind: "none" }, EMBEDDER).label).toBe("Download from Hugging Face (huggingface.co, 91.1 MB)");
+  expect(hubOffer({ kind: "none" }, EMBEDDER).label).toBe("Download · 91.1 MB");
 });
 
 test("storageSummary gives what the site stores and what it may use, or says the browser won't tell", () => {

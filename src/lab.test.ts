@@ -73,25 +73,36 @@ test("the drawn Lab uses only its own classes, none of the host page's", async (
   expect([...classes].filter((c) => c !== "lab" && !c.startsWith("lab-"))).toEqual([]);
 });
 
-test("each model step offers the Hugging Face download first and picking a folder second, collapsed", async () => {
+test("stage 1 holds both models in one panel: the download first, said once, then one folder section, collapsed", async () => {
   const r = await mounted(fakeRuntime().runtime);
-  await vi.waitFor(() => expect(button(r, /^Download from Hugging Face \(huggingface\.co, /)).toHaveLength(2));
-  const downloads = button(r, /^Download from Hugging Face/);
-  expect(downloads.map(text)).toEqual(["Download from Hugging Face (huggingface.co, 578.9 MB)", "Download from Hugging Face (huggingface.co, 91.1 MB)"]);
+  await vi.waitFor(() => expect(button(r, /^Download · /)).toHaveLength(2));
+  const downloads = button(r, /^Download · /);
+  expect(downloads.map(text)).toEqual(["Download · 578.9 MB", "Download · 91.1 MB"]);
+  // Each button names its model, since both rows read "Download".
+  expect(downloads.map((b) => text(r.querySelector(`#${b.getAttribute("aria-describedby")}`)!))).toEqual(["1a. The generator", "1b. The embedder"]);
+  // Where the files come from, and on what terms, is said once for both.
+  const panel = r.querySelector(".lab-models")!;
+  expect(text(panel).match(/sees your IP address/g)).toHaveLength(1);
+  expect(text(panel)).toMatch(/recommended/i);
+  // One folder section for both pickers, after the downloads, closed.
   const folders = [...r.querySelectorAll<HTMLInputElement>("input[type=file][webkitdirectory]")];
   expect(folders).toHaveLength(2);
-  for (const [i, folder] of folders.entries()) {
-    // The download comes before the folder picker, which sits in a closed <details> for readers who already have the files.
-    expect(downloads[i].compareDocumentPosition(folder) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const details = folder.closest("details");
-    expect(details).not.toBeNull();
-    expect(details!.open).toBe(false);
-    expect(text(details!.querySelector("summary")!)).toMatch(/already have/i);
-  }
+  const details = new Set(folders.map((f) => f.closest("details")));
+  expect(details.size).toBe(1);
+  const [section] = details;
+  expect(section!.open).toBe(false);
+  expect(text(section!.querySelector("summary")!)).toMatch(/already have/i);
+  for (const d of downloads) expect(d.compareDocumentPosition(section!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   // The hf commands are behind the folder path too.
   for (const code of [...r.querySelectorAll("code")].filter((c) => text(c).startsWith("hf download"))) expect(code.closest("details")?.open).toBe(false);
-  // And the download is named as the recommended way.
-  expect(text(r.querySelectorAll(".lab-step")[0])).toMatch(/recommended/i);
+});
+
+test("stage 3 shows the map first, the chunking controls under it", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const stage = r.querySelector("#lab-stage-3")!;
+  expect(stage.classList.contains("lab-stage-chunks")).toBe(true);
+  const map = stage.querySelector("#lab-map")!;
+  expect(map.compareDocumentPosition(stage.querySelector("#lab-size")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 test("ONNX Runtime's files come from beside the Lab's script, with the WASM cache off", async () => {
@@ -120,11 +131,10 @@ test("a browser without WebGPU gets the message, the open help and nothing loade
 test("pressing Download stores the generator and loads it from the browser's storage", async () => {
   const { runtime, loaded } = fakeRuntime();
   const r = await mounted(runtime);
-  await vi.waitFor(() => expect(button(r, /^Download from Hugging Face \(huggingface\.co, 578/)).toHaveLength(1));
-  button(r, /^Download from Hugging Face \(huggingface\.co, 578/)[0].click();
-  await vi.waitFor(() => expect(text(r)).toContain("Downloaded from Hugging Face and loaded."));
+  await vi.waitFor(() => expect(button(r, /^Download · 578/)).toHaveLength(1));
+  button(r, /^Download · 578/)[0].click();
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded the generator from the download, now in this browser's storage"));
   expect(loaded).toEqual([GENERATOR.folder]);
-  expect(text(r)).toContain("Loaded the generator from this browser's storage");
 });
 
 test("once both models load, stage 1 is marked done and the strip moves on to stage 2", async () => {
@@ -132,13 +142,13 @@ test("once both models load, stage 1 is marked done and the strip moves on to st
   const strip = r.querySelector<HTMLElement>(".lab-strip")!;
   const moves: unknown[] = [];
   strip.scrollTo = ((to: unknown) => void moves.push(to)) as typeof strip.scrollTo;
-  await vi.waitFor(() => expect(button(r, /^Download from Hugging Face \(huggingface\.co, /)).toHaveLength(2));
-  button(r, /^Download from Hugging Face \(huggingface\.co, 578/)[0].click();
-  await vi.waitFor(() => expect(text(r)).toContain("Loaded the generator from this browser's storage"));
+  await vi.waitFor(() => expect(button(r, /^Download · /)).toHaveLength(2));
+  button(r, /^Download · 578/)[0].click();
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded the generator from the download"));
   // One model isn't enough: the strip stays on stage 1.
   expect(moves).toEqual([]);
   expect(r.classList.contains("lab-ready")).toBe(false);
-  button(r, /^Download from Hugging Face \(huggingface\.co, 91/)[0].click();
+  button(r, /^Download · 91/)[0].click();
   await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
   expect(moves).toHaveLength(1);
   expect(text(r.querySelector("#lab-ask-hint")!)).toBe("Add some text to ask about (step 2).");

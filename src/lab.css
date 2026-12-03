@@ -90,17 +90,32 @@
 .lab-step { box-sizing: border-box; flex: 0 0 min(360px, 100cqw); overflow-y: auto; scroll-snap-align: start; padding: 0 16px 14px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-surface); }
 .lab-stage-models { flex-basis: min(520px, 100cqw); }
 .lab-stage-answer { flex-basis: min(440px, 100cqw); }
+/* Stage 3 is twice a reading column: the map, its main sight, fills the width (lab.ts sizes it to the width it gets). */
+.lab-stage-chunks { flex-basis: min(720px, 100cqw); }
 .lab-step > h2 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 12px 0 8px; background: var(--lab-surface); }
 
-/* Stage 1: the GPU check, then the two models as a checklist, each ticked once it's loaded. */
+/*
+  Stage 1: the GPU check, then one panel for both models: what the download
+  is, said once; a row per model, ticked once it's loaded, with its buttons
+  on the right and its status lines under it; then one folder section.
+*/
 .lab-gpu { margin: 0 0 12px; padding: 6px 12px; border-left: 3px solid var(--lab-rule); }
 .lab-gpu .lab-status, .lab-gpu .lab-log { margin: 0; }
-.lab-checklist { display: grid; gap: 12px; margin: 0 0 12px; padding: 0; list-style: none; }
-.lab-item { padding: 10px 14px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-paper); }
-.lab-item h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
-.lab-item h3::before { content: ""; flex: none; display: grid; place-items: center; width: 16px; height: 16px; border: 2px solid var(--lab-rule); border-radius: 999px; font-size: 11px; }
-.lab-item-done { border-color: var(--lab-good); }
-.lab-item-done h3::before { content: "✓"; border-color: var(--lab-good); background: var(--lab-good); color: var(--lab-surface); }
+.lab-models { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-paper); }
+.lab-checklist { margin: 0 0 4px; padding: 0; list-style: none; border-top: 1px solid var(--lab-rule); }
+.lab-item { padding: 10px 0; border-bottom: 1px solid var(--lab-rule); }
+.lab-item p { margin: 0; }
+.lab-item .lab-status { font-size: 0.85rem; font-weight: 500; margin-top: 4px; }
+.lab-item .lab-status:empty { display: none; }
+.lab-model { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+.lab-model h3 { display: flex; align-items: center; gap: 10px; margin: 0; }
+.lab-model h3::before { content: ""; flex: none; display: grid; place-items: center; width: 14px; height: 14px; border: 2px solid var(--lab-rule); border-radius: 999px; font-size: 10px; }
+.lab-item-done .lab-model h3::before { content: "✓"; border-color: var(--lab-good); background: var(--lab-good); color: var(--lab-surface); }
+.lab-item .lab-model-does { grid-column: 1; margin-left: 24px; color: var(--lab-ink-soft); font-size: 0.85rem; }
+.lab-model-btns { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; }
+/* Once a model is loaded, its greyed-out Load button goes: Remove is all that's left to do. */
+.lab-item-done .lab-model-btns .lab-btn:disabled { display: none; }
+.lab-folder h4 { margin: 14px 0 6px; font-size: 14px; }
 .lab-more { font-size: 0.9rem; }
 .lab-btn {
   display: inline-flex;
@@ -124,10 +139,9 @@
 /* .lab-btn and the like set display, which would beat the hidden attribute. */
 .lab [hidden] { display: none; }
 
-.lab-help, .lab-folder { margin: 0.5rem 0 1rem; }
+.lab-help { margin: 0.5rem 0 1rem; }
+.lab-folder { margin: 0.75rem 0 0; }
 .lab-help summary, .lab-folder summary { cursor: pointer; }
-.lab-hub .lab-or { font-size: 0.85rem; color: var(--lab-ink-soft); }
-.lab-hub .lab-btn { margin: 0 0.5rem 0.5rem 0; }
 .lab-cmd { white-space: pre-wrap; overflow-wrap: anywhere; }
 .lab-desktop { border-left: 3px solid var(--lab-rule); padding-left: 0.75rem; }
 .lab-status { font-weight: 600; }
@@ -157,6 +171,12 @@
 .lab-slider input[type="range"] { width: 100%; vertical-align: middle; }
 .lab-slider output { font-family: var(--lab-font-mono); font-size: 0.9rem; }
 .lab-map { margin: 0.5rem 0 1rem; }
+.lab h3.lab-first { margin-top: 0; }
+/* Under the map: the two sliders side by side, their notes across both. */
+.lab-chunking { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; padding-top: 10px; border-top: 1px solid var(--lab-rule); }
+.lab-chunking > :not(.lab-slider) { grid-column: 1 / -1; }
+.lab-chunking > h3 { margin-top: 0; }
+@container (max-width: 480px) { .lab-chunking { grid-template-columns: 1fr; } }
 .lab-map svg { display: block; width: 100%; height: auto; border: 1px solid var(--lab-rule); background: var(--lab-surface); }
 .lab-map-frame { fill: none; stroke: var(--lab-rule); }
 .lab-map-axis { font-family: var(--lab-font-mono); font-size: 11px; fill: var(--lab-muted); }

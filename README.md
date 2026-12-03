@@ -49,9 +49,9 @@ The same help is on the Lab's page, in stage 1, Models.
 
 The Lab uses two models: Qwen3 0.6B (q4f16, 578.9 MB) writes the answers and all-MiniLM-L6-v2 (91.1 MB) embeds the text.
 
-**Download them in the Lab.** This is the recommended way. Stage 1, Models, has a button for each model that names the host and the size. Pressing it fetches the model's files from Hugging Face, at a commit pinned in `src/logic.ts`, into the browser's private storage for the site. Nothing downloads until you press a button. A download can be cancelled and resumed later, a stored model loads next time without the network, and Remove model deletes it.
+**Download them in the Lab.** This is the recommended way. Stage 1, Models, holds both models in one panel, a row each with a Download button that shows the size. Pressing it fetches the model's files from Hugging Face, at a commit pinned in `src/logic.ts`, into the browser's private storage for the site. Nothing downloads until you press a button. A download can be cancelled and resumed later, a stored model loads next time without the network, and Remove deletes it.
 
-**Or pick folders you already have.** If you use the Hugging Face CLI, each model step has a collapsed "Already have the files?" section with a folder picker. These commands make the two folders:
+**Or pick folders you already have.** If you use the Hugging Face CLI, the panel has one collapsed "Already have the files?" section with a folder picker for each model. These commands make the two folders:
 
 ```sh
 hf download onnx-community/Qwen3-0.6B-ONNX --include "*.json" --include "onnx/model_q4f16*" --local-dir ~/Downloads/qwen3-0.6b

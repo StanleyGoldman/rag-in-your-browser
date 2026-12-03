@@ -273,6 +273,14 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     else if (sliderHint.textContent === SLIDERS_WAIT) updateSliders("overlap");
   };
 
+  // Both models come from the same place on the same terms: stage 1's panel says so once.
+  const warning = memoryWarning(runtime.deviceMemory);
+  el<HTMLElement>(root, "lab-hub-about").textContent =
+    `Your browser fetches ${GENERATOR.hub.repo} and ${EMBEDDER.hub.repo} from ${HUB_HOST}, each at a pinned commit (${GENERATOR.hub.revision.slice(0, 7)} and ${EMBEDDER.hub.revision.slice(0, 7)}) so the files can't change under the Lab. ` +
+    `Hugging Face hands the large files to its CDN (hf.co), so it sees your IP address, as with any download. ` +
+    `They stay in this browser's storage for this site until you press Remove.` +
+    (warning ? ` ${warning}` : "");
+
   const storage = el<HTMLElement>(root, "lab-storage");
   const showStorage = async () => {
     try {
@@ -293,7 +301,6 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     const check = el<HTMLUListElement>(root, `lab-${id}-check`);
     const status = el<HTMLElement>(root, `lab-${id}-status`);
     const progress = el<HTMLProgressElement>(root, `lab-${id}-progress`);
-    const about = el<HTMLElement>(root, `lab-${id}-hub-about`);
     const dl = el<HTMLButtonElement>(root, `lab-${id}-download`);
     const cancel = el<HTMLButtonElement>(root, `lab-${id}-cancel`);
     const remove = el<HTMLButtonElement>(root, `lab-${id}-remove`);
@@ -312,13 +319,6 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     const model: Model = spec === GENERATOR ? "generator" : "embedder";
     /** How many of the model's bytes are stored, for the download events. */
     let have = 0;
-
-    const warning = spec === GENERATOR ? memoryWarning(runtime.deviceMemory) : null;
-    about.textContent =
-      `${spec.hub.repo} at commit ${spec.hub.revision.slice(0, 7)}, pinned so the files can't change under the Lab. ` +
-      `Your browser fetches them from ${HUB_HOST}, which hands the large files to its CDN (hf.co), so Hugging Face sees your IP address, as with any download. ` +
-      `They stay in this browser's storage for this site until you press Remove model.` +
-      (warning ? ` ${warning}` : "");
 
     const sync = () => {
       const isLoading = loading.has(spec);
@@ -343,9 +343,10 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       offer = hubOffer(stored, spec);
       have = stored.kind === "partial" ? stored.have : stored.kind === "complete" ? stored.total : 0;
       if (said !== undefined) setStatus(hubStatus, said, hubStatus.className.includes("lab-bad") ? "lab-bad" : "");
-      else if (loadedFromStore && stored.kind === "complete")
-        setStatus(hubStatus, downloadedNow ? "Downloaded from Hugging Face and loaded. Next time, it loads from this browser without downloading." : "Loaded from this browser's storage. Nothing was downloaded.", "lab-good");
-      else setStatus(hubStatus, offer.note ?? (stored.kind === "none" ? "Not downloaded. The button fetches it from Hugging Face; nothing downloads until you press it." : "Downloaded earlier, ready to load without the network."), offer.note && stored.kind === "complete" ? "lab-bad" : "");
+      // Loaded from storage: the load's own line says so, and this one would repeat it.
+      else if (loadedFromStore && stored.kind === "complete") setStatus(hubStatus, "");
+      // Nothing stored: the panel already says nothing downloads until a button is pressed.
+      else setStatus(hubStatus, offer.note ?? (stored.kind === "none" ? "" : "Downloaded earlier, ready to load without the network."), offer.note && stored.kind === "complete" ? "lab-bad" : "");
       sync();
       void showStorage();
     };
@@ -423,7 +424,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         // Left behind if the tab dies mid-load (often for memory): the next visit says so.
         await store.setMarker(spec, LOADING_MARKER, "");
         const files = await store.files(spec);
-        loadedFromStore = await loadFiles(spec.folder, files, "this browser's storage", downloadedNow ? "download" : "storage");
+        loadedFromStore = await loadFiles(spec.folder, files, downloadedNow ? "the download, now in this browser's storage" : "this browser's storage", downloadedNow ? "download" : "storage");
         await store.setMarker(spec, LOADING_MARKER, null);
       } catch (err) {
         // loadFiles counts its own failures; this is the storage failing before or after it.
@@ -571,7 +572,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       out.push(...vs);
     }
     const ms = performance.now() - started;
-    embedText.textContent = `Embedded ${cs.length} chunk${cs.length === 1 ? "" : "s"} in ${seconds(ms)} s (${(cs.length / (ms / 1000)).toFixed(0)} a second). The map is below.`;
+    embedText.textContent = `Embedded ${cs.length} chunk${cs.length === 1 ? "" : "s"} in ${seconds(ms)} s (${(cs.length / (ms / 1000)).toFixed(0)} a second). The map is above.`;
     return out;
   }
 

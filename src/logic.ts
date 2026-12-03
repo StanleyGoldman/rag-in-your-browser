@@ -460,7 +460,12 @@ export function resumePlan(spec: ModelSpec, files: Map<string, number>): { path:
     });
 }
 
-/** What a model's Hugging Face controls offer, given what's stored: the main button's action and label, Remove's label (null: hidden) and a note. */
+/**
+ * What a model's Hugging Face controls offer, given what's stored: the main
+ * button's action and label, Remove's label (null: hidden) and a note. The
+ * labels are short: each sits in its model's row in stage 1, which names the
+ * model, and the panel says the files come from Hugging Face.
+ */
 export type HubOffer = { action: "download" | "resume" | "load"; label: string; remove: string | null; note: string | null };
 
 export function hubOffer(stored: Stored, spec: ModelSpec = GENERATOR): HubOffer {
@@ -468,8 +473,8 @@ export function hubOffer(stored: Stored, spec: ModelSpec = GENERATOR): HubOffer 
     const size = formatBytes(stored.total);
     return {
       action: "load",
-      label: `Load from this browser (${size}, downloaded earlier)`,
-      remove: `Remove model (${size})`,
+      label: `Load · ${size}`,
+      remove: "Remove",
       note: stored.crashed ? "The last load from this browser didn't finish: the tab may have run out of memory and been closed. Try again, or remove the model." : null,
     };
   }
@@ -477,12 +482,12 @@ export function hubOffer(stored: Stored, spec: ModelSpec = GENERATOR): HubOffer 
     const part = formatPart(stored.have, stored.total);
     return {
       action: "resume",
-      label: `Resume the download from Hugging Face (${part} here)`,
-      remove: `Remove the unfinished download (${formatBytes(stored.have)})`,
+      label: `Resume · ${part}`,
+      remove: "Remove",
       note: `An unfinished download is in this browser: ${part}.`,
     };
   }
-  return { action: "download", label: `Download from Hugging Face (${HUB_HOST}, ${formatBytes(modelSize(spec))})`, remove: null, note: null };
+  return { action: "download", label: `Download · ${formatBytes(modelSize(spec))}`, remove: null, note: null };
 }
 
 /** "312.0 of 578.9 MB": a part of a whole, the unit said once when both share it. */
