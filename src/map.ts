@@ -263,8 +263,8 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
     if (!m) return hover(null, null);
     const s = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
     const p = t.invert([s.x, s.y]) as Pt;
-    // Inside a named place's ring, the area is that ring, so its words are the name's.
-    hover(named.find((n) => insideRing(p, n.ring)) ?? areaAt(levels, homesNow, words, p), null);
+    // The innermost ring under the pointer, so the area narrows as the pointer goes uphill.
+    hover(areaAt(levels, homesNow, words, p), null);
   });
 
   // The map is redrawn when it gets wider or narrower, or its stage taller or shorter (a window resized, the intro fold opened or closed).
@@ -355,7 +355,7 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
     head.append(`Chunk ${it.i + 1}${it.file ? ` · ${it.file}` : ""}`);
     const said = it.text.split(/\s+/).filter(Boolean);
     const home = homesNow[k];
-    const sits = home ? (named.find((n) => insideRing(home, n.ring)) ?? areaAt(levels, homesNow, words, home)) : null;
+    const sits = home ? areaAt(levels, homesNow, words, home) : null;
     const near = scene!.items
       .map((o, j) => ({ i: o.i, d: homesNow[j] && home ? Math.hypot(homesNow[j][0] - home[0], homesNow[j][1] - home[1]) : Infinity }))
       .filter((o) => o.i !== it.i)
