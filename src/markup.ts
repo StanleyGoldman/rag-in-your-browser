@@ -46,14 +46,21 @@ function folder(id: string, spec: ModelSpec, name: string): string {
 /** The two default models' download, in all, for the hints until lab.ts fills in the chosen ones'. */
 const DEFAULT_TOTAL = aboutSize(modelSize(GENERATOR) + modelSize(EMBEDDER));
 
-/** The stages, in order: each is a column of the strip and a pill in the header. */
-const STAGES = ["Models", "Your files", "Chunks", "Ask and retrieve", "With retrieval", "The model alone"];
+/** The stages, in order: each is a column of the strip, with a heading that says what happens there, and a pill in the header with a short name. */
+const STAGES = [
+  { pill: "Models", title: "Get the two models" },
+  { pill: "Your files", title: "Add the text to search" },
+  { pill: "Chunks", title: "Cut the text into chunks" },
+  { pill: "Ask and retrieve", title: "Ask, and find the closest chunks" },
+  { pill: "With retrieval", title: "The answer from those chunks" },
+  { pill: "The model alone", title: "The answer without them" },
+];
 /** A stage's number, in a badge. */
 const badge = (k: number) => `<span class="lab-n">${k}</span>`;
 /** Stage `k`'s column: its numbered heading, then its body. */
 const stage = (k: number, body: string, extraClass?: string) =>
   `<section class="lab-step${extraClass ? ` ${extraClass}` : ""}" id="lab-stage-${k}" aria-labelledby="lab-stage-${k}-title">
-<h2 id="lab-stage-${k}-title">${badge(k)} ${STAGES[k - 1]}</h2>
+<h2 id="lab-stage-${k}-title">${badge(k)} ${STAGES[k - 1].title}</h2>
 ${body}
 </section>`;
 
@@ -66,12 +73,13 @@ ${body}
  */
 export const LAB_HTML = `<header class="lab-bar">
 <h1 class="lab-title">RAG in your browser: the Lab</h1>
-<nav class="lab-pills" aria-label="Stages">${STAGES.map((s, i) => `<a href="#lab-stage-${i + 1}" class="lab-pill" data-stage="${i + 1}">${badge(i + 1)} ${s}</a>`).join("")}</nav>
+<nav class="lab-pills" aria-label="Stages">${STAGES.map((s, i) => `<a href="#lab-stage-${i + 1}" class="lab-pill" data-stage="${i + 1}">${badge(i + 1)} ${s.pill}</a>`).join("")}</nav>
 </header>
 <div class="lab-strip">
 ${stage(
   1,
-  `<p class="lab-hint">About <span class="lab-total">${DEFAULT_TOTAL}</span> from Hugging Face, once. After that, everything runs on your GPU. Nothing you paste leaves this tab.</p>
+  `<p>This Lab runs retrieval-augmented generation (RAG) end to end in this tab. You give it some text (step 2), and it cuts the text into chunks (step 3). When you ask a question (step 4), a small embedding model, the embedder, finds the chunks closest in meaning to it. A small language model, the generator, then answers from those chunks (step 5), and once more from the question alone, so you can compare (step 6). This step gets those two models.</p>
+<p class="lab-hint">About <span class="lab-total">${DEFAULT_TOTAL}</span> from Hugging Face, once. After that, everything runs on your GPU. Nothing you paste leaves this tab.</p>
 <p class="lab-desktop">Best on a desktop. The Lab needs a GPU with WebGPU. On a phone, use the Hugging Face downloads below, since picking a folder doesn't work there. They're about <span class="lab-total">${DEFAULT_TOTAL}</span> in all, so use Wi-Fi. The generator needs a GPU with shader-f16 and about <span class="lab-need">${memoryNeed(GENERATOR)} GB</span> of free memory, which many phones lack.</p>
 <div class="lab-gpu lab-well">
 <p id="lab-gpu-status" class="lab-status">Checking for WebGPU…</p>
@@ -119,7 +127,7 @@ ${folder("emb", EMBEDDER, "The embedder")}
 )}
 ${stage(
   2,
-  `<p>Every stage of retrieval-augmented generation (RAG) runs in this tab. Your files are cut into chunks. A small embedding model (the embedder, step 1b) finds the chunks closest in meaning to your question. Those go into a prompt, and a small language model (the generator, step 1a) writes the answer on your GPU. Nothing you paste leaves your browser.</p>
+  `<p>This is the text the Lab searches, and the only place the answer in step 5 may come from. Start from a sample, or add your own files.</p>
 <div class="lab-well lab-samples">
 <p class="lab-row"><span class="lab-label">Start from a sample</span> <button type="button" id="lab-sample" class="lab-btn">One file</button> <button type="button" id="lab-sample-many" class="lab-btn">Several files</button></p>
 <p class="lab-hint">A sample replaces the files below.</p>
@@ -176,11 +184,9 @@ ${stage(
 )}
 ${stage(
   5,
-  `<p class="lab-hint">Ask sends your question to the same model twice: once with the 3 retrieved chunks, once alone, as you'd ask a chatbot. Both runs have thinking off, a 256-token limit and greedy decoding (always the likeliest next token). Only the prompt differs: the chunks, and the instruction to answer only from them. The GPU writes the answer with retrieval first.</p>
-<p id="lab-stale" class="lab-hint lab-stale-note" hidden>The chunks changed since the answer with retrieval, and the lists in step 4 and the map in step 3 are for the new ones. Ask again for an answer from them. The model alone's answer still stands: it never saw the chunks.</p>
-<section class="lab-side lab-side-rag lab-well" aria-labelledby="lab-rag-title">
-<h4 id="lab-rag-title" class="lab-chip lab-chip-rag">With retrieval (RAG)</h4>
-<p class="lab-hint">The model reads the 3 chunks retrieved in step 4, then your question.</p>
+  `<p class="lab-hint">The generator (step 1a) reads the 3 chunks retrieved in step 4, an instruction to answer only from them, then your question. It runs with thinking off, a 256-token limit and greedy decoding (always the likeliest next token). The GPU writes this answer first, then step 6's.</p>
+<p id="lab-stale" class="lab-hint lab-stale-note" hidden>The chunks changed since the answer with retrieval, and the lists in step 4 and the map in step 3 are for the new ones. Ask again for an answer from them. The answer in step 6 still stands: it never saw the chunks.</p>
+<section class="lab-side lab-side-rag lab-well" aria-labelledby="lab-stage-5-title">
 <p id="lab-rag-status" class="lab-status" aria-live="polite">Not asked yet.</p>
 <p class="lab-sub">The answer</p>
 <pre id="lab-answer" class="lab-out" aria-live="polite"></pre>
@@ -189,9 +195,8 @@ ${stage(
 <pre id="lab-prompt" class="lab-out"></pre>
 </section>`,
 )}
-${stage(6, `<section class="lab-side lab-side-alone lab-well" aria-labelledby="lab-alone-title">
-<h4 id="lab-alone-title" class="lab-chip lab-chip-alone">The model alone, no retrieval</h4>
-<p class="lab-hint">The model gets only your question: no chunks, no instructions. Your text and the sliders don't change this answer.</p>
+${stage(6, `<p class="lab-hint">The same model gets only your question, as you'd ask a chatbot: no chunks, no instruction. Its settings match step 5's, so the prompt is the only difference. Your text and the sliders don't change this answer.</p>
+<section class="lab-side lab-side-alone lab-well" aria-labelledby="lab-stage-6-title">
 <p id="lab-alone-status" class="lab-status" aria-live="polite">Not asked yet.</p>
 <p class="lab-sub">The answer</p>
 <pre id="lab-alone-answer" class="lab-out" aria-live="polite"></pre>

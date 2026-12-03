@@ -260,9 +260,6 @@
 .lab-side { min-width: 0; border-top-width: 4px; }
 .lab-side-rag { border-top-color: var(--lab-accent); }
 .lab-side-alone { border-top-color: var(--lab-muted); }
-.lab-chip { display: inline-block; margin: 0.25rem 0 0.5rem; padding: 0.15rem 0.6rem; border-radius: 999px; }
-.lab-chip-rag { background: var(--lab-accent-wash); color: var(--lab-accent-deep); border: 1px solid var(--lab-accent-border); }
-.lab-chip-alone { background: var(--lab-surface); color: var(--lab-ink-soft); border: 1px solid var(--lab-muted); }
 .lab-sub { font-weight: 600; margin: 0.75rem 0 0.25rem; }
 .lab-side .lab-out { margin-top: 0; }
 .lab-waiting { color: var(--lab-muted); font-weight: 400; }

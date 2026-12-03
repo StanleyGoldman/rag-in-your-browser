@@ -29,9 +29,9 @@ const button = (r: HTMLElement, label: RegExp) => {
 test("the Lab draws every stage and the help that lived in the blog's page", async () => {
   const r = await mounted(fakeRuntime().runtime);
   // Six numbered stages on one sideways strip, the models first; a pill in the header for each.
-  const stages = ["1 Models", "2 Your files", "3 Chunks", "4 Ask and retrieve", "5 With retrieval", "6 The model alone"];
-  expect([...r.querySelectorAll(".lab-strip > .lab-step > h2")].map(text)).toEqual(stages);
-  expect([...r.querySelectorAll("nav .lab-pill")].map(text)).toEqual(stages);
+  // Each heading says what happens there; each pill is a short name for it.
+  expect([...r.querySelectorAll(".lab-strip > .lab-step > h2")].map(text)).toEqual(["1 Get the two models", "2 Add the text to search", "3 Cut the text into chunks", "4 Ask, and find the closest chunks", "5 The answer from those chunks", "6 The answer without them"]);
+  expect([...r.querySelectorAll("nav .lab-pill")].map(text)).toEqual(["1 Models", "2 Your files", "3 Chunks", "4 Ask and retrieve", "5 With retrieval", "6 The model alone"]);
   const all = text(r);
   // The desktop and phone note.
   expect(all).toContain("Best on a desktop");
@@ -55,8 +55,8 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   expect([...r.querySelectorAll("input[type=range]")]).toHaveLength(2);
   expect(r.querySelector("svg")).not.toBeNull();
   expect(all).toContain("Every chunk, by score");
-  expect(all).toContain("With retrieval (RAG)");
-  expect(all).toContain("The model alone, no retrieval");
+  // Step 1 says what the whole Lab does before it asks for any download.
+  expect(all).toContain("This Lab runs retrieval-augmented generation (RAG) end to end in this tab.");
   expect(text(r.querySelector(".lab-step")!)).toContain("WebGPU is ready");
   // The release, small at the foot (src/version.ts; "dev" unstamped).
   expect(text(r.lastElementChild!)).toBe("Lab version dev");
