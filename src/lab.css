@@ -118,7 +118,7 @@
 /*
   The strip: the stages side by side, scrolling sideways. Each stage is 520px
   wide, stages 3 and 4 720px, or the strip's width when that's narrower (100cqw),
-  and each scrolls on its own. The strip doesn't scroll by itself: only a pill
+  and each scrolls on its own, but 5 and 6 scroll together (.lab-pair, below). The strip doesn't scroll by itself: only a pill
   moves it. The strip is the stages' offsetParent: lab.ts scrolls to
   a stage by its offsetLeft.
 */
@@ -227,7 +227,7 @@
 .lab-status { font-weight: 600; }
 .lab-good { color: var(--lab-good); }
 .lab-bad { color: var(--lab-bad); }
-.lab-stopped .lab-step + .lab-step { opacity: 0.45; }
+.lab-stopped .lab-step:not(#lab-stage-1) { opacity: 0.45; }
 .lab-log { font-family: var(--lab-font-mono); font-size: var(--lab-size-small); overflow-wrap: anywhere; }
 .lab-log .lab-miss { color: var(--lab-bad); }
 .lab-log .lab-net { opacity: 0.7; }
@@ -272,7 +272,23 @@
 .lab-stale { opacity: 0.5; }
 .lab-stale-note { font-weight: 600; }
 .lab-busy { opacity: 0.6; }
-/* RAG on and off: stages 5 and 6, side by side on the strip. */
+/*
+  RAG on and off: stages 5 and 6, side by side on the strip in one grid, so
+  the two read row for row. Each stage, and the answer box in it, takes the
+  pair's rows as a subgrid: the heading, the intro, then the status, "The
+  answer", the answer, its timing, "The prompt it sees" and the prompt. A row
+  is as tall as the taller side's, so the answers start level and so do the
+  prompts. The pair scrolls as one; the last row takes what's left, so both
+  stages reach the bottom. The rows are max-content, not auto: once the pair
+  is taller than the strip, auto rows stop at each item's min-height, and the
+  answers and prompts would spill out of theirs.
+*/
+.lab-pair { flex: none; display: grid; grid-template-columns: min(520px, 100cqw) min(520px, 100cqw); grid-template-rows: repeat(8, max-content) 1fr; column-gap: 14px; overflow-y: auto; }
+.lab-pair > .lab-step { grid-row: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; overflow: visible; }
+.lab-pair > .lab-step > h2 { grid-row: 1; }
+.lab-side-intro { grid-row: 2; }
+.lab-pair .lab-side { grid-row: 3 / 9; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; }
+.lab-side-meta > p { margin: 0 0 6px; }
 .lab-side { min-width: 0; border-top-width: 4px; }
 .lab-side-rag { border-top-color: var(--lab-accent); }
 .lab-side-alone { border-top-color: var(--lab-muted); }

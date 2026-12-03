@@ -71,8 +71,10 @@ ${body}
  * a fold that starts open, so a reader can close it to give the stages the
  * height. Stage 1 holds both models in one panel,
  * a row each, with one folder section for both; stage 3 is twice as wide as
- * the others, the map first and the chunking controls under it. The strip fills the element and scrolls
- * sideways; each stage scrolls on its own (lab.css).
+ * the others, the map first and the chunking controls under it. Stages 5 and 6
+ * share one grid (.lab-pair), so their intros, answers and prompts line up row
+ * for row. The strip fills the element and scrolls sideways; each stage scrolls
+ * on its own, but 5 and 6 scroll together (lab.css).
  */
 export const LAB_HTML = `<header class="lab-bar">
 <div class="lab-bar-row">
@@ -192,27 +194,33 @@ ${stage(
 </details>`,
   "lab-stage-wide",
 )}
+<div class="lab-pair">
 ${stage(
   5,
-  `<p class="lab-hint">The generator (step 1a) reads the 3 chunks retrieved in step 4, an instruction to answer only from them, then your question. It runs with thinking off, a 256-token limit and greedy decoding (always the likeliest next token). The GPU writes this answer first, then step 6's.</p>
+  `<div class="lab-side-intro">
+<p class="lab-hint">The generator (step 1a) reads the 3 chunks retrieved in step 4, an instruction to answer only from them, then your question. It runs with thinking off, a 256-token limit and greedy decoding (always the likeliest next token). The GPU writes this answer first, then step 6's.</p>
 <p id="lab-stale" class="lab-hint lab-stale-note" hidden>The chunks changed since the answer with retrieval, and the lists in step 4 and the map in step 3 are for the new ones. Ask again for an answer from them. The answer in step 6 still stands: it never saw the chunks.</p>
+</div>
 <section class="lab-side lab-side-rag lab-well" aria-labelledby="lab-stage-5-title">
 <p id="lab-rag-status" class="lab-status" aria-live="polite">Not asked yet.</p>
 <p class="lab-sub">The answer</p>
 <pre id="lab-answer" class="lab-out" aria-live="polite"></pre>
-<p id="lab-speed" class="lab-note"></p>
+<div class="lab-side-meta"><p id="lab-speed" class="lab-note"></p></div>
 <p class="lab-sub">The prompt it sees</p>
 <pre id="lab-prompt" class="lab-out"></pre>
 </section>`,
 )}
-${stage(6, `<p class="lab-hint">The same model gets only your question, as you'd ask a chatbot: no chunks, no instruction. Its settings match step 5's, so the prompt is the only difference. Your text and the sliders don't change this answer.</p>
+${stage(6, `<div class="lab-side-intro">
+<p class="lab-hint">The same model gets only your question, as you'd ask a chatbot: no chunks, no instruction. Its settings match step 5's, so the prompt is the only difference. Your text and the sliders don't change this answer.</p>
+</div>
 <section class="lab-side lab-side-alone lab-well" aria-labelledby="lab-stage-6-title">
 <p id="lab-alone-status" class="lab-status" aria-live="polite">Not asked yet.</p>
 <p class="lab-sub">The answer</p>
 <pre id="lab-alone-answer" class="lab-out" aria-live="polite"></pre>
-<p id="lab-alone-speed" class="lab-note"></p>
-<p id="lab-alone-saved" class="lab-hint"></p>
+<div class="lab-side-meta"><p id="lab-alone-speed" class="lab-note"></p>
+<p id="lab-alone-saved" class="lab-hint"></p></div>
 <p class="lab-sub">The prompt it sees</p>
 <pre id="lab-alone-prompt" class="lab-out"></pre>
 </section>`)}
+</div>
 </div>`;

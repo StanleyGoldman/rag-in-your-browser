@@ -30,8 +30,14 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   const r = await mounted(fakeRuntime().runtime);
   // Six numbered stages on one sideways strip, the models first; a pill in the header for each.
   // Each heading says what happens there; each pill is a short name for it.
-  expect([...r.querySelectorAll(".lab-strip > .lab-step > h2")].map(text)).toEqual(["1 Get the two models", "2 Add the text to search", "3 Cut the text into chunks", "4 Ask, and find the closest chunks", "5 The answer from those chunks", "6 The answer without them"]);
+  expect([...r.querySelectorAll(".lab-strip .lab-step > h2")].map(text)).toEqual(["1 Get the two models", "2 Add the text to search", "3 Cut the text into chunks", "4 Ask, and find the closest chunks", "5 The answer from those chunks", "6 The answer without them"]);
   expect([...r.querySelectorAll("nav .lab-pill")].map(text)).toEqual(["1 Models", "2 Your files", "3 Chunks", "4 Ask and retrieve", "5 With retrieval", "6 The model alone"]);
+  // Stages 5 and 6 share one grid, so their answers and prompts line up; each side's timing lines sit in one row.
+  expect([...r.querySelectorAll(".lab-strip > .lab-pair > .lab-step")].map((s) => s.id)).toEqual(["lab-stage-5", "lab-stage-6"]);
+  expect([...r.querySelectorAll(".lab-pair .lab-side")].map((s) => [...s.children].map((c) => c.tagName.toLowerCase()))).toEqual([
+    ["p", "p", "pre", "div", "p", "pre"],
+    ["p", "p", "pre", "div", "p", "pre"],
+  ]);
   const all = text(r);
   // The desktop and phone note.
   expect(all).toContain("Best on a desktop");
