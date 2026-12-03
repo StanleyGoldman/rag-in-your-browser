@@ -1,0 +1,6 @@
+- Where was Dolly Parton born? — Pittman Center, Tennessee (early-life.md) [known]
+- Who sang Islands in the Stream with Dolly Parton? — Kenny Rogers (broader-audience.md) [known]
+- When was Dolly Parton's Imagination Library founded? — 1995 (literacy.md) [known]
+- When did Dolly Parton die? — August 25, 2026 (death.md) [new]
+- Which airport was renamed in honor of Dolly Parton? — Nashville International Airport (death.md) [new]
+- Where is Dolly's Tennessean Travel Stop located? — Cornersville, Tennessee (business.md) [new]

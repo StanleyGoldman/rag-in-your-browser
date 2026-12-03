@@ -1,0 +1,11 @@
+# 2026 Formula One World Championship — Power units
+
+The 2026 Formula One power units kept the turbocharged 1.6-litre V6 internal combustion engine used since 2014 and still produced over 1,000 bhp (750 kW), but from different sources. The MGU-H, the heat motor generator unit, was removed, while the output of the MGU-K, the kinetic unit, rose from 160 bhp (120 kW) to 470 bhp (350 kW). The internal combustion engine's output fell from 850 bhp (630 kW) to 540 bhp (400 kW). Fuel flow was limited by energy rather than by mass, the fuel was fully sustainable, and the power units were expected to recover twice as much electrical energy as before.
+
+Concerns about the 2026 Formula One power units were raised at a Commission meeting in early 2025. The Commission agreed to explore catch-up options for manufacturers who fell behind their competitors in the initial development phase. The Commission also suggested that an advisory committee consider reducing energy deployment in race trim from the planned 470 bhp (350 kW), because some teams feared their cars would run out of deployable energy during a race.
+
+The 2026 Formula One power unit rules came under scrutiny from drivers after the Japanese Grand Prix, where Oliver Bearman crashed at high speed. Bearman was using more electrical energy than Franco Colapinto, who was harvesting energy, which created a large speed differential. The FIA held a review with power unit developers on 9 April, and three further meetings followed on 15, 16 and 20 April with team representatives, Formula One Management and the power unit manufacturers.
+
+Changes to the 2026 Formula One power unit rules were announced going into the Miami Grand Prix. The limit for "super clipping", when the battery is charged at full throttle against the engine, was raised from 340 bhp (250 kW) to 470 bhp (350 kW), with the aim of cutting its duration to 2–4 seconds per lap and reducing the need to lift and coast. For qualifying, the energy harvesting limit was reduced from 8 MJ to 7 MJ, with the potential to reduce it further at some races.
+
+Adapted from the Wikipedia article [2026 Formula One World Championship](https://en.wikipedia.org/w/index.php?title=2026_Formula_One_World_Championship&oldid=1389367119) (revision 1389367119), CC BY-SA 4.0.

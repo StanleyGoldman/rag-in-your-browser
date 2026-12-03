@@ -1,0 +1,204 @@
+[
+  {
+    "slug": "artemis-ii", "title": "Artemis II",
+    "questions": [
+      "How far from Earth did Artemis II travel?",
+      "Which ship recovered the Artemis II crew after splashdown?",
+      "Who designed Rise, the Artemis II zero-gravity indicator?"
+    ],
+    "sections": [
+      { "file": "crew.md", "title": "Crew", "headings": ["Crew"] },
+      { "file": "launch.md", "title": "Launch", "headings": ["Launch"] },
+      { "file": "lunar-flyby.md", "title": "Lunar flyby", "headings": ["Lunar flyby"] },
+      { "file": "splashdown.md", "title": "Re-entry and splashdown", "headings": ["Re-entry and splashdown"] },
+      { "file": "heat-shield.md", "title": "Heat shield concerns", "headings": ["Heat shield concerns"] },
+      { "file": "delays.md", "title": "Mission delays", "headings": ["Mission delays", "Launch scheduling"] },
+      { "file": "experiments.md", "title": "Experiments", "headings": ["Deep space technology for humans", "Optical communications", "CubeSat secondary payloads"] }
+    ]
+  },
+  {
+    "slug": "2026-fifa-world-cup", "title": "2026 FIFA World Cup",
+    "questions": [
+      "Who won the 2026 FIFA World Cup final?",
+      "Which match was the 1,000th in World Cup history?",
+      "Who headlined the 2026 World Cup final halftime show?"
+    ],
+    "sections": [
+      { "file": "overview.md", "title": "Overview", "headings": ["Lead"] },
+      { "file": "expansion.md", "title": "Expansion to 48 teams", "headings": ["Expansion", "Other expansion formats explored"] },
+      { "file": "new-rules.md", "title": "New rules", "headings": ["New rules", "Mandatory breaks"] },
+      { "file": "venues.md", "title": "Venues", "headings": ["Venues"] },
+      { "file": "qualification.md", "title": "Qualification and draw", "headings": ["Qualification", "Draw"] },
+      { "file": "ceremonies.md", "title": "Ceremonies", "headings": ["Opening ceremonies", "1,000th FIFA World Cup match", "Independence Day ceremonies", "Closing ceremony", "Final halftime show"] },
+      { "file": "awards.md", "title": "Awards and prize money", "headings": ["Awards", "Prize money"] }
+    ]
+  },
+  {
+    "slug": "2026-winter-olympics", "title": "2026 Winter Olympics",
+    "questions": [
+      "How many golds did Norway win at the 2026 Winter Olympics?",
+      "How many torchbearers carried the 2026 Winter Olympics flame?",
+      "Which American singer performed at the 2026 Winter Olympics opening ceremony?"
+    ],
+    "sections": [
+      { "file": "overview.md", "title": "Overview", "headings": ["Lead"] },
+      { "file": "venues.md", "title": "Venues", "headings": ["Venues", "Speed skating venue selection"] },
+      { "file": "torch.md", "title": "Olympic torch", "headings": ["Olympic torch"] },
+      { "file": "sports-and-medals.md", "title": "Sports and medals", "headings": ["Medals", "Sports"] },
+      { "file": "ceremonies.md", "title": "Opening and closing ceremonies", "headings": ["Opening ceremony", "Closing ceremony"] },
+      { "file": "mascots.md", "title": "Marketing and mascots", "headings": ["Marketing", "Mascot"] },
+      { "file": "broadcasting.md", "title": "Broadcasting", "headings": ["Broadcasting"] }
+    ]
+  },
+  {
+    "slug": "2026-formula-one", "title": "2026 Formula One World Championship",
+    "questions": [
+      "Who won the 2026 Australian Grand Prix?",
+      "Where did Kimi Antonelli secure the 2026 world championship?",
+      "Which 2026 Grand Prix had active aero disabled?"
+    ],
+    "sections": [
+      { "file": "team-changes.md", "title": "Team changes", "headings": ["Team changes"] },
+      { "file": "power-units.md", "title": "Power units", "headings": ["Power units"] },
+      { "file": "car-design.md", "title": "Car size and aerodynamics", "headings": ["Car size and aerodynamics"] },
+      { "file": "sporting-rules.md", "title": "Sporting and safety rules", "headings": ["Sporting regulations", "Safety features"] },
+      { "file": "opening-rounds.md", "title": "Opening rounds", "headings": ["Opening rounds"] },
+      { "file": "mid-season.md", "title": "Mid-season rounds", "headings": ["Mid-season rounds"] },
+      { "file": "closing-rounds.md", "title": "Closing rounds", "headings": ["Closing rounds"] }
+    ]
+  },
+  {
+    "slug": "the-odyssey-2026-film", "title": "The Odyssey (2026 film)",
+    "questions": [
+      "Who plays Calypso in Christopher Nolan's The Odyssey?",
+      "What was the working title of The Odyssey during filming?",
+      "How much did The Odyssey gross worldwide in its opening weekend?"
+    ],
+    "sections": [
+      { "file": "plot.md", "title": "Plot", "headings": ["Plot"] },
+      { "file": "cast.md", "title": "Cast", "headings": ["Cast"] },
+      { "file": "development.md", "title": "Development and writing", "headings": ["Development and writing"] },
+      { "file": "filming.md", "title": "Filming", "headings": ["Filming"] },
+      { "file": "effects.md", "title": "Design and visual effects", "headings": ["Design and special effects", "Editing and visual effects"] },
+      { "file": "marketing.md", "title": "Marketing", "headings": ["Marketing"] },
+      { "file": "box-office.md", "title": "Box office", "headings": ["Pre-sale ticket records", "Performance"] }
+    ]
+  },
+  {
+    "slug": "project-hail-mary-film", "title": "Project Hail Mary (film)",
+    "questions": [
+      "How much did Project Hail Mary gross worldwide?",
+      "Who voices the ship's computer in Project Hail Mary?",
+      "Which film ended Project Hail Mary's run at number one?"
+    ],
+    "sections": [
+      { "file": "plot.md", "title": "Plot", "headings": ["Plot"] },
+      { "file": "cast.md", "title": "Cast", "headings": ["Cast"] },
+      { "file": "development.md", "title": "Development", "headings": ["Development"] },
+      { "file": "filming.md", "title": "Filming and post-production", "headings": ["Filming", "Post-production"] },
+      { "file": "marketing.md", "title": "Marketing", "headings": ["Marketing"] },
+      { "file": "box-office.md", "title": "Box office", "headings": ["Box office"] },
+      { "file": "critical-response.md", "title": "Critical response", "headings": ["Critical response"] }
+    ]
+  },
+  {
+    "slug": "spider-man-brand-new-day", "title": "Spider-Man: Brand New Day",
+    "questions": [
+      "How much did Spider-Man: Brand New Day gross worldwide?",
+      "In which city did filming of Brand New Day begin?",
+      "Which villain was first planned for Spider-Man: Brand New Day?"
+    ],
+    "sections": [
+      { "file": "plot.md", "title": "Plot", "headings": ["Plot"] },
+      { "file": "cast.md", "title": "Cast", "headings": ["Cast"] },
+      { "file": "story.md", "title": "Story development", "headings": ["Story"] },
+      { "file": "filming.md", "title": "Filming", "headings": ["Filming"] },
+      { "file": "post-production.md", "title": "Post-production", "headings": ["Post-production"] },
+      { "file": "marketing.md", "title": "Marketing", "headings": ["Marketing"] },
+      { "file": "box-office.md", "title": "Box office", "headings": ["Box office", "United States and Canada", "Other territories"] }
+    ]
+  },
+  {
+    "slug": "toy-story-5", "title": "Toy Story 5",
+    "questions": [
+      "Who voices Lilypad the tablet in Toy Story 5?",
+      "What was the worldwide box office total of Toy Story 5?",
+      "Which classmate invites Bonnie to a sleepover in Toy Story 5?"
+    ],
+    "sections": [
+      { "file": "plot.md", "title": "Plot", "headings": ["Plot"] },
+      { "file": "voice-cast.md", "title": "Voice cast", "headings": ["Voice cast"] },
+      { "file": "development.md", "title": "Development", "headings": ["Development"] },
+      { "file": "animation.md", "title": "Animation", "headings": ["Animation"] },
+      { "file": "box-office.md", "title": "Box office", "headings": ["Box office"] },
+      { "file": "critical-response.md", "title": "Critical response", "headings": ["Critical response"] }
+    ]
+  },
+  {
+    "slug": "grand-theft-auto-vi", "title": "Grand Theft Auto VI",
+    "questions": [
+      "What was the launch price of Grand Theft Auto VI?",
+      "Who plays Lucia Caminos in Grand Theft Auto VI?",
+      "What Metacritic score did Grand Theft Auto VI receive?"
+    ],
+    "sections": [
+      { "file": "gameplay.md", "title": "Gameplay", "headings": ["Gameplay"] },
+      { "file": "setting.md", "title": "Setting", "headings": ["Setting"] },
+      { "file": "characters.md", "title": "Characters", "headings": ["Characters"] },
+      { "file": "development.md", "title": "Development and leaks", "headings": ["Development", "Leaks"] },
+      { "file": "release.md", "title": "Release and promotion", "headings": ["Release", "Promotion"] },
+      { "file": "sales.md", "title": "Sales", "headings": ["Sales"] },
+      { "file": "critical-response.md", "title": "Critical response", "headings": ["Critical response"] }
+    ]
+  },
+  {
+    "slug": "dolly-parton", "title": "Dolly Parton",
+    "questions": [
+      "When did Dolly Parton die?",
+      "Which airport was renamed in honor of Dolly Parton?",
+      "Who sang Islands in the Stream with Dolly Parton?"
+    ],
+    "sections": [
+      { "file": "early-life.md", "title": "Early life", "headings": ["Early life"] },
+      { "file": "country-success.md", "title": "Country music success (1967–1975)", "headings": ["1967–1975: Country music success"] },
+      { "file": "broader-audience.md", "title": "A broader audience (1976–1986)", "headings": ["1976–1986: A broader audience"] },
+      { "file": "acting.md", "title": "Acting breakthrough", "headings": ["Breakthrough"] },
+      { "file": "business.md", "title": "Business ventures", "headings": ["Business ventures"] },
+      { "file": "literacy.md", "title": "Education and literacy", "headings": ["Education and literacy"] },
+      { "file": "death.md", "title": "Death and tributes", "headings": ["Death", "Tributes"] }
+    ]
+  },
+  {
+    "slug": "cleopatra", "title": "Cleopatra",
+    "questions": [
+      "Who led Octavian's fleet at the Battle of Actium?",
+      "Which snake is popularly believed to have killed Cleopatra?",
+      "Which god was Antony dressed as in his Alexandria triumph?"
+    ],
+    "sections": [
+      { "file": "accession.md", "title": "Accession to the throne", "headings": ["Accession to the throne"] },
+      { "file": "julius-caesar.md", "title": "Relationship with Julius Caesar", "headings": ["Relationship with Julius Caesar"] },
+      { "file": "mark-antony.md", "title": "Relationship with Mark Antony", "headings": ["Relationship with Mark Antony"] },
+      { "file": "donations-of-alexandria.md", "title": "Donations of Alexandria", "headings": ["Donations of Alexandria"] },
+      { "file": "actium.md", "title": "Battle of Actium", "headings": ["Battle of Actium"] },
+      { "file": "death.md", "title": "Downfall and death", "headings": ["Downfall and death"] },
+      { "file": "children.md", "title": "Children and successors", "headings": ["Children and successors"] }
+    ]
+  },
+  {
+    "slug": "wordle", "title": "Wordle",
+    "questions": [
+      "How many guesses does a Wordle player get each day?",
+      "What was the early Wordle prototype first called?",
+      "Which pope was reported to be a daily Wordle player?"
+    ],
+    "sections": [
+      { "file": "gameplay.md", "title": "Gameplay", "headings": ["Gameplay"] },
+      { "file": "early-development.md", "title": "Early development", "headings": ["Early development"] },
+      { "file": "popularity.md", "title": "Rise in popularity", "headings": ["Rise in popularity"] },
+      { "file": "new-york-times.md", "title": "Acquisition by the New York Times", "headings": ["Acquisition by the New York Times Company"] },
+      { "file": "editor-and-usage.md", "title": "Editor and usage", "headings": ["Editor", "Usage"] },
+      { "file": "clones.md", "title": "Adaptations and clones", "headings": ["Adaptations and clones", "Others"] }
+    ]
+  }
+]

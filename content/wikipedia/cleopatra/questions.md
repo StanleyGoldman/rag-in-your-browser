@@ -1,0 +1,6 @@
+- On what date was Julius Caesar assassinated? — 15 March 44 BC (julius-caesar.md) [known]
+- Who led Octavian's fleet at the Battle of Actium? — Marcus Vipsanius Agrippa (actium.md) [known]
+- Which snake is popularly believed to have killed Cleopatra? — An asp or Egyptian cobra (death.md) [known]
+- Which sacred bull did Cleopatra install at Hermonthis? — A Buchis bull (accession.md) [specific]
+- Which god was Antony dressed as in his Alexandria triumph? — Dionysus (donations-of-alexandria.md) [specific]
+- Which Roman emperor had Ptolemy of Mauretania executed? — Caligula (children.md) [specific]

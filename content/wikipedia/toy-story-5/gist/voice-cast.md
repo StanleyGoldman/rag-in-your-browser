@@ -1,0 +1,11 @@
+# Toy Story 5 — Voice cast
+
+The Toy Story 5 voice cast is led by Tom Hanks as Woody, Joan Cusack as Jessie and Tim Allen, who voices both Buzz Lightyear and the Multi-Buzz, a group of 50 high-tech Buzz Lightyear units stuck in demo mode. Greta Lee voices Lilypad, or Lily, the frog-themed tablet that becomes Bonnie's new favorite plaything. Scarlett Spears voices Bonnie Anderson, replacing Emily Hahn and Madeleine McGraw, who voiced Bonnie in the third and fourth films. Mykal-Michelle Harris voices Blaze Manoukian, a farm girl who loves animals and collects horse toys, and Krys Marshall voices her mother, Mrs. Manoukian.
+
+New toy characters in Toy Story 5 include Smarty Pants, a toilet training toy voiced by Conan O'Brien; Snappy, an excitable toy camera voiced by Shelby Rabara; and Atlas, a cheerful talking GPS hippopotamus voiced by Craig Robinson. Matty Matheson voices Dr. Nutcase, a daredevil peanut toy who fears tech and is rescued from a squirrel by Woody. Alan Cumming voices Evil Bullseye, who appears in Blaze's imagination during playtime. Jerome Ranft, Tyla and Benito Antonio Martínez Ocasio voice a Garden Gnome, an Inflatable Flamingo and a Pizza with Sunglasses among Blaze's abandoned toys.
+
+In the UK version of Toy Story 5, Capital Breakfast presenters Jordan North and Siân Welby voice the Gnome and Flamingo, and Australian DJ Fisher voices the Gnome in the Australian and New Zealand version. Returning actors include Annie Potts as Bo Peep, Keanu Reeves as Duke Caboom, Tony Hale as Forky, Wallace Shawn as Rex, Blake Clark as Slinky Dog, John Ratzenberger as Hamm, Bonnie Hunt as Dolly and Kristen Schaal as Trixie. Director Andrew Stanton makes a cameo as Emperor Zurg, his role from the second film.
+
+Several returning Toy Story 5 characters have new voices. Jeff Bergman and Anna Vocino replace Don Rickles and Estelle Harris, who died in 2017 and 2022, as Mr. and Mrs. Potato Head. John Hopkins replaces Timothy Dalton as Mr. Pricklepants. Ernie Hudson replaces Carl Weathers, who died in 2024, as Combat Carl.
+
+Adapted from the Wikipedia article [Toy Story 5](https://en.wikipedia.org/w/index.php?title=Toy_Story_5&oldid=1389408206) (revision 1389408206), CC BY-SA 4.0.

@@ -1,0 +1,6 @@
+- How many golds did Norway win at the 2026 Winter Olympics? — 18 (overview.md)
+- Which South American country won gold at the 2026 Winter Olympics? — Brazil (overview.md)
+- How many torchbearers carried the 2026 Winter Olympics flame? — 10,001 (torch.md)
+- Where were the 2026 Winter Olympics medals unveiled? — Venice (sports-and-medals.md)
+- Which American singer performed at the 2026 Winter Olympics opening ceremony? — Mariah Carey (ceremonies.md)
+- How many hours of 2026 Winter Olympics content did OBS produce? — Over 6,500 (broadcasting.md)

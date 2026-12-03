@@ -1,0 +1,9 @@
+# 2026 Formula One World Championship — Car size and aerodynamics
+
+The 2026 Formula One car concept was revealed on 6 June 2024. The concept introduced active aerodynamics in both the front and rear wings and eliminated the drag reduction system (DRS), replacing it with a new overtake mode that was first called manual override mode. The wheelbase was cut from 360 cm to 340 cm, the width from 200 cm to 190 cm, and the minimum mass by 30 kg. The tyres became 2.5 cm narrower at the front and 3.0 cm narrower at the rear. The floor produced less ground effect, to ease the porpoising that earlier cars had suffered.
+
+The downforce of the 2026 Formula One cars was cut by less than first proposed. In October 2024 the FIA confirmed a reduction of around 15% compared with the 2022–2025 generation of cars, for performance and safety reasons. The originally drafted regulations had, according to the FIA, reduced downforce by over 40%. The change was expected to make the 2026 cars about two seconds a lap slower than their predecessors, rather than the four seconds first envisaged.
+
+Formula One announced the official terms for the 2026 car features on 17 December 2025. "Boost mode" is the normal deployment of the energy recovery system to attack or defend. "Active aero" covers the moveable front and rear wing elements, which have a high-downforce "corner mode" and a low-drag "straightline mode". "Recharge" describes a car harvesting electrical energy. "Overtake mode" releases extra stored energy to help a pass, but only when the driver behind is within one second of the car ahead, much like the earlier DRS rules. The Monaco Grand Prix was the only race in 2026 where active aero was disabled, because of the tight, twisty track.
+
+Adapted from the Wikipedia article [2026 Formula One World Championship](https://en.wikipedia.org/w/index.php?title=2026_Formula_One_World_Championship&oldid=1389367119) (revision 1389367119), CC BY-SA 4.0.

@@ -1,0 +1,11 @@
+# 2026 FIFA World Cup — Qualification and draw
+
+Qualification for the 2026 FIFA World Cup filled 48 places, with Canada, Mexico and the United States qualifying automatically as hosts among six CONCACAF teams. The last two places were decided by a six-team inter-confederation playoff of four matches, played in Mexico and used as a test event. The slot allocation gave the OFC a guaranteed berth for the first time, so all six confederations had at least one guaranteed place.
+
+Of the 48 teams that qualified for the 2026 FIFA World Cup, 26 had also played in 2022. Cape Verde, Curaçao, Jordan and Uzbekistan made their debuts, and Qatar qualified through qualification for the first time. DR Congo and Haiti returned for the first time since 1974, Iraq since 1986, and Austria, Norway and Scotland since 1998. Four-time champion Italy lost the European playoff final to Bosnia and Herzegovina on penalties and became the first former champion to miss three consecutive World Cups. Italy, ranked 12th, was the highest-ranked team that did not qualify.
+
+The draw for the 2026 FIFA World Cup was held on December 5, 2025, at the Kennedy Center in Washington, D.C. The ceremony began with FIFA presenting the first FIFA Peace Prize to Donald Trump, an award that drew scrutiny and ridicule from human rights groups and analysts. The 48 teams were split into four pots of 12, with Pot 1 holding the three hosts and the top nine teams in the November 2025 FIFA Men's World Ranking. Six playoff winners were not yet known and went into Pot 4. Except for UEFA, no group could contain two teams from the same confederation.
+
+The three host nations of the 2026 FIFA World Cup were assigned to groups before the draw: Mexico to Group A, Canada to Group B and the United States to Group D. FIFA also placed the four top-ranked teams, Spain, Argentina, France and England, in opposite pathways. If those teams won their groups, none could meet before the semifinals, and first-ranked Spain and second-ranked Argentina could not meet before the final.
+
+Adapted from the Wikipedia article [2026 FIFA World Cup](https://en.wikipedia.org/w/index.php?title=2026_FIFA_World_Cup&oldid=1389002534) (revision 1389002534), CC BY-SA 4.0.

@@ -1,0 +1,11 @@
+# The Odyssey (2026 film) — Filming
+
+Principal photography of Christopher Nolan's The Odyssey lasted 91 days, from February 25 to August 5, 2025, under the working title Charlie's Tale, and wrapped nine days ahead of schedule. Hoyte van Hoytema was the cinematographer. The Odyssey became the first feature film shot entirely with IMAX film cameras, including a new lighter and quieter model developed for the production. More than 2 million feet (610 kilometres) of IMAX 70 mm film was used, and because one camera holds roughly three minutes of film, actors paused in long scenes while it was reloaded.
+
+Filming of The Odyssey began in late February 2025 at Aït Benhaddou near Ouarzazate, Morocco, which stood in for Troy. From March 10 to 21 the crew worked in Messenia, Greece, including Nestor's Cave at Voidokilia beach for the Cyclops scenes; Greece gave over €6.5 million in funding and a 40% cash rebate. By March 27 the shoot had moved to Favignana in Sicily, where Castello di Santa Caterina served as the exterior of Ithaca. Water-borne filming in the Aeolian Islands ran from April 15 to May 15, and the Draken Harald Hårfagre, the largest modern Viking longship, doubled as a Greek warship.
+
+Later filming of The Odyssey used the Falls Lake water tank at the Universal Studios Lot in Los Angeles, Findlater Castle in Moray, Scotland, and Iceland's black sand beaches, which portrayed Hades for ten days in late June 2025. In Culbin Forest, from July 3 to 16, seven-foot stuntmen played the giant Laestrygonians opposite five-foot body doubles. Matt Damon's double there was the four-foot-six stuntwoman Devyn Dalton. Malta supplied Calypso's Cave.
+
+The Odyssey was also filmed from July 17 to 22, 2025, at the White Dune near Dakhla in Western Sahara, a territory under Moroccan occupation since 1975. The Polisario Front and the Sahara International Film Festival condemned the choice as whitewashing Morocco's colonialism, and the festival's organizers issued a statement signed by Javier Bardem among others. The Moroccan Cinematographic Center called The Odyssey the first major American film shot in the territory.
+
+Adapted from the Wikipedia article [The Odyssey (2026 film)](https://en.wikipedia.org/w/index.php?title=The_Odyssey_(2026_film)&oldid=1389413968) (revision 1389413968), CC BY-SA 4.0.

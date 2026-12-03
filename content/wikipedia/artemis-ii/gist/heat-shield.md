@@ -1,0 +1,11 @@
+# Artemis II — Heat shield concerns
+
+Heat shield concerns for Artemis II began after the uncrewed Artemis I mission in November 2022, when NASA engineers found unexpected erosion of the Orion spacecraft's ablative heat shield after atmospheric reentry. Post-flight inspections found char loss in the AVCOAT material, with portions eroding more than preflight models predicted, although NASA reported that crew module temperatures stayed within design limits. Close-up imagery of the damage was not released publicly until May 2024, in a report by the NASA Office of Inspector General.
+
+NASA set up an independent review team in April 2024 to assess the Orion heat shield and the agency's proposed approach for Artemis II. The review concluded in December 2024, after which NASA announced that Artemis II would fly with the existing heat shield. The public version of the review team's report was heavily redacted, which drew criticism over transparency from some former NASA engineers and astronauts.
+
+NASA engineers determined that the Artemis I char loss was caused by hot gases trapped within the AVCOAT heat shield material, which led to spalling, cracking and localized material loss during reentry. Rather than replace the Artemis II heat shield, NASA increased the descent angle of the reentry trajectory to shorten the time spent in the thermal environment linked to the damage. NASA said modeling and ground testing showed the change would limit char loss within Orion's structural and thermal margins, and that the capsule's underlying structure would protect the crew even with more extensive heat shield damage.
+
+NASA administrator Jared Isaacman stated in January 2026 that he supported flying Artemis II with the existing heat shield, after reviewing the agency's analysis and meeting engineers and outside experts. Some people who had raised concerns said the additional data answered their questions, while others still objected to flying without a redesigned heat shield. NASA has stated that design changes addressing AVCOAT permeability are planned for the Artemis III heat shield.
+
+Adapted from the Wikipedia article [Artemis II](https://en.wikipedia.org/w/index.php?title=Artemis_II&oldid=1389294753) (revision 1389294753), CC BY-SA 4.0.

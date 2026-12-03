@@ -1,0 +1,11 @@
+# Project Hail Mary (film) — Filming and post-production
+
+Principal photography for the film Project Hail Mary began on June 3, 2024, in the United Kingdom and wrapped on October 26, 2024. Filming was based at Shepperton Studios, with location shooting at The Hemel Hempstead School, the South Parade Pier in Portsmouth, the Mullard Radio Astronomy Observatory in Cambridge, and Durdle Door and Man o’ War Cove in Dorset. NASA supported the production with input from scientific experts, and astronaut Kjell N. Lindgren visited Ryan Gosling during filming to share insights on human spaceflight.
+
+Project Hail Mary was "filmed for IMAX" on large-sensor Arri Alexa 65 cameras, which record 6.5K (20 MP) of resolution. Scenes set in the present use a taller ratio: 1.43:1 in IMAX 15/70 mm or Dual Laser, 1.85:1 in Xenon or Single Laser, and 2.00:1 elsewhere. Scenes set in the past use 2.39:1. Director Christopher Miller told The Hollywood Reporter that no chroma keying was used. Cinematographer Greig Fraser and visual effects supervisor Paul Lambert, who disliked the color spill of green and blue screens, used blackouts and grey screens instead.
+
+The visual effects for Project Hail Mary were made by Framestore, Industrial Light & Magic, Sony Pictures Imageworks, BUF and Wylie Co. VFX, with Mags Sarnowska as visual effects supervisor alongside Paul Lambert. The alien Rocky was built and designed by Neal Scanlan and his creature shop and performed on set by puppeteer James Ortiz and his team, with Framestore animation led by Arslan Elver. Miller said that shots with Rocky ended up about 50% VFX animation and 50% puppetry. A more high-profile actor was at first expected to replace Ortiz as Rocky’s voice, but directors Phil Lord and Miller felt his performance could not be improved upon.
+
+Post-production on Project Hail Mary included transferring the digitally shot film to film stock and then re-digitizing it to achieve the "warmth" of analog film. The first test screening ran 3 hours and 45 minutes, and the film was cut down to its final length after feedback from the screenings. Joel Negron was the film editor.
+
+Adapted from the Wikipedia article [Project Hail Mary (film)](https://en.wikipedia.org/w/index.php?title=Project_Hail_Mary_(film)&oldid=1389413335) (revision 1389413335), CC BY-SA 4.0.

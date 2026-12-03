@@ -1,0 +1,6 @@
+- Who won the 2026 FIFA World Cup final? — Spain (overview.md)
+- How many seconds did substituted players have to leave the field? — Ten seconds (new-rules.md)
+- Which team beat Italy in the European playoff final? — Bosnia and Herzegovina (qualification.md)
+- Which match was the 1,000th in World Cup history? — Tunisia against Japan, on June 20, 2026 (ceremonies.md)
+- Who headlined the 2026 World Cup final halftime show? — Madonna, Shakira and BTS (ceremonies.md)
+- Who scored the 2026 World Cup goal of the tournament? — Sidny Lopes Cabral of Cape Verde (awards.md)

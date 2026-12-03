@@ -1,0 +1,9 @@
+# Artemis II — Lunar flyby
+
+During the Artemis II lunar flyby, Orion entered the Moon's sphere of influence on flight day 6, when lunar gravity became the dominant force shaping its trajectory. Orion made its closest approach at 23:00 UTC on April 6, 2026, passing about 4,067 miles (6,545 km) from the surface of the lunar far side. At 17:56 UTC, Artemis II surpassed the Apollo 13 record of 248,655 miles (400,171 km) to become the farthest crewed mission from Earth. Orion reached its greatest distance from Earth, 252,756 miles (406,771 km), at 23:02 UTC.
+
+As the Artemis II crew passed behind the Moon, Orion went through a planned 40-minute loss of signal, which began at 22:46 UTC and ended when signals from Earth were recovered at 23:24 UTC. The crew set aside their duties for about 30 seconds to share maple leaf cream cookies. The cookies came from a Canadian food package provided by the Canadian Space Agency and announced in February, which also included breakfast cereal and smoked salmon. During the flyby, the crew observed two unnamed craters and proposed naming them Integrity, after their spacecraft, and Carroll, after Reid Wiseman's late wife, who died of cancer in 2020.
+
+After the communications blackout behind the Moon, the Artemis II Orion spacecraft experienced a solar eclipse that lasted 57 minutes, from 01:35 UTC to 02:32 UTC. The crew wore eclipse glasses until the Sun was fully obscured, then observed the solar corona and impact flashes from meteoroids striking the dark portion of the Moon. Stars and planets, including Venus, Mars, Saturn and Mercury, were visible alongside the corona, as was earthshine illuminating the Moon.
+
+Adapted from the Wikipedia article [Artemis II](https://en.wikipedia.org/w/index.php?title=Artemis_II&oldid=1389294753) (revision 1389294753), CC BY-SA 4.0.

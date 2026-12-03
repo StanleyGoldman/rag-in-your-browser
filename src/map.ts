@@ -10,7 +10,7 @@
 // chunk; light() lights a dot from outside (a hovered panel in stage 4).
 // No inline style anywhere (the blog's CSP): colours come from classes in
 // lab.css, positions from SVG attributes.
-import { contourDensity } from "d3-contour";
+import { contourDensity, type ContourMultiPolygon } from "d3-contour";
 import { easeCubicInOut, easeCubicOut } from "d3-ease";
 import { select } from "d3-selection";
 import { timer, type Timer } from "d3-timer";
@@ -65,6 +65,19 @@ const MAP_BOTTOM_ROOM = 36;
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** A d3-contour polygon set as an SVG path. */
 const pathOf = (polys: number[][][][]) => polys.map((poly) => poly.map((ring) => `M${ring.map((p) => `${+p[0].toFixed(1)},${+p[1].toFixed(1)}`).join("L")}Z`).join("")).join("");
+/**
+ * Contour lines of where the dots crowd, from their zoom-1 places on a `width` × `height` map:
+ * none for fewer than 4 dots. The smoothing (bandwidth) is in zoom-1 pixels too.
+ */
+export function reliefContours(points: Pt[], width: number, height: number): ContourMultiPolygon[] {
+  if (points.length < 4) return [];
+  return contourDensity<Pt>()
+    .x((d) => d[0])
+    .y((d) => d[1])
+    .size([width, height])
+    .bandwidth(Math.max(18, Math.min(width, height) / 14))
+    .thresholds(RELIEF_STEPS)(points);
+}
 const along = (a: { x: number; y: number }, b: { x: number; y: number }, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 
 export function createMap(parts: MapParts, onHover: (i: number | null) => void) {
@@ -85,6 +98,9 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void) 
   /** Where the buttons zoom from: the view a button's animation is heading to, so two quick clicks zoom twice. */
   let goal: ZoomTransform = zoomIdentity;
   let lit: number | null = null;
+  /** The contour lines, in zoom-1 (home) coordinates, and the places they were computed from. */
+  let relief: ContourMultiPolygon[] = [];
+  let reliefFrom = "";
 
   /** The stage the map sits in: it scrolls on its own, and the map fits in what it shows. */
   const stage = svg.closest<HTMLElement>(".lab-step");
@@ -123,6 +139,10 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void) 
   sel.call(zoom);
   // A double click zooms in d3 by default; here it's for nothing.
   sel.on("dblclick.zoom", null);
+  // d3-zoom lets a wheel tick through when it can't change the zoom (zoomed all the
+  // way out and wheeling out, or all the way in and wheeling in), and then the page
+  // scrolls under the pointer. Over the map the wheel only ever zooms.
+  svg.addEventListener("wheel", (e) => e.preventDefault(), { passive: false });
 
   function showZoom() {
     zoomOut.disabled = zoomReset.disabled = t.k <= 1.001;
@@ -195,14 +215,23 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void) 
       const [x, y] = home(p);
       return [t.applyX(x), t.applyY(y)];
     };
+    const homes: Pt[] = [];
     const items: Placed[] = scene.items.map((it) => {
       const to = it.point;
       const was = from.get(it.key);
       const p: Pt = was ? [was[0] + (to[0] - was[0]) * ge, was[1] + (to[1] - was[1]) * ge] : to;
       shown.set(it.key, p);
-      const [x, y] = screen(p);
-      return { ...it, x, y, a: was ? 1 : easeCubicOut(g) };
+      const h = home(p);
+      homes.push(h);
+      return { ...it, x: t.applyX(h[0]), y: t.applyY(h[1]), a: was ? 1 : easeCubicOut(g) };
     });
+    // The contours come from the dots' zoom-1 places, so a zoom only scales them (render draws them
+    // under the zoom transform); they are worked out again only when the dots move or the map resizes.
+    const key = `${W}x${H}:${homes.map((h) => `${h[0].toFixed(2)},${h[1].toFixed(2)}`).join(" ")}`;
+    if (key !== reliefFrom) {
+      reliefFrom = key;
+      relief = reliefContours(homes, W, H);
+    }
     let q: { x: number; y: number; a: number } | null = null;
     let links = 0;
     let qDone = true;
@@ -252,16 +281,10 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void) 
       .attr("x2", W);
 
     // Where chunks crowd: contour lines of their density, coloured sparse to crowded like a relief map.
-    const contours =
-      items.length >= 4
-        ? contourDensity<Placed>()
-            .x((d) => d.x)
-            .y((d) => d.y)
-            .size([W, H])
-            .bandwidth(Math.max(18, Math.min(W, H) / 14))
-            .thresholds(RELIEF_STEPS)(items)
-        : [];
+    // They are in zoom-1 coordinates, so the layer carries the zoom; lab.css keeps their strokes' width.
+    const contours = relief;
     layer("lab-map-relief")
+      .attr("transform", t.k === 1 && t.x === 0 && t.y === 0 ? null : t.toString())
       .selectAll("path")
       .data(contours)
       .join("path")
@@ -398,6 +421,8 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void) 
       scene = null;
       shown.clear();
       qShown = null;
+      relief = [];
+      reliefFrom = "";
       lit = null;
       svg.replaceChildren();
     },

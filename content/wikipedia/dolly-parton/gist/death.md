@@ -1,0 +1,11 @@
+# Dolly Parton — Death and tributes
+
+Dolly Parton died on August 25, 2026, at age 80, after a brief battle with cancer. Parton had been admitted to Vanderbilt-Ingram Cancer Center in Nashville, Tennessee, on August 21. Her nephew Bryan Seaver, her head of security for more than two decades, announced her death the same day, as Parton had asked him to do several years earlier. A small private funeral for Parton's immediate family was held at her request on August 28, and she was entombed beside her husband in the mausoleum at Woodlawn Memorial Park in Nashville.
+
+Tributes to Dolly Parton after her death in August 2026 came from the Academy of Country Music, the Grand Ole Opry and former presidents Joe Biden, Barack Obama, George W. Bush and Bill Clinton. US president Donald Trump ordered flags flown at half-staff for a week, and several state governors issued similar orders. The Empire State Building in New York City and the Willis Tower in Chicago were lit in pink on the evening after the announcement. The Country Music Hall of Fame and Museum opened books of condolence.
+
+Radio stations across the United States paused normal programming to honor Dolly Parton after her death in 2026. Nearly every major radio station in Tennessee observed a moment of silence at 8:00 am Central time and then played "I Will Always Love You", and the Knoxville country station 107.7 WIVK rebranded as "Dolly 107.7" the day after her death. Parton's 1973 single "Jolene" then reached No. 16 on the Billboard Hot 100. The Grand Ole Opry dedicated its August 29 performance to Parton.
+
+A petition to rename Nashville International Airport in honor of Dolly Parton passed 160,000 signatures after her death, and the renaming was announced on September 10, 2026. The Band of the Coldstream Guards played "9 to 5" during the Changing the Guard ceremony at Buckingham Palace on August 26. Bristol Motor Speedway announced on September 14 that it would pay tribute during the 2026 Bass Pro Shops Night Race weekend, and the Tennessee Volunteers football team announced helmet stickers for the 2026 season.
+
+Adapted from the Wikipedia article [Dolly Parton](https://en.wikipedia.org/w/index.php?title=Dolly_Parton&oldid=1389334934) (revision 1389334934), CC BY-SA 4.0.

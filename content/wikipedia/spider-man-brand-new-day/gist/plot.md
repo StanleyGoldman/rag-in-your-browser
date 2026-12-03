@@ -1,0 +1,11 @@
+# Spider-Man: Brand New Day — Plot
+
+In Spider-Man: Brand New Day, Peter Parker has spent four years anonymously protecting New York City as Spider-Man after Dr. Stephen Strange's spell made the world forget him. Parker does not reintroduce himself to his girlfriend Michelle "MJ" Jones-Watson or best friend Ned Leeds, and earns the trust of police detective Jean DeWolff. A body-hopping telepath helps Mac Gargan escape from a Department of Damage Control (DODC) prison, and Yelena Belova tells Parker that someone is attacking DODC facilities in search of "V-Max".
+
+The middle of Brand New Day follows Peter Parker's mutation. After seeing MJ kiss a new boyfriend, Parker wakes with heightened senses and spinnerets in his wrists, then loses control and beats Gargan. Bruce Banner, who suppresses the Hulk with an siRNA inhibitor device, leads Parker to build his own. The telepath, teenager Jean Grey, possesses MJ and almost kills her before Parker rescues her. Jean attacks DODC headquarters with a possessed Banner, who becomes the Hulk, until Parker blocks her powers with a universal inhibitor and DODC director Bill Metzger tranquilizes her.
+
+The climax of Brand New Day takes place at a DODC facility on Roosevelt Island, where DODC director Bill Metzger experiments on Jean Grey. Jean's sister Sara, another telepath, was kidnapped by the DODC, and Jean deduces that "V-Max" is the weathered label on the air vent in her cell, the last thing Sara saw before she died. Jean freezes everyone inside a psionic field except Parker, who removes his inhibitor, defeats the Hand and stops her from killing Metzger. Parker reconciles with Jean and is critically injured shielding her from a shot fired by Frank Castle.
+
+Brand New Day ends with Peter Parker waking in a hospital beside a remorseful Frank Castle, who says Jean Grey kept him alive with her powers. Jean leaves the city, Metzger disappears, and the DODC comes under investigation. At his aunt May's grave, Parker vows to stop trying to do everything alone. MJ, who has found his unsent letter, does not remember Parker or return his feelings. Seeing Ned, Parker reintroduces himself with their old handshake.
+
+Adapted from the Wikipedia article [Spider-Man: Brand New Day](https://en.wikipedia.org/w/index.php?title=Spider-Man%3A_Brand_New_Day&oldid=1389378410) (revision 1389378410), CC BY-SA 4.0.
