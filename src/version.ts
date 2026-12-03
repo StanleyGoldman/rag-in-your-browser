@@ -1,7 +1,7 @@
 // The Lab's release, stamped in by build.mjs (esbuild's define, from
 // release.mjs's labVersion): "1.2.3" in a build of tag v1.2.3. The page shows
 // it small at the foot of the Lab, so a bug report or screenshot says which
-// release ran. The usage events (stanprogram#197) are to send it with each event.
+// release ran. Every usage event carries it too (events.ts).
 
 declare const __LAB_VERSION__: string;
 

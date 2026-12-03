@@ -92,9 +92,10 @@ To put the Lab on a page of your own, see [`docs/embedding.md`](docs/embedding.m
 
 - `src/index.ts`: the entry point. It mounts the Lab into `#lab` on the real browser.
 - `src/lab.ts`: `mount(element, runtime)`, which draws the Lab (`src/markup.ts`) and runs every stage.
-- `src/runtime.ts`: everything that needs a GPU, the network or storage, behind one interface. Tests mount the Lab with a fake one (`src/lab.test.ts`), so the UI is tested without a GPU.
+- `src/runtime.ts`: everything that needs a GPU, the network or storage, behind one interface. Tests mount the Lab with a fake one (`src/fake-runtime.ts`), so the UI and its events are tested without a GPU.
 - `src/logic.ts`: the pure logic: chunking, ranking, the prompts, the map and the storage layout.
 - `src/gpu.ts` picks the GPU, `src/store.ts` stores the downloaded models, `src/version.ts` shows the release the build was stamped with.
+- `src/events.ts`: the usage events the Lab fires for its host page. [`docs/events.md`](docs/events.md) lists them and their fields.
 
 ## Releasing
 

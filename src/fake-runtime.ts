@@ -1,0 +1,64 @@
+// A runtime for the tests (lab.test.ts, events.test.ts): no GPU, no network,
+// no real storage. The tests mount the Lab on it and read only what mount()
+// draws, fires and hands the runtime.
+import type { Adapter } from "./gpu";
+import { COMPLETE_MARKER, PART_SIZE, partPath, type ModelSpec } from "./logic";
+import type { Generator, Runtime, Settings } from "./runtime";
+
+export const F16: Adapter = { features: new Set(["shader-f16"]), requestDevice: async () => ({}) };
+
+/**
+ * A GPU that fits, an empty store whose download fills it at once (fetching
+ * one file from Hugging Face through `fetch`, as a real download would), and
+ * models that load straight away. The generator writes "An answer." in three
+ * tokens; the embedder gives every text the same vector.
+ */
+export function fakeRuntime(over: Partial<Runtime> = {}) {
+  const configured: Settings[] = [];
+  const stored = new Map<ModelSpec, Map<string, number>>();
+  const loaded: string[] = [];
+  /** Every URL the runtime was asked to fetch. */
+  const fetched: string[] = [];
+  const generator: Generator = {
+    promptText: () => "",
+    countTokens: () => 0,
+    generate: async (_messages, on) => {
+      for (const piece of ["An", " answer", "."]) {
+        on.token();
+        on.text(piece);
+      }
+    },
+    dispose: async () => {},
+  };
+  const runtime: Runtime = {
+    gpu: { requestAdapter: async () => F16 },
+    deviceMemory: undefined,
+    storageEstimate: async () => ({ usage: 0, quota: 10 * 2 ** 30 }),
+    configure: (s) => void configured.push(s),
+    loadGenerator: async (name) => (loaded.push(name), generator),
+    loadEmbedder: async (name) => (loaded.push(name), { embed: async (ts) => ts.map(() => new Float32Array([1, 0, 0])), dispose: async () => {} }),
+    store: {
+      available: () => true,
+      list: async (spec) => new Map(stored.get(spec)),
+      files: async (spec) => new Map(spec.files.map((f) => [f.path, new Blob([])])),
+      setMarker: async () => {},
+      remove: async (spec) => void stored.delete(spec),
+      // Stores every file as its parts, then the complete marker, as store.ts lays them out.
+      download: async (spec, _signal, onProgress) => {
+        await runtime.fetch(`https://huggingface.co/${spec.hub.repo}/resolve/${spec.hub.revision}/${spec.files[0].path}`);
+        const entries = new Map<string, number>();
+        for (const f of spec.files) for (let i = 0; i * PART_SIZE < f.size; i++) entries.set(partPath(f.path, i), Math.min(PART_SIZE, f.size - i * PART_SIZE));
+        entries.set(COMPLETE_MARKER, 1);
+        stored.set(spec, entries);
+        onProgress({ path: spec.files[0].path, host: "huggingface.co", done: 1, total: 2, bytesPerSecond: 0 });
+      },
+    },
+    fetch: async (input) => {
+      fetched.push(String(input));
+      return new Response(null, { status: 404 });
+    },
+    watchResources: () => {},
+    ...over,
+  };
+  return { runtime, configured, loaded, fetched, stored };
+}

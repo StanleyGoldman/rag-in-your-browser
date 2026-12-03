@@ -1,47 +1,10 @@
 // Mounting the Lab with a fake runtime: no GPU, no network, no real storage.
 // The tests read only what mount() draws and what it hands the runtime.
 import { afterEach, expect, test, vi } from "vitest";
-import type { Adapter } from "./gpu";
+import { fakeRuntime } from "./fake-runtime";
 import { mount } from "./lab";
-import { COMPLETE_MARKER, GENERATOR, PART_SIZE, partPath, type ModelSpec } from "./logic";
-import type { Generator, Runtime, Settings } from "./runtime";
-
-const F16: Adapter = { features: new Set(["shader-f16"]), requestDevice: async () => ({}) };
-
-/** A runtime with a GPU that fits, an empty store whose download fills it at once, and models that load straight away. */
-function fakeRuntime(over: Partial<Runtime> = {}) {
-  const configured: Settings[] = [];
-  const stored = new Map<ModelSpec, Map<string, number>>();
-  const loaded: string[] = [];
-  const generator: Generator = { promptText: () => "", countTokens: () => 0, generate: async () => {}, dispose: async () => {} };
-  const runtime: Runtime = {
-    gpu: { requestAdapter: async () => F16 },
-    deviceMemory: undefined,
-    storageEstimate: async () => ({ usage: 0, quota: 10 * 2 ** 30 }),
-    configure: (s) => void configured.push(s),
-    loadGenerator: async (name) => (loaded.push(name), generator),
-    loadEmbedder: async (name) => (loaded.push(name), { embed: async (ts) => ts.map(() => new Float32Array(3)), dispose: async () => {} }),
-    store: {
-      available: () => true,
-      list: async (spec) => new Map(stored.get(spec)),
-      files: async (spec) => new Map(spec.files.map((f) => [f.path, new Blob([])])),
-      setMarker: async () => {},
-      remove: async (spec) => void stored.delete(spec),
-      // Stores every file as its parts, then the complete marker, as store.ts lays them out.
-      download: async (spec, _signal, onProgress) => {
-        const entries = new Map<string, number>();
-        for (const f of spec.files) for (let i = 0; i * PART_SIZE < f.size; i++) entries.set(partPath(f.path, i), Math.min(PART_SIZE, f.size - i * PART_SIZE));
-        entries.set(COMPLETE_MARKER, 1);
-        stored.set(spec, entries);
-        onProgress({ path: spec.files[0].path, host: "huggingface.co", done: 1, total: 2, bytesPerSecond: 0 });
-      },
-    },
-    fetch: async () => new Response(null, { status: 404 }),
-    watchResources: () => {},
-    ...over,
-  };
-  return { runtime, configured, loaded };
-}
+import { GENERATOR } from "./logic";
+import type { Runtime } from "./runtime";
 
 let root: HTMLElement;
 async function mounted(runtime: Runtime): Promise<HTMLElement> {

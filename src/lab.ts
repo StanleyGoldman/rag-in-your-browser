@@ -9,9 +9,11 @@
 // mount(element, runtime) draws the whole UI (markup.ts) into the element and
 // runs it. Everything that needs a GPU, the network or the browser's storage
 // goes through `runtime` (runtime.ts): the page passes the real one
-// (index.ts), the tests a fake (lab.test.ts).
+// (index.ts), the tests a fake (fake-runtime.ts). It fires the usage events
+// (events.ts) for the host page as it goes.
 
 import type { Message } from "@huggingface/transformers";
+import { usage, wholeMB, type LoadSource, type Model, type Stage } from "./events";
 import { deviceDescriptor, pickAdapter } from "./gpu";
 import {
   aloneReusable,
@@ -144,6 +146,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   const picked = await pickAdapter(runtime.gpu);
   for (const t of picked.tried) line(gpuTried, t);
   if (!picked.ok) {
+    usage("gpu", { ready: false, f16: false });
     gpuStatus.textContent =
       picked.reason === "no-webgpu"
         ? "This browser has no WebGPU, so the Lab can't run here. Try a current Chrome or Edge on a desktop, or see How to turn WebGPU on below. There is no slower fallback."
@@ -161,11 +164,15 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   try {
     device = await picked.adapter.requestDevice!(deviceDescriptor(picked.adapter));
   } catch (err) {
+    // The adapter has shader-f16 (pickAdapter takes no other), but its device didn't open.
+    usage("gpu", { ready: false, f16: true });
+    usage("error", { stage: "gpu" });
     gpuStatus.textContent = `The GPU wouldn't open: ${message(err)}`;
     gpuStatus.classList.add("lab-bad");
     root.classList.add("lab-stopped");
     return;
   }
+  usage("gpu", { ready: true, f16: true });
   gpuStatus.textContent = `WebGPU is ready, on the ${picked.preference} GPU.`;
   gpuStatus.classList.add("lab-good");
 
@@ -273,6 +280,10 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     let downloading: AbortController | null = null;
     /** Whether the model in use came from a download made on this page, rather than one stored on an earlier visit. */
     let downloadedNow = false;
+    /** The model, as the usage events name it. */
+    const model: Model = spec === GENERATOR ? "generator" : "embedder";
+    /** How many of the model's bytes are stored, for the download events. */
+    let have = 0;
 
     const warning = spec === GENERATOR ? memoryWarning(runtime.deviceMemory) : null;
     about.textContent =
@@ -302,6 +313,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       }
       const stored = storedState(spec, joinParts(await store.list(spec)).sizes);
       offer = hubOffer(stored, spec);
+      have = stored.kind === "partial" ? stored.have : stored.kind === "complete" ? stored.total : 0;
       if (said !== undefined) setStatus(hubStatus, said, hubStatus.className.includes("lab-bad") ? "lab-bad" : "");
       else if (loadedFromStore && stored.kind === "complete")
         setStatus(hubStatus, downloadedNow ? "Downloaded from Hugging Face and loaded. Next time, it loads from this browser without downloading." : "Loaded from this browser's storage. Nothing was downloaded.", "lab-good");
@@ -311,7 +323,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     };
 
     /** The load both sources share: the files go to env.fetch under the model's name, then Transformers.js loads them onto the Lab's device. */
-    async function loadFiles(name: string, files: Map<string, Blob>, from: string): Promise<boolean> {
+    async function loadFiles(name: string, files: Map<string, Blob>, from: string, source: LoadSource): Promise<boolean> {
       if (loadedName && loadedName !== name) folders.delete(loadedName);
       folders.set(name, files);
       loadedName = name;
@@ -325,7 +337,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       const started = performance.now();
       try {
         await done(null);
-        const model = await load(name, (p) => {
+        const pipeline = await load(name, (p) => {
           if (!p.file?.endsWith(".onnx")) return;
           if (p.status === "progress" && p.total) {
             progress.max = p.total;
@@ -338,12 +350,15 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
           }
         });
         tick.stop();
-        await done(model);
-        status.textContent = `Loaded ${spec.role} from ${from} in ${seconds(performance.now() - started)} s.`;
+        await done(pipeline);
+        const ms = performance.now() - started;
+        usage("model-load", { model, source, ms: Math.round(ms) });
+        status.textContent = `Loaded ${spec.role} from ${from} in ${seconds(ms)} s.`;
         status.className = "lab-status lab-good";
         return true;
       } catch (err) {
         tick.stop();
+        usage("error", { stage: "load" });
         status.textContent = `Couldn't load ${spec.role}: ${message(err)}`;
         status.className = "lab-status lab-bad";
         console.error(err);
@@ -371,7 +386,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         return;
       }
       loadedFromStore = false;
-      await loadFiles(got.folder, got.files, `your disk ("${got.folder}")`);
+      await loadFiles(got.folder, got.files, `your disk ("${got.folder}")`, "folder");
       void refreshHub();
     });
 
@@ -380,9 +395,11 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         // Left behind if the tab dies mid-load (often for memory): the next visit says so.
         await store.setMarker(spec, LOADING_MARKER, "");
         const files = await store.files(spec);
-        loadedFromStore = await loadFiles(spec.folder, files, "this browser's storage");
+        loadedFromStore = await loadFiles(spec.folder, files, "this browser's storage", downloadedNow ? "download" : "storage");
         await store.setMarker(spec, LOADING_MARKER, null);
       } catch (err) {
+        // loadFiles counts its own failures; this is the storage failing before or after it.
+        usage("error", { stage: "load" });
         setStatus(hubStatus, `Couldn't read the stored model: ${message(err)}`, "lab-bad");
         console.error(err);
       }
@@ -400,20 +417,25 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       hubProgress.hidden = false;
       hubProgress.removeAttribute("value");
       setStatus(hubStatus, `Asking ${HUB_HOST} for ${spec.role}…`);
+      usage("download-start", { model, mb: wholeMB(have) });
       const started = performance.now();
       let ok = false;
       try {
         await store.download(spec, downloading.signal, (p) => {
           hubProgress.max = p.total;
           hubProgress.value = p.done;
+          have = p.done;
           const rate = p.bytesPerSecond > 0 ? `, ${formatBytes(p.bytesPerSecond)}/s` : "";
           setStatus(hubStatus, `Downloading ${p.path} from ${p.host}: ${formatPart(p.done, p.total)}, ${formatBytes(p.total - p.done)} left${rate}.`);
         });
         ok = true;
         downloadedNow = true;
+        usage("download-done", { model, mb: wholeMB(modelSize(spec)) });
         setStatus(hubStatus, `Downloaded ${formatBytes(modelSize(spec))} in ${seconds(performance.now() - started)} s. Loading it…`, "lab-good");
       } catch (err) {
         const name = err instanceof DOMException ? err.name : "";
+        if (name === "AbortError") usage("download-cancel", { model, mb: wholeMB(have) });
+        else usage("error", { stage: "download" });
         const kept = "The finished parts are kept: Resume continues from where it stopped, or Remove frees them.";
         setStatus(
           hubStatus,
@@ -439,6 +461,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       remove.disabled = true;
       try {
         await store.remove(spec);
+        usage("model-remove", { model });
         const inUse = loadedFromStore ? " The model already loaded stays in use until you reload the page." : "";
         loadedFromStore = false;
         await refreshHub(`Removed: this browser no longer stores ${spec.role}.${inUse}`);
@@ -528,8 +551,9 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   function embeddings(): { cs: Chunk[]; done: Promise<Float32Array[] | null> } {
     if (embedding?.cs !== chunks) {
       const cs = chunks;
-      // A failed run isn't kept, so the next Ask or slider tries again.
+      // A failed run isn't kept, so the next Ask or slider tries again. Counted here, once, though the map and Ask may both wait on it.
       const done = embedChunks(cs).catch((err: unknown) => {
+        usage("error", { stage: "embed" });
         if (embedding?.cs === cs) embedding = null;
         throw err;
       });
@@ -698,14 +722,23 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       window.clearTimeout(mapTimer);
       if (embedder && chunks.length > 0) embedText.textContent = `Release the slider to embed these ${chunks.length} chunks and redraw the map.`;
     });
-    slider.addEventListener("change", () => scheduleMap(0));
+    slider.addEventListener("change", () => {
+      usage("chunking", options());
+      scheduleMap(0);
+    });
   }
 
+  /** Text pasted or typed counts as a document once the reader stops for a second, as the map waits. */
+  let pasteTimer = 0;
   text.addEventListener("input", () => {
     fileStatus.textContent = "";
     rechunk();
     if (embedder && chunks.length > 0) embedText.textContent = "Embedding when you stop typing…";
     scheduleMap(1000);
+    window.clearTimeout(pasteTimer);
+    pasteTimer = window.setTimeout(() => {
+      if (chunks.length > 0) usage("document", { source: "paste", chunks: chunks.length });
+    }, 1000);
   });
   question.addEventListener("input", ready);
   // Enter in the question asks, as a form would; not a <form>, since the CSP has form-action 'none'.
@@ -716,8 +749,10 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   });
   sample.addEventListener("click", () => {
     text.value = SAMPLE;
+    window.clearTimeout(pasteTimer);
     fileStatus.textContent = `Using the ${SAMPLE_NAME}. Try "Who was the first keeper of the Harbor Point lighthouse, and how long did she keep the light?" Name the lighthouse: the model alone has no other way to know which one you mean. For retrieval by meaning, try "When did the storm wreck the boat shed?"`;
     rechunk();
+    usage("document", { source: "sample", chunks: chunks.length });
     scheduleMap(0);
   });
   file.addEventListener("change", async () => {
@@ -728,8 +763,10 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       return;
     }
     text.value = await f.text();
+    window.clearTimeout(pasteTimer);
     fileStatus.textContent = `Read "${f.name}", ${formatBytes(f.size)}, from your disk.`;
     rechunk();
+    usage("document", { source: "file", chunks: chunks.length });
     scheduleMap(0);
   });
 
@@ -756,7 +793,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   const ragTick = ticker(speed);
   const aloneTick = ticker(aloneSpeed);
 
-  type Run = { promptTokens: number; firstMs: number };
+  type Run = { promptTokens: number; firstMs: number; tokPerSec: number };
   /** Writes one answer from `messages` into `out`, streaming, with its prompt shown in `shown` and its speed in `speedEl`. */
   async function write(messages: Message[], shown: HTMLElement, out: HTMLElement, speedEl: HTMLElement, tick: ReturnType<typeof ticker>): Promise<Run> {
     const gen = generator!;
@@ -787,7 +824,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     const end = performance.now();
     const decode = tokens > 1 ? tokensPerSecond(tokens - 1, end - first) : 0;
     speedEl.textContent = `${tokens} tokens in ${seconds(end - started)} s: the first after ${seconds(first - started)} s, then ${decode} tok/s.`;
-    return { promptTokens, firstMs: first - started };
+    return { promptTokens, firstMs: first - started, tokPerSec: decode };
   }
 
   ask.addEventListener("click", async () => {
@@ -795,6 +832,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     busy = true;
     ready();
     const qText = question.value.trim();
+    usage("ask", { chunks: chunks.length, ...options() });
     const reuse = aloneReusable(aloneLast, qText);
     retrieved.replaceChildren();
     ranked.replaceChildren();
@@ -813,6 +851,8 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       setStatus(aloneStatus, "Waiting: the GPU writes one answer at a time, and this one comes second.", "lab-waiting");
     }
     let current: HTMLElement = ragStatus;
+    /** Where a failure would be: the chunks' embedding run (which counts its own), the question's, or an answer. */
+    let stage: "chunks" | Extract<Stage, "embed" | "generate"> = "chunks";
     try {
       window.clearTimeout(mapTimer);
       const { cs, done } = embeddings();
@@ -824,6 +864,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         return;
       }
       const qStarted = performance.now();
+      stage = "embed";
       const [q] = await embed([qText]);
       const embedMs = performance.now() - qStarted;
       embedStatus.textContent = `The question took ${embedMs.toFixed(0)} ms to embed; the ${cs.length} chunks' embeddings are from step 3.`;
@@ -837,6 +878,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       const top = all.slice(0, TOP_K);
 
       setStatus(ragStatus, "Writing this answer now.");
+      stage = "generate";
       const rag = await write(
         buildMessages(
           top.map((r) => r.text),
@@ -847,6 +889,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         speed,
         ragTick,
       );
+      usage("answer", { mode: "rag", firstTokenMs: Math.round(rag.firstMs), tokPerSec: rag.tokPerSec });
       setStatus(ragStatus, "Written.", "lab-good");
 
       if (!reuse) {
@@ -854,6 +897,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         setStatus(aloneStatus, "Writing this answer now.");
         const alone = await write(buildAloneMessages(qText), alonePrompt, aloneAnswer, aloneSpeed, aloneTick);
         aloneLast = { question: qText, promptTokens: alone.promptTokens, firstMs: alone.firstMs };
+        usage("answer", { mode: "alone", firstTokenMs: Math.round(alone.firstMs), tokPerSec: alone.tokPerSec });
         setStatus(aloneStatus, "Written.", "lab-good");
       } else {
         setStatus(aloneStatus, "Reused from the last time you asked this question: the same prompt gives the same answer (greedy decoding).", "lab-good");
@@ -862,6 +906,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         aloneSavedLine.textContent = aloneSaved({ retrievalMs, ragPromptTokens: rag.promptTokens, alonePromptTokens: aloneLast.promptTokens, ragFirstMs: rag.firstMs, aloneFirstMs: aloneLast.firstMs });
       }
     } catch (err) {
+      if (stage !== "chunks") usage("error", { stage });
       setStatus(current, `Failed: ${message(err)}`, "lab-bad");
       if (current === ragStatus && !reuse) setStatus(aloneStatus, "Not asked, since the answer with retrieval failed.");
       console.error(err);

@@ -24,8 +24,11 @@ Every URL the Lab uses is relative to `lab.js`, so the folder can sit under any 
 …
 <noscript><p>The Lab runs in JavaScript, which is off in this browser.</p></noscript>
 <div id="lab"></div>
+<script src="your-usage-listener.js"></script>
 <script type="module" src="path/to/lab/lab.js"></script>
 ```
+
+The listener script is optional; see **Usage events** below.
 
 - **The mount element.** `lab.js` looks for the element with id `lab` when it runs and draws the whole Lab into it: the steps, the WebGPU help with the Linux flags, the note for phones and the model instructions. Anything already inside the element is replaced. The Lab adds the class `lab` to it. A page without `#lab` gets nothing.
 - **`type="module"`.** `lab.js` is an ES module. As a classic script it fails to parse.
@@ -39,6 +42,8 @@ Every URL the Lab uses is relative to `lab.js`, so the folder can sit under any 
 
   The defaults sit in `:where(.lab)`, so any rule of yours on the element wins. Set on `:root` or `body` they don't reach the Lab, since the element sets its own. The properties, with what each one colours, are at the top of `src/lab.css`: `--lab-paper`, `--lab-surface`, `--lab-ink`, `--lab-ink-soft`, `--lab-muted`, `--lab-rule`, `--lab-accent`, `--lab-accent-deep`, `--lab-accent-border`, `--lab-accent-wash`, `--lab-link-hover`, `--lab-question`, `--lab-good`, `--lab-bad` and `--lab-code-wash`, plus the fonts, `--lab-font-sans` and `--lab-font-mono`.
 - **Filling the window.** The Lab is as tall as its content. To have its paper fill the window, give the element `min-height: 100vh`, as `src/shell.css` does.
+
+- **Usage events.** The Lab fires `rag-in-your-browser:usage` events on `window` and sends nothing anywhere itself. To count them, listen **before the Lab mounts**: the `gpu` event fires as soon as `lab.js` runs, so a listener added later misses it. Put your listener's script before `lab.js` on the page. Scripts run in page order, and a module script runs after every classic script above it. [`events.md`](events.md) lists each event and its fields. The blog loads its `track.js`, which forwards each event to Umami as `lab-<name>`, this way.
 
 ## The CSP
 
