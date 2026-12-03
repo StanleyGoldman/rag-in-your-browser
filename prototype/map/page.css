@@ -1,0 +1,31 @@
+/* PROTOTYPE, throwaway. The page around the canvas, in the Lab's colours. */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: url("../../src/fonts/IBMPlexSans-Regular-Latin1.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: italic; font-weight: 400; src: url("../../src/fonts/IBMPlexSans-Italic-Latin1.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600 700; src: url("../../src/fonts/IBMPlexSans-SemiBold-Latin1.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("../../src/fonts/IBMPlexMono-Regular-Latin1.woff2") format("woff2"); }
+
+body { margin: 0; background: #F6F4EF; color: #111418; font-family: "IBM Plex Sans", system-ui, sans-serif; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 20px; border-bottom: 1px solid #DCDCD7; }
+h1 { font-size: 18px; margin: 0; }
+header p { margin: 4px 0 0; color: #3A3F45; }
+.tag { font-size: 11px; font-weight: 400; background: #FCEBDF; color: #9A3412; border: 1px solid #E7C3AA; border-radius: 99px; padding: 1px 8px; vertical-align: middle; }
+button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid #E7C3AA; background: #fff; color: #9A3412; cursor: pointer; }
+button.primary { background: #C2410C; color: #fff; border-color: #C2410C; }
+button:disabled { opacity: 0.4; cursor: default; }
+.buttons { display: flex; gap: 8px; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; padding: 16px 20px 90px; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+#stage { border: 1px solid #DCDCD7; background: #F6F4EF; }
+#stage canvas { display: block; }
+aside { font-size: 13px; color: #3A3F45; }
+aside table { width: 100%; border-collapse: collapse; font-size: 12px; }
+aside td, aside th { text-align: left; padding: 3px 4px; border-bottom: 1px solid #DCDCD7; }
+aside td:last-child, aside th:last-child { text-align: right; font-family: "IBM Plex Mono", monospace; }
+aside tr.top td { color: #9A3412; font-weight: 600; background: #FCEBDF; }
+aside .note { font-style: italic; color: #5A5F66; }
+
+/* The switcher: deliberately not the Lab's look, so it reads as tooling. */
+#switcher { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #111418; color: #fff; border-radius: 99px; box-shadow: 0 6px 24px rgba(0,0,0,.25); font-size: 14px; z-index: 10; }
+#switcher button { background: transparent; color: #fff; border: 1px solid #555; border-radius: 99px; padding: 2px 10px; }
+#switcher small { color: #aaa; font-size: 11px; }
+#dbg { position: fixed; inset: 0; width: 100vw; z-index: 99; background: #fff; cursor: zoom-out; }

@@ -1,0 +1,185 @@
+{
+ "model": "Xenova/all-MiniLM-L6-v2 (fp32, CPU)",
+ "question": "When did the storm wreck the boat shed?",
+ "topK": 3,
+ "dims": 384,
+ "explained": [
+  0.160757860298118,
+  0.1499518962582056
+ ],
+ "questionPoint": [
+  -0.002371441232393861,
+  0.1340860573363155
+ ],
+ "chunks": [
+  {
+   "index": 0,
+   "paragraph": 0,
+   "words": 31,
+   "text": "The Harbor Point lighthouse was built in 1871 on a granite ledge at the mouth of Mill Cove. Its first keeper was Abigail Thorne, who kept the light for thirty-two years.",
+   "point": [
+    0.36980909470594947,
+    0.3903167357026813
+   ],
+   "score": 0.22512310200848404,
+   "total": 1.5497542839461904,
+   "shown": 0.20417251186744045
+  },
+  {
+   "index": 1,
+   "paragraph": 1,
+   "words": 27,
+   "text": "The tower is 54 feet tall and painted white with a single red band. Its original fourth-order Fresnel lens was replaced by an electric beacon in 1958.",
+   "point": [
+    -0.13265724138916526,
+    -0.3320957318253851
+   ],
+   "score": 0.14217626563425179,
+   "total": 1.7156477313574912,
+   "shown": 0.23429985026849445
+  },
+  {
+   "index": 2,
+   "paragraph": 2,
+   "words": 25,
+   "text": "Visitors can climb the tower on summer weekends from 10 a.m. to 4 p.m. Tickets cost $8 for adults and $4 for children under twelve.",
+   "point": [
+    -0.6592318905937654,
+    -0.051558095733549095
+   ],
+   "score": 0.08712387915068892,
+   "total": 1.8257520490768682,
+   "shown": 0.4659294015042503
+  },
+  {
+   "index": 3,
+   "paragraph": 3,
+   "words": 33,
+   "text": "The keeper's house next to the tower is now a small museum. It holds Thorne's logbooks, a model of the original lens, and photographs of the 1938 hurricane that washed away the boathouse.",
+   "point": [
+    0.053300971673113394,
+    0.0814706585569093
+   ],
+   "score": 0.45253238368214915,
+   "total": 1.0949350797177024,
+   "shown": 0.005867797747437232
+  },
+  {
+   "index": 4,
+   "paragraph": 4,
+   "words": 46,
+   "text": "In thick weather a fog bell rang from the gallery, struck by a clockwork hammer the keeper wound every four hours. In 1912 a diaphone horn replaced it, sounding two blasts every thirty seconds, and families across the cove wrote to the Lighthouse Board to complain.",
+   "point": [
+    0.030692063899251047,
+    -0.06299418519694948
+   ],
+   "score": 0.3600050530260791,
+   "total": 1.2799898135147847,
+   "shown": 0.039933817368560866
+  },
+  {
+   "index": 5,
+   "paragraph": 5,
+   "words": 33,
+   "text": "The gale of November 1898 cracked three panes of the lantern glass. Thorne kept the lamp burning behind a canvas screen for eleven nights, until the supply ship could land with new glass.",
+   "point": [
+    0.16362262778065728,
+    -0.4256252769797901
+   ],
+   "score": 0.3059850620031537,
+   "total": 1.3880298772483022,
+   "shown": 0.34083080870942484
+  },
+  {
+   "index": 6,
+   "paragraph": 6,
+   "words": 33,
+   "text": "Thorne retired in 1903, and her nephew Samuel Pike took over. He kept the light until 1939, when the Coast Guard took charge of the station and sent two men to replace him.",
+   "point": [
+    0.3310475919296394,
+    0.2138406380728428
+   ],
+   "score": 0.3185695666177033,
+   "total": 1.362860595450534,
+   "shown": 0.11752904482316427
+  },
+  {
+   "index": 7,
+   "paragraph": 7,
+   "words": 33,
+   "text": "Mill Cove's lobster boats moor inside the ledge from April to November. Each winter they are hauled up on the beach below the tower, and the fishermen's co-op paints them there in March.",
+   "point": [
+    -0.1394680737545771,
+    0.4542812277300394
+   ],
+   "score": 0.29604980518782137,
+   "total": 1.4079002346398246,
+   "shown": 0.12132043379238845
+  },
+  {
+   "index": 8,
+   "paragraph": 8,
+   "words": 30,
+   "text": "The light shows one white flash every six seconds. In clear weather it can be seen fourteen nautical miles out to sea, about as far as the Brimstone Shoal buoy.",
+   "point": [
+    -0.0006555266050059883,
+    0.07408880137672431
+   ],
+   "score": 0.25330654640784916,
+   "total": 1.4933868928096683,
+   "shown": 0.003602615085689185
+  },
+  {
+   "index": 9,
+   "paragraph": 9,
+   "words": 33,
+   "text": "The last resident keepers left when the beacon was automated in 1958. The house stood empty until the Harbor Point Historical Society leased it in 1974 and opened the museum the following summer.",
+   "point": [
+    0.3606917776909275,
+    0.3306326627501998
+   ],
+   "score": 0.2701661673143862,
+   "total": 1.4596679869233538,
+   "shown": 0.1704454690346847
+  },
+  {
+   "index": 10,
+   "paragraph": 10,
+   "words": 34,
+   "text": "Common terns nest on the outer end of the ledge. From May to July that part is roped off, and visitors are asked to keep to the path between the gate and the tower.",
+   "point": [
+    -0.6721100935075328,
+    0.22979301558828902
+   ],
+   "score": 0.21810385022517834,
+   "total": 1.563792438853119,
+   "shown": 0.45770968420916447
+  },
+  {
+   "index": 11,
+   "paragraph": 11,
+   "words": 120,
+   "text": "By the 1990s the tower's ironwork had rusted through in places, and the lantern leaked whenever the wind came from the east. The Historical Society spent six years raising money for repairs, with bake sales, a raffle of quilts sewn by members, and a grant from the state. In 1997 a crew from Portland lifted the lantern off with a crane and trucked it to a foundry, where the cast-iron panels were stripped, patched and repainted. While it was gone, the society tracked down the original Fresnel lens, which had spent forty years in a navy warehouse in Virginia, and paid to have its prisms cleaned and its brass frame rebuilt. The lantern came back in the spring of 2001",
+   "point": [
+    0.08753372832826103,
+    -0.49863040448196133
+   ],
+   "score": 0.2483715313895287,
+   "total": 1.5032568500337156,
+   "shown": 0.40841306056956905
+  },
+  {
+   "index": 12,
+   "paragraph": 11,
+   "words": 99,
+   "text": "spent forty years in a navy warehouse in Virginia, and paid to have its prisms cleaned and its brass frame rebuilt. The lantern came back in the spring of 2001 with the old lens inside it, though the electric beacon still does the real work. On the night of the relighting, more than four hundred people stood along the path and the rocks below the tower. The lens is lit now only once a year, on the anniversary of that night, and turns slowly for an hour while volunteers explain how its prisms bend the light toward the horizon.",
+   "point": [
+    0.20742496984224684,
+    -0.4035200455600511
+   ],
+   "score": 0.24320006458481574,
+   "total": 1.5135997759699336,
+   "shown": 0.3330348559712183
+  }
+ ]
+}
