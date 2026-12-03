@@ -17,10 +17,11 @@ build: node_modules ## Build the Lab into dist/
 serve: node_modules ## Serve the Lab on http://localhost:8000/, rebuilding when src/ changes
 	node build.mjs --serve
 
-check: node_modules ## Type-check, run the tests, then build
+check: node_modules ## Type-check, run the tests, build, then check the output
 	npx tsc -p .
 	npx vitest run
 	node build.mjs
+	node tools/check-dist.mjs dist
 
 clean: ## Remove dist/
 	rm -rf dist

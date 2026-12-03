@@ -13,7 +13,7 @@
 // Both resolve to onnxruntime-web's ort.webgpu.min.mjs, which carries
 // onnxruntime-common inside it, so the two share one Tensor class. npm's
 // default for "onnxruntime-web/webgpu" is ort.webgpu.bundle.min.mjs, which
-// also embeds the factory; the Lab names the factory's URL (src/index.ts,
+// also embeds the factory; the Lab names the factory's URL (src/lab.ts,
 // wasmPaths), so that copy would be dead weight.
 //
 // ONNX Runtime loads the factory by import() and the .wasm by fetch at run

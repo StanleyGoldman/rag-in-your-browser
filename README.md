@@ -12,7 +12,7 @@ You need Node 24 or later and a browser with WebGPU. To skip installing Node, us
 make serve
 ```
 
-Then open <http://localhost:8000/>. The page explains how to get the two models: download each from Hugging Face into the browser with a button, or pick folders you downloaded with the `hf` CLI.
+Then open <http://localhost:8000/>.
 
 ### In a dev container
 
@@ -34,16 +34,42 @@ devcontainer exec --workspace-folder . make serve
 
 The container works in your checkout, so `dist/` and `node_modules/` land beside the source as they would without it. On macOS or Windows, run `npm ci` again on the host before building outside the container: esbuild installs a binary for one platform at a time.
 
+## Browsers
+
+The Lab needs WebGPU and a real GPU with the `shader-f16` feature. It checks both first, lists every GPU the browser offered, and stops with a message if none fits.
+
+- **Chrome and Edge on Windows and macOS** have WebGPU on already.
+- **Chrome on Linux:** open `chrome://flags`, set both **Unsafe WebGPU Support** (`#enable-unsafe-webgpu`) and **Vulkan** (`#enable-vulkan`) to Enabled, and press Relaunch. With the first alone, Chrome hands out only a GPU without `shader-f16`. The first also turns off Chrome's blocklist of GPUs for every site, so you may want to set both back to Default afterwards.
+- **Firefox on Linux:** open `about:config`, set `dom.webgpu.enabled` to `true`, then quit Firefox fully and start it again. The Lab hasn't been tried all the way through in Firefox yet.
+- **Phones:** best effort. The download works there, but the generator needs a GPU with `shader-f16` and about 1 GB of free memory, which many phones lack.
+
+The same help is on the Lab's page, under step 1.
+
+## Getting the models
+
+The Lab uses two models: Qwen3 0.6B (q4f16, 578.9 MB) writes the answers and all-MiniLM-L6-v2 (91.1 MB) embeds the text.
+
+**Download them in the Lab.** This is the recommended way. Step 2 has a button for each model that names the host and the size. Pressing it fetches the model's files from Hugging Face, at a commit pinned in `src/logic.ts`, into the browser's private storage for the site. Nothing downloads until you press a button. A download can be cancelled and resumed later, a stored model loads next time without the network, and Remove model deletes it.
+
+**Or pick folders you already have.** If you use the Hugging Face CLI, each model step has a collapsed "Already have the files?" section with a folder picker. These commands make the two folders:
+
+```sh
+hf download onnx-community/Qwen3-0.6B-ONNX --include "*.json" --include "onnx/model_q4f16*" --local-dir ~/Downloads/qwen3-0.6b
+hf download Xenova/all-MiniLM-L6-v2 --include "*.json" --include "onnx/model.onnx" --local-dir ~/Downloads/all-minilm-l6-v2
+```
+
+Picking a folder doesn't work on phones.
+
 ## `make` targets
 
-| Target                       | What it does                                                       |
-| ---------------------------- | ------------------------------------------------------------------ |
-| `make`                       | Lists the targets.                                                 |
-| `make build`                 | Builds the Lab into `dist/`.                                       |
-| `make serve`                 | Serves `dist/` on port 8000 and rebuilds when `src/` changes.      |
-| `make check`                 | Type-checks, runs the tests (vitest), then builds. CI runs it too. |
-| `make clean`                 | Removes `dist/`.                                                   |
-| `make release VERSION=x.y.z` | Tags and publishes a release; see [Releasing](#releasing).         |
+| Target                       | What it does                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| `make`                       | Lists the targets.                                                                   |
+| `make build`                 | Builds the Lab into `dist/`.                                                         |
+| `make serve`                 | Serves `dist/` on port 8000 and rebuilds when `src/` changes.                        |
+| `make check`                 | Type-checks, runs the tests (vitest), builds, then checks the build's output. CI runs it too. |
+| `make clean`                 | Removes `dist/`.                                                                     |
+| `make release VERSION=x.y.z` | Tags and publishes a release; see [Releasing](#releasing).                           |
 
 Each target installs the npm dependencies first when they're missing or out of date.
 
@@ -53,11 +79,21 @@ Each target installs the npm dependencies first when they're missing or out of d
 dist/
 ├── lab.js       the Lab and Transformers.js, one ES module
 ├── lab.css      the Lab's styles
-├── index.html   the page make serve shows, with shell.css
+├── index.html   the page make serve shows: a shell with the mount element, and shell.css
 └── ort/         ONNX Runtime's WebAssembly, loaded at run time from beside lab.js
 ```
 
-Every file is referenced by a relative URL, so a build runs under any path. `build.mjs` says why the ONNX Runtime files are laid out as they are.
+Every file is referenced by a relative URL, so a build runs under any path. `build.mjs` says why the ONNX Runtime files are laid out as they are. The output check, `tools/check-dist.mjs`, fails the build on any root-relative or off-origin URL in its HTML and CSS, on any inline style and on any `.mjs` file.
+
+To put the Lab on a page of your own, see [`docs/embedding.md`](docs/embedding.md).
+
+## The code
+
+- `src/index.ts`: the entry point. It mounts the Lab into `#lab` on the real browser.
+- `src/lab.ts`: `mount(element, runtime)`, which draws the Lab (`src/markup.ts`) and runs every stage.
+- `src/runtime.ts`: everything that needs a GPU, the network or storage, behind one interface. Tests mount the Lab with a fake one (`src/lab.test.ts`), so the UI is tested without a GPU.
+- `src/logic.ts`: the pure logic: chunking, ranking, the prompts, the map and the storage layout.
+- `src/gpu.ts` picks the GPU, `src/store.ts` stores the downloaded models, `src/version.ts` shows the release the build was stamped with.
 
 ## Releasing
 
