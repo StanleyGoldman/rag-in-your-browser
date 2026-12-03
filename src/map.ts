@@ -7,7 +7,9 @@
 // zoom buttons) and its motion: dots glide to new places when the chunks
 // change, a new question flies in and its lines draw out. Under "reduce
 // motion" each change is drawn at once. Hovering a dot calls onHover with its
-// chunk; light() lights a dot from outside (a hovered panel in stage 4).
+// chunk, and clicking it (not a drag that pans) onPick; light() lights a dot
+// from outside (a hovered panel in stage 4). At zoom 1 the view holds the
+// outer contour rings with a margin, not just the dots.
 // No inline style anywhere (the blog's CSP): colours come from classes in
 // lab.css, positions from SVG attributes.
 import { contourDensity, type ContourMultiPolygon } from "d3-contour";
@@ -16,7 +18,7 @@ import { select } from "d3-selection";
 import { timer, type Timer } from "d3-timer";
 import "d3-transition";
 import { zoom as d3zoom, zoomIdentity, type D3ZoomEvent, type ZoomTransform } from "d3-zoom";
-import { MAP_MAX_ZOOM, mapHeight, placeLabels, plotScale, reliefStep, RELIEF_STEPS, TOP_K } from "./logic";
+import { fitBounds, MAP_MAX_ZOOM, mapHeight, placeLabels, plotScale, reliefStep, RELIEF_STEPS, TOP_K, type MapFit } from "./logic";
 
 /** One chunk on the map. `key` stays the same across a re-chunk while the chunk's text does, so its dot glides. */
 export type MapItem = {
@@ -56,6 +58,10 @@ const LINKS_AT = 550;
 const LINKS = 650;
 const GRID = 32;
 const PAD = 34;
+/** Room kept between the outer contour rings (or the question, or a dot) and the map's frame, at zoom 1. */
+export const RELIEF_MARGIN = 14;
+/** A press that moves farther than this many pixels before it lifts is a drag (a pan), not a click. */
+const CLICK_SLOP = 4;
 
 type Pt = [number, number];
 type Placed = MapItem & { x: number; y: number; a: number };
@@ -78,9 +84,25 @@ export function reliefContours(points: Pt[], width: number, height: number): Con
     .bandwidth(Math.max(18, Math.min(width, height) / 14))
     .thresholds(RELIEF_STEPS)(points);
 }
+/** The box around the contour rings and the points, [[x0, y0], [x1, y1]]; null when there's nothing. */
+export function reliefBounds(contours: ContourMultiPolygon[], points: Pt[]): [Pt, Pt] | null {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  const add = (p: number[]) => {
+    x0 = Math.min(x0, p[0]);
+    x1 = Math.max(x1, p[0]);
+    y0 = Math.min(y0, p[1]);
+    y1 = Math.max(y1, p[1]);
+  };
+  for (const c of contours) for (const poly of c.coordinates) for (const ring of poly) ring.forEach(add);
+  points.forEach(add);
+  return x0 <= x1 ? [[x0, y0], [x1, y1]] : null;
+}
+/** The contours moved by `fit`: the same rings, scaled and shifted, not worked out again. */
+const fitContours = (contours: ContourMultiPolygon[], { k, dx, dy }: MapFit): ContourMultiPolygon[] =>
+  contours.map((c) => ({ ...c, coordinates: c.coordinates.map((poly) => poly.map((ring) => ring.map((p) => [p[0] * k + dx, p[1] * k + dy]))) }));
 const along = (a: { x: number; y: number }, b: { x: number; y: number }, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 
-export function createMap(parts: MapParts, onHover: (i: number | null) => void) {
+export function createMap(parts: MapParts, onHover: (i: number | null) => void, onPick: (i: number) => void = () => {}) {
   const { svg, zoomIn, zoomOut, zoomReset, zoomLevel } = parts;
   const sel = select(svg);
   let W = 400;
@@ -98,8 +120,9 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void) 
   /** Where the buttons zoom from: the view a button's animation is heading to, so two quick clicks zoom twice. */
   let goal: ZoomTransform = zoomIdentity;
   let lit: number | null = null;
-  /** The contour lines, in zoom-1 (home) coordinates, and the places they were computed from. */
+  /** The contour lines, in zoom-1 (home) coordinates, the fit that pulls them inside the frame, and the places they were computed from. */
   let relief: ContourMultiPolygon[] = [];
+  let fit: MapFit = { k: 1, dx: 0, dy: 0 };
   let reliefFrom = "";
 
   /** The stage the map sits in: it scrolls on its own, and the map fits in what it shows. */
@@ -172,6 +195,16 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void) 
     setLit(el ? Number(el.getAttribute("data-i")) : null, true);
   });
   svg.addEventListener("pointerleave", () => setLit(null, true));
+  // A click on a dot picks its chunk. d3-zoom already swallows the click after a mouse drag;
+  // the slop check also covers a touch or pen pan, and a press that moved before it lifted.
+  let down: { x: number; y: number } | null = null;
+  svg.addEventListener("pointerdown", (e) => (down = { x: e.clientX, y: e.clientY }));
+  svg.addEventListener("click", (e) => {
+    const moved = down !== null && Math.hypot(e.clientX - down.x, e.clientY - down.y) > CLICK_SLOP;
+    down = null;
+    const el = (e.target as Element).closest?.(".lab-pt[data-i]");
+    if (el && !moved) onPick(Number(el.getAttribute("data-i")));
+  });
 
   // The map is redrawn when it gets wider or narrower, or its stage taller or shorter (a window resized, the intro fold opened or closed).
   const resized = new ResizeObserver(() => {
@@ -197,7 +230,7 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void) 
     if (lit !== null) for (const el of svg.querySelectorAll(`[data-i="${lit}"]`)) el.classList.add("lab-lit");
   }
 
-  /** The PCA → screen scale at zoom 1: both axes at one scale, the question included. */
+  /** The PCA → screen scale that fits the dots and the question, before the contours are fitted too: both axes at one scale. */
   function base() {
     const pts = scene!.items.map((it) => it.point);
     if (scene!.q) pts.push(scene!.q);
@@ -210,28 +243,43 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void) 
     const still = reduced();
     const g = still ? 1 : Math.min(1, (now - started) / GLIDE);
     const ge = easeCubicInOut(g);
-    const home = base();
+    const dotsFit = base();
+    // Contours are worked out on the dots fitted to the frame (`dotsFit`), with a bandwidth set by the
+    // frame's size alone. Then dots, question and rings are all scaled by one fit so the outer rings
+    // sit RELIEF_MARGIN inside the frame. The fit moves the rings but never feeds their bandwidth or
+    // the dots they're worked out from, so fitting can't make them change size in a loop.
+    const home = (p: Pt): Pt => {
+      const [x, y] = dotsFit(p);
+      return [x * fit.k + fit.dx, y * fit.k + fit.dy];
+    };
     const screen = (p: Pt): Pt => {
       const [x, y] = home(p);
       return [t.applyX(x), t.applyY(y)];
     };
-    const homes: Pt[] = [];
-    const items: Placed[] = scene.items.map((it) => {
+    const places = scene.items.map((it) => {
       const to = it.point;
       const was = from.get(it.key);
       const p: Pt = was ? [was[0] + (to[0] - was[0]) * ge, was[1] + (to[1] - was[1]) * ge] : to;
       shown.set(it.key, p);
-      const h = home(p);
-      homes.push(h);
-      return { ...it, x: t.applyX(h[0]), y: t.applyY(h[1]), a: was ? 1 : easeCubicOut(g) };
+      return { it, p, was };
     });
     // The contours come from the dots' zoom-1 places, so a zoom only scales them (render draws them
-    // under the zoom transform); they are worked out again only when the dots move or the map resizes.
-    const key = `${W}x${H}:${homes.map((h) => `${h[0].toFixed(2)},${h[1].toFixed(2)}`).join(" ")}`;
+    // under the zoom transform); they and the fit are worked out again only when the dots or the
+    // question move or the map resizes.
+    const pre = places.map(({ p }) => dotsFit(p));
+    const qPre = scene.q ? dotsFit(scene.q) : null;
+    const key = `${W}x${H}:${[...pre, ...(qPre ? [qPre] : [])].map((h) => `${h[0].toFixed(2)},${h[1].toFixed(2)}`).join(" ")}`;
     if (key !== reliefFrom) {
       reliefFrom = key;
-      relief = reliefContours(homes, W, H);
+      const rings = reliefContours(pre, W, H);
+      const bounds = reliefBounds(rings, qPre ? [...pre, qPre] : pre);
+      fit = rings.length && bounds ? fitBounds(bounds, { width: W, height: H, margin: RELIEF_MARGIN }) : { k: 1, dx: 0, dy: 0 };
+      relief = fitContours(rings, fit);
     }
+    const items: Placed[] = places.map(({ it, p, was }) => {
+      const h = home(p);
+      return { ...it, x: t.applyX(h[0]), y: t.applyY(h[1]), a: was ? 1 : easeCubicOut(g) };
+    });
     let q: { x: number; y: number; a: number } | null = null;
     let links = 0;
     let qDone = true;
@@ -422,6 +470,7 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void) 
       shown.clear();
       qShown = null;
       relief = [];
+      fit = { k: 1, dx: 0, dy: 0 };
       reliefFrom = "";
       lit = null;
       svg.replaceChildren();

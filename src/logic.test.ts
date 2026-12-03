@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapHeight, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, gistFiles, gistId, gistProblem, gistQuestions, sampleFolder, gistApiUrl, SAMPLE_GISTS, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
+import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, fitBounds, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapHeight, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, gistFiles, gistId, gistProblem, gistQuestions, sampleFolder, gistApiUrl, SAMPLE_GISTS, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
 import { GARDEN, SAMPLE } from "./test-gists";
 
 test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs", () => {
@@ -220,6 +220,32 @@ test("plotScale fits the points in the box at one scale for both axes, centred, 
   expect(to([1, 0])).toEqual([50, 50]);
   expect(to([3, 1])).toEqual([90, 30]);
   expect(to([-1, -1])).toEqual([10, 70]);
+});
+
+test("fitBounds shrinks a box that pokes past the edges to sit inside the margin, centred, and never enlarges one", () => {
+  // 120 by 40 into 100 by 100 with a margin of 10: x limits the scale to 80 / 120; the middle goes to the centre.
+  const f = fitBounds(
+    [
+      [-10, 20],
+      [110, 60],
+    ],
+    { width: 100, height: 100, margin: 10 },
+  );
+  expect(f.k).toBeCloseTo(2 / 3);
+  const at = ([x, y]: [number, number]) => [x * f.k + f.dx, y * f.k + f.dy];
+  expect(at([-10, 20])[0]).toBeCloseTo(10);
+  expect(at([110, 60])[0]).toBeCloseTo(90);
+  expect(at([50, 40])).toEqual([50, 50]);
+  // A box already inside keeps its size, centred.
+  expect(
+    fitBounds(
+      [
+        [30, 30],
+        [50, 40],
+      ],
+      { width: 100, height: 100, margin: 10 },
+    ),
+  ).toEqual({ k: 1, dx: 10, dy: 15 });
 });
 
 test("plotScale puts a single point, or none, in the centre", () => {
