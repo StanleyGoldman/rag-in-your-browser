@@ -260,6 +260,8 @@ export async function mount(root: HTMLElement): Promise<void> {
     let loadedFromStore = false;
     let offer: HubOffer = hubOffer({ kind: "none" }, spec);
     let downloading: AbortController | null = null;
+    /** Whether the model in use came from a download made on this page, rather than one stored on an earlier visit. */
+    let downloadedNow = false;
 
     const warning = spec === GENERATOR ? memoryWarning((navigator as Navigator & { deviceMemory?: number }).deviceMemory) : null;
     about.textContent =
@@ -290,7 +292,8 @@ export async function mount(root: HTMLElement): Promise<void> {
       const stored = storedState(spec, joinParts(await listStored(spec)).sizes);
       offer = hubOffer(stored, spec);
       if (said !== undefined) setStatus(hubStatus, said, hubStatus.className.includes("lab-bad") ? "lab-bad" : "");
-      else if (loadedFromStore && stored.kind === "complete") setStatus(hubStatus, "Loaded from this browser's storage. Nothing was downloaded.", "lab-good");
+      else if (loadedFromStore && stored.kind === "complete")
+        setStatus(hubStatus, downloadedNow ? "Downloaded from Hugging Face and loaded. Next time, it loads from this browser without downloading." : "Loaded from this browser's storage. Nothing was downloaded.", "lab-good");
       else setStatus(hubStatus, offer.note ?? (stored.kind === "none" ? "Not downloaded. The button fetches it from Hugging Face; nothing downloads until you press it." : "Downloaded earlier, ready to load without the network."), offer.note && stored.kind === "complete" ? "lab-bad" : "");
       sync();
       void showStorage();
@@ -376,7 +379,10 @@ export async function mount(root: HTMLElement): Promise<void> {
     }
 
     dl.addEventListener("click", async () => {
-      if (offer.action === "load") return loadStored();
+      if (offer.action === "load") {
+        downloadedNow = false;
+        return loadStored();
+      }
       downloading = new AbortController();
       sync();
       ready();
@@ -393,6 +399,7 @@ export async function mount(root: HTMLElement): Promise<void> {
           setStatus(hubStatus, `Downloading ${p.path} from ${p.host}: ${formatPart(p.done, p.total)}, ${formatBytes(p.total - p.done)} left${rate}.`);
         });
         ok = true;
+        downloadedNow = true;
         setStatus(hubStatus, `Downloaded ${formatBytes(modelSize(spec))} in ${seconds(performance.now() - started)} s. Loading it…`, "lab-good");
       } catch (err) {
         const name = err instanceof DOMException ? err.name : "";
