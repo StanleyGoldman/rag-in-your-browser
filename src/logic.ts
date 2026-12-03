@@ -262,7 +262,40 @@ export type ModelSpec = {
   /** An embedder's pooling, and the labels it expects before a question and before a passage. */
   pooling?: Pooling;
   prefix?: { query: string; passage: string };
+  /** A listed model's size in millions of parameters, and a sentence or two on what it is, for the blurb under its menu. */
+  params?: number;
+  about?: string;
 };
+
+/**
+ * What each listed model is, for people. Parameter counts are the original
+ * repos' on the Hub (Qwen3's is its model card's, which leaves out a copy of
+ * its word table); how much text an embedder reads is its
+ * sentence_bert_config.json's max_seq_length.
+ */
+const ABOUT: Record<ModelId, { params: number; about: string }> = {
+  "qwen3-0.6b": { params: 600, about: "The smallest of Alibaba's Qwen3 models (2025). It can reason step by step before it answers; the Lab turns that off." },
+  "smollm2-360m": { params: 362, about: "Hugging Face's small model (2024), trained on 4 trillion tokens of web pages, code and maths. Quick, but often wrong on details." },
+  "lfm2-1.2b": { params: 1170, about: "Liquid AI's model for phones and laptops (2025). It mixes short convolutions with attention, which makes it fast for its size." },
+  "gemma3-1b": { params: 1000, about: "The smallest of Google's Gemma 3 models (2025). The bigger ones also read images; this one reads only text." },
+  "all-minilm-l6-v2": { params: 23, about: "A small, fast English model from the sentence-transformers project (2021), trained on over a billion pairs of related sentences. Reads up to 256 word pieces of a chunk." },
+  "bge-small-en-v1.5": { params: 33, about: "From the Beijing Academy of Artificial Intelligence (2023), built for English search. It wants a label before the question. Reads up to 512 word pieces." },
+  "arctic-embed-xs": { params: 23, about: "Snowflake's smallest search model (2024): all-MiniLM-L6-v2 trained further on questions and the passages that answer them. Reads up to 512 word pieces." },
+  "multilingual-e5-small": { params: 118, about: "Microsoft's E5 for about 100 languages (2023). Most of its size is its large vocabulary. It wants query: and passage: labels. Reads up to 512 word pieces." },
+  "all-mpnet-base-v2": { params: 109, about: "The sentence-transformers project's bigger English model (2021): slower than MiniLM, with 768 numbers per text. Reads up to 384 word pieces." },
+  "nomic-embed-v1.5": { params: 137, about: "Nomic AI's open search model (2024), with 768 numbers per text. It wants search_query: and search_document: labels. Reads up to 8,192 tokens." },
+};
+
+/** A size in millions of parameters, in words: "23 million parameters", "1.2 billion parameters". */
+export function formatParams(millions: number): string {
+  if (millions < 600) return `${millions} million parameters`;
+  return `${(millions / 1000).toFixed(1).replace(/\.0$/, "")} billion parameters`;
+}
+
+/** The blurb under a model's menu: its size, then what it is. Empty for a model from a folder. */
+export function modelBlurb(spec: ModelSpec): string {
+  return spec.params && spec.about ? `${formatParams(spec.params)}. ${spec.about}` : "";
+}
 
 const SHAPE = { path: "config.json", what: "the model's shape", size: 0 };
 const GEN_CONFIG = { path: "generation_config.json", what: "its default generation settings", size: 0 };
@@ -301,6 +334,7 @@ function generator(id: ModelId, name: string, repo: string, revision: string, si
     ],
     hub: { repo, revision },
     dtype: "q4f16",
+    ...ABOUT[id],
   };
 }
 
@@ -327,6 +361,7 @@ function embedder(
     dtype,
     pooling,
     prefix,
+    ...ABOUT[id],
   };
 }
 

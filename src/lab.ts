@@ -46,6 +46,7 @@ import {
   hubOf,
   matchCurated,
   memoryNeed,
+  modelBlurb,
   weightsBytes,
   type FolderTexts,
   formatBytes,
@@ -463,6 +464,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     const choose = (spec: ModelSpec) => {
       chosen[kind] = spec;
       select.value = spec.id;
+      el<HTMLElement>(root, `lab-${id}-about`).textContent = modelBlurb(spec);
       el<HTMLElement>(root, `lab-${id}-folder-name`).textContent = `${spec.name} (${formatBytes(modelSize(spec))})`;
       el<HTMLElement>(root, `lab-${id}-hf`).textContent = hfCommand(spec);
       el<HTMLElement>(root, `lab-${id}-tree`).textContent = folderTree(spec);

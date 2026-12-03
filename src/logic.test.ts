@@ -576,3 +576,22 @@ test("the menu leaves out the generators whose answers came out as repeated word
   expect(repos).not.toContain("onnx-community/Qwen2.5-0.5B-Instruct");
   expect(repos).not.toContain("onnx-community/Llama-3.2-1B-Instruct-ONNX");
 });
+
+import { modelBlurb, formatParams } from "./logic";
+
+test("formatParams says a model's size in words people read", () => {
+  expect(formatParams(23)).toBe("23 million parameters");
+  expect(formatParams(600)).toBe("0.6 billion parameters");
+  expect(formatParams(1170)).toBe("1.2 billion parameters");
+  expect(formatParams(1000)).toBe("1 billion parameters");
+});
+
+test("every listed model has a short blurb: who made it, its size and what sets it apart", () => {
+  for (const s of [...GENERATORS, ...EMBEDDERS]) {
+    expect(s.params, s.id).toBeGreaterThan(0);
+    expect(s.about!.length, s.id).toBeGreaterThan(40);
+    expect(s.about!.length, s.id).toBeLessThan(240);
+  }
+  expect(modelBlurb(GENERATOR)).toBe(`0.6 billion parameters. ${GENERATOR.about}`);
+  expect(modelBlurb(EMBEDDER)).toMatch(/^23 million parameters\. .*256 word pieces/);
+});

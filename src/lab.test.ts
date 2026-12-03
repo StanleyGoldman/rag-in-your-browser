@@ -504,3 +504,14 @@ test("a menu switch to a stored model offers nothing until the Lab has read what
   await vi.waitFor(() => expect(text(dl)).toBe("Load · 274.8 MB"));
   expect(dl.disabled).toBe(false);
 });
+
+test("under each menu, a blurb says what the chosen model is and how big", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const about = (id: "gen" | "emb") => text(r.querySelector(`#lab-${id}-about`)!);
+  expect(about("gen")).toMatch(/^0\.6 billion parameters\. .*Qwen3/);
+  expect(about("emb")).toMatch(/^23 million parameters\./);
+  choose(r, "gen", "gemma3-1b");
+  expect(about("gen")).toMatch(/^1 billion parameters\. .*Google/);
+  choose(r, "emb", "nomic-embed-v1.5");
+  expect(about("emb")).toMatch(/^137 million parameters\. .*Nomic/);
+});

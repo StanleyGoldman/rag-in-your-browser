@@ -131,6 +131,7 @@
 /* The model menu sits under the name, across the row: a long name and its size need the room. */
 .lab-item .lab-model-pick { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 6px 0 0 24px; font-size: 0.85rem; }
 .lab-item .lab-model-pick .lab-label { margin-right: 0; }
+.lab-item .lab-model-about { grid-column: 1 / -1; margin: 4px 0 0 24px; color: var(--lab-ink-soft); font-size: 0.8rem; line-height: 1.4; }
 .lab-select { min-width: 0; max-width: 100%; flex: 0 1 auto; min-height: 32px; padding: 0 8px; border: 1px solid var(--lab-accent-border); border-radius: 6px; font: inherit; background: var(--lab-surface); color: var(--lab-ink); cursor: pointer; }
 .lab-select:hover:enabled { border-color: var(--lab-accent); }
 .lab-select:disabled { cursor: default; opacity: 0.5; }

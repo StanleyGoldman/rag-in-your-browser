@@ -5,7 +5,7 @@
 // a build ships, so lab.test.ts checks this markup once it's drawn. lab.ts
 // finds each control by its id.
 
-import { aboutSize, EMBEDDER, EMBEDDERS, folderTree, formatBytes, GENERATOR, GENERATORS, hfCommand, memoryNeed, modelSize, type ModelSpec } from "./logic";
+import { aboutSize, EMBEDDER, EMBEDDERS, folderTree, formatBytes, GENERATOR, GENERATORS, hfCommand, memoryNeed, modelBlurb, modelSize, type ModelSpec } from "./logic";
 
 /** A menu entry: the model's name and its download's size. */
 export const optionLabel = (spec: ModelSpec) => `${spec.name} · ${formatBytes(modelSize(spec))}`;
@@ -24,6 +24,7 @@ function model(id: string, list: readonly ModelSpec[], name: string, does: strin
 <h3 id="lab-${id}-name">${spec.step}. ${name}</h3>
 <p class="lab-model-does">${does}</p>
 <p class="lab-model-pick"><label for="lab-${id}-choice" class="lab-label">Model</label> <select id="lab-${id}-choice" class="lab-select">${list.map((s) => `<option value="${s.id}">${optionLabel(s)}</option>`).join("")}</select></p>
+<p id="lab-${id}-about" class="lab-model-about">${modelBlurb(spec)}</p>
 <p class="lab-model-btns"><button type="button" id="lab-${id}-download" class="lab-btn" ${about} disabled>Download</button><button type="button" id="lab-${id}-cancel" class="lab-btn" ${about} hidden>Cancel</button><button type="button" id="lab-${id}-remove" class="lab-btn" ${about} hidden>Remove</button></p>
 </div>
 <p id="lab-${id}-hub-status" class="lab-status" aria-live="polite">Waiting for WebGPU (step 1).</p>
