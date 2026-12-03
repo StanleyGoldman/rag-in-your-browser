@@ -1,0 +1,11 @@
+# Project Hail Mary (film) — Plot
+
+In the film Project Hail Mary, Ryland Grace, a middle school teacher and former molecular biologist, wakes from an induced coma with amnesia aboard the interstellar spacecraft Hail Mary. He is the sole survivor of a three-person crew travelling to the Tau Ceti system, 11.9 light-years from Earth. Flashbacks show that a unicellular organism dubbed astrophage was dimming the Sun, threatening catastrophic global cooling within thirty years. Eva Stratt, head of the Petrova Taskforce, recruited Grace for a one-way mission, fuelled by astrophage, to Tau Ceti, the only nearby star not occluded by astrophage.
+
+In Project Hail Mary, Ryland Grace meets an alien whose spacecraft docks with the Hail Mary. The alien ship is made of a solid form of xenon that Grace calls xenonite, and carries a rock-like, five-legged being from Erid, a planet in the 40 Eridani A system. Grace names him Rocky, deduces that Eridians perceive their surroundings by echolocation, and builds a machine translation system for Rocky’s musical language. Rocky is a mechanical engineer and the sole survivor of an Eridian mission to save their own star from astrophage.
+
+Grace and Rocky in Project Hail Mary investigate the planet Tau Ceti e, which Grace names Adrian. While they collect a predator of astrophage, a fuel leak sends the Hail Mary spinning and knocks Grace unconscious; Rocky enters Grace’s atmosphere to save him and is badly injured. Grace names the predator taumoeba and selectively breeds it to survive the nitrogen-rich atmosphere of Venus. He remembers that Stratt had him drugged and put aboard after he refused to join the mission.
+
+The ending of Project Hail Mary follows Grace and Rocky after they part ways to return home. Grace finds that taumoeba has escaped its xenonite breeding tanks and realises that Rocky’s xenonite ship cannot contain the organism, which would strand Rocky and doom Erid. Grace sacrifices his remaining fuel to rescue Rocky and sends taumoeba samples to Earth by probe, where Stratt’s team uses them to cure the Sun. Grace lives on Erid in an Earth-like biodome built by the Eridians, teaching science to Eridian children.
+
+Adapted from the Wikipedia article [Project Hail Mary (film)](https://en.wikipedia.org/w/index.php?title=Project_Hail_Mary_(film)&oldid=1389413335) (revision 1389413335), CC BY-SA 4.0.

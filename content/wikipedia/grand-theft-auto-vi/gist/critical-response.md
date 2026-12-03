@@ -1,0 +1,11 @@
+# Grand Theft Auto VI — Critical response
+
+Grand Theft Auto VI received "universal acclaim" according to the review aggregator Metacritic, with a score of 99 out of 100 based on 157 reviews of the PlayStation 5 version and 14 of the Xbox Series X/S version. The score made it the site's best-reviewed game among critics, alongside The Legend of Zelda: Ocarina of Time (1998), and the only game of the 21st century to score 99. OpenCritic found that 100% of 119 critics recommended it. Critics praised the visuals, sound design, attention to detail, open world, characters and narrative.
+
+Reviewers of Grand Theft Auto VI singled out the relationship between Jason and Lucia as one of the biggest departures from earlier games. Yussef Cole of The New York Times, which gave the game its "Critics Pick" designation, called the relationship the main highlight. Keza MacDonald of The Guardian gave 5/5 and commended the greater depth of the female characters. Sam White of GQ described Leonida as the most technically and artistically impressive game world ever made. HobbyConsolas gave 100/100, the first in the magazine's 35-year history, and the four reviewers of Famitsu gave a combined 39/40.
+
+Many publications gave Grand Theft Auto VI a perfect score. IGN, Edge, Destructoid and Shacknews each awarded 10/10, and Giant Bomb, Hardcore Gamer, Video Games Chronicle, RPGamer, TechRadar and NME each gave five stars. Luke Reilly of IGN called it the most impressive video game he had ever played.
+
+Criticism of Grand Theft Auto VI was directed at the frame rate cap of 30 FPS, potentially awkward aiming controls and a handful of features missing from earlier releases. Sammy Barker of Push Square cited the cap as a drawback but still gave the PlayStation 5 version 10/10. Keith Stuart of The Guardian found aiming and shooting "somewhat tricky", and Josh West of GamesRadar+ regretted the loss of mission replay. Alice Clark of ScreenHub rated the game 4/5, and Isabelle Maurel of Jeuxvideo.com rated it 19/20, noting occasional frame-rate drops and formulaic gang hideouts.
+
+Adapted from the Wikipedia article [Grand Theft Auto VI](https://en.wikipedia.org/w/index.php?title=Grand_Theft_Auto_VI&oldid=1389414678) (revision 1389414678), CC BY-SA 4.0.

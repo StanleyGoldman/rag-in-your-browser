@@ -1,0 +1,11 @@
+# Spider-Man: Brand New Day — Filming
+
+Principal photography on Spider-Man: Brand New Day began on August 3, 2025, in Glasgow under the working title Blue Oasis, with Brett Pawlak as cinematographer. Brand New Day was shot on the Arri Alexa 265 camera in 2.39:1 for wide screens and 1.90:1 for digital IMAX. Around two weeks of filming in Glasgow city centre, including Merchant City, George Square and Trongate, stood in for New York and covered the opening action sequence with the tank. Peng Zhang coordinated the fight sequences.
+
+Brand New Day filmed at Brookwood Cemetery in Surrey, England, on August 7, 2025, for scenes of Peter Parker visiting his aunt May's grave. There Tom Holland improvised a line about deciding not to go it alone anymore, which director Destin Daniel Cretton added to the end of the film. Soundstage work took place at Pinewood for most of September. On September 19, Holland suffered a mild concussion while filming a stunt at Pinewood, and filming there paused until September 29. Cretton announced on December 19, 2025, that filming had wrapped.
+
+Other Brand New Day locations in England included Battersea Park and Ravenscourt Park in London and Senate House, which stood in for the headquarters of the Department of Damage Control. HM Prison Dorchester served throughout November as the abandoned prison where Parker fights the Hand. Hertford County Hall in Hertfordshire stood in for Empire State University, and Turk's Shipyard at Chatham Historic Dockyard in Kent held Frank Castle's safe house. Brand New Day was the first film to have sequences filmed specifically for the ScreenX format, with manufacturer CJ 4DPlex shooting extra footage for the side screens.
+
+Cretton designed several Brand New Day shots to recreate comic book covers or images, many of them in the opening montage. They include Spider-Man swinging with a civilian from his debut comic Amazing Fantasy #15 (August 1962) and Castle carrying an injured Spider-Man from Civil War #5 (February 2006). A shot of Spider-Man and the Hand jumping at each other required at least 65 takes, while Holland achieved the pose for the Scorpion shot in two or three.
+
+Adapted from the Wikipedia article [Spider-Man: Brand New Day](https://en.wikipedia.org/w/index.php?title=Spider-Man%3A_Brand_New_Day&oldid=1389378410) (revision 1389378410), CC BY-SA 4.0.

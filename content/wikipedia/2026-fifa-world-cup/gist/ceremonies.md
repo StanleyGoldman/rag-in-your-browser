@@ -1,0 +1,11 @@
+# 2026 FIFA World Cup — Ceremonies
+
+The 2026 FIFA World Cup had three opening ceremonies, one for each host country. Mexico's took place on June 11, 2026, at Estadio Azteca, where Alejandro Fernández sang the Mexican national anthem and South African singer Tyla sang South Africa's. Canada's followed on June 12 at BMO Field in Toronto, with Alanis Morissette performing "O Canada" and violinist Aleksandar Gajić playing the anthem of Bosnia and Herzegovina. The United States ceremony was held the same day at SoFi Stadium in Los Angeles, where country duo Dan + Shay performed "The Star-Spangled Banner" and Purahei Soul performed the Paraguayan anthem.
+
+The 1,000th match in FIFA World Cup history was the Group F game between Tunisia and Japan, played on June 20, 2026, at Estadio BBVA in Monterrey. FIFA held a special pre-match ceremony, attended by Princess Takamado, Honorary Patron of the Japan Football Association. Japan won 4–0 and secured a place in the knockout stage, while Tunisia was eliminated after a second consecutive defeat.
+
+Independence Day ceremonies at the 2026 FIFA World Cup marked the United States Semiquincentennial on July 4 at two matches: Paraguay against France at Lincoln Financial Field in Philadelphia, and Canada against Morocco at NRG Stadium in Houston. In Houston, United States Navy Band Chief Musician Maia Rodriguez performed the anthem amid pyrotechnics. In Philadelphia, Idina Menzel sang the anthem, the Roots performed, squadrons VFA-11 and VFA-81 flew over the stadium, and DJ Jazzy Jeff gave a halftime show.
+
+The closing ceremony of the 2026 FIFA World Cup took place before the final at MetLife Stadium in New Jersey, with performances by Laura Pausini, Nicole Scherzinger, Robbie Williams, IShowSpeed and Post Malone, an appearance by Tom Cruise, and Jennifer Hudson singing the anthem. The final also had the first Super Bowl–style halftime show in World Cup history. Madonna, Shakira and BTS headlined the 11-minute show, which was curated by Chris Martin of Coldplay and produced by Global Citizen. Justin Bieber, Burna Boy, Gustavo Dudamel, the Muppets and the PS22 Chorus also performed.
+
+Adapted from the Wikipedia article [2026 FIFA World Cup](https://en.wikipedia.org/w/index.php?title=2026_FIFA_World_Cup&oldid=1389002534) (revision 1389002534), CC BY-SA 4.0.

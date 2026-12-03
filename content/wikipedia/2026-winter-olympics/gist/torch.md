@@ -1,0 +1,9 @@
+# 2026 Winter Olympics — Olympic torch
+
+The Milano Cortina 2026 Olympic torch relay started on 26 November 2025 with the lighting of the flame in Olympia, Greece, and concluded on 6 February 2026 in Milan, coinciding with the opening ceremony at Stadio San Siro. The flame passed through 13 regional units and seven regions of Greece before a low-key handover ceremony in Athens on 4 December 2025, then arrived in Rome. The relay visited all 110 provinces of Italy, making 60 stops over 63 days across 12,000 kilometres (7,500 mi), and involved 10,001 torchbearers.
+
+The Milano Cortina 2026 torch relay was in Naples for Christmas, in Bari for New Year's Eve, and in Cortina d'Ampezzo on 26 January to commemorate the 70th anniversary of the 1956 Winter Olympics held there. The relay visited every UNESCO World Heritage Site in Italy. A tribute was planned in Piedmont for skier Matilde Lorenzi, who died while training in October 2024. The Italian comedy trio Gli Autogol were announced as the relay's official narrators on 29 November 2024.
+
+The Olympic torch of the 2026 Winter Olympics, named "Essential", was unveiled on 14 April 2025 at simultaneous events at the Triennale di Milano and at the Italian pavilion at Expo 2025 in Osaka, Japan, connecting the two sister cities; Milan had hosted Expo 2015. The Olympic torch is light blue, and the Paralympic torch is bronze coloured. Eni and its subsidiary Versalis developed the torches, Studio Carlo Ratti Associati designed them, and Cavagna Group produced them in Italy, mainly from an alloy of recycled aluminium and bronze. The torches burn bio-LPG, a renewable fuel produced at the Enilive biorefinery in Gela, and can be refilled up to ten times.
+
+Adapted from the Wikipedia article [2026 Winter Olympics](https://en.wikipedia.org/w/index.php?title=2026_Winter_Olympics&oldid=1388993342) (revision 1388993342), CC BY-SA 4.0.

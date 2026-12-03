@@ -1,0 +1,11 @@
+# 2026 Winter Olympics — Marketing and mascots
+
+The branding of the 2026 Winter Olympics was influenced by Italian gesticulation, "harmony" and the "new Italian Spirit". A main visual element was the "Vibes", abstract designs of curved lines conveying creativity, energy, imagination, passion and style. Five celebrity ambassadors symbolised those themes: musician Dardust, Paralympic fencer Bebe Vio, comedian Federico Basso, chef Davide Oldani and dancer Nicoletta Manni. The slogan, "IT's Your Vibe", was announced on 23 February 2025 and used "IT" as both an abbreviation for Italy and the contraction "It's".
+
+The emblem of the 2026 Winter Olympics was the first Olympic emblem determined by a public vote. Two designs by Landor Associates were unveiled on 6 March 2021 during the Sanremo Music Festival final, and the winner, "Futura", was announced on 30 March 2021. The emblem is a stylised "26" written in a single stroke. The official anthem was chosen by poll after two candidates were presented at the 2022 Sanremo final on 5 February. "Fino all'alba" ("Until the dawn"), composed by the youth music group La Cittadina of the San Pietro Martire in Seveso and performed at Sanremo by Arisa, was announced as the winner on 7 March 2022.
+
+The mascots of the 2026 Winter Olympics and Paralympics are Tina and Milo, a sister and brother pair of stoats whose names derive from the host cities. An online vote closing on 28 February 2023 selected the design, by students of a school in Taverna, and the mascots were presented on 7 February 2024 during the second night of the Sanremo Music Festival. Tina, a white stoat, is the main Olympic mascot and symbolises art, music and the transformative force of beauty. Milo, a brown stoat, is the Paralympic mascot; born without a leg, he uses his tail to help him. Six snowdrop flowers called "The Flo" accompany the pair.
+
+The official art posters of Milano Cortina 2026 were developed with the Triennale Milano. Ten works were commissioned from emerging Italian artists, five for the Olympics and five for the Paralympics, alongside two "iconic" posters by Olimpia Zagnoli for the Olympics and Carolina Altavill for the Paralympics.
+
+Adapted from the Wikipedia article [2026 Winter Olympics](https://en.wikipedia.org/w/index.php?title=2026_Winter_Olympics&oldid=1388993342) (revision 1388993342), CC BY-SA 4.0.

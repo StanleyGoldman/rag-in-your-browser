@@ -1,0 +1,11 @@
+# Dolly Parton — Country music success (1967–1975)
+
+Dolly Parton joined The Porter Wagoner Show in 1967, when country entertainer Porter Wagoner offered her a regular spot on his weekly syndicated television program and in his road show. Wagoner persuaded his label, RCA Victor, to sign Parton, and RCA released her first single as a duet with him. The duet, a remake of Tom Paxton's "The Last Thing on My Mind", reached the country Top 10 in January 1968 and began six years of uninterrupted Top 10 singles for the pair. The Country Music Association named them Vocal Group of the Year in 1968.
+
+Parton's first solo single for RCA Victor, "Just Because I'm a Woman", reached No. 17 in the summer of 1968, and her solo records trailed her duets with Porter Wagoner for two more years. From 1969 Wagoner co-produced her and owned nearly half of Owe-Par, the publishing company Parton had founded with Bill Owens. Parton's 1970 recording of Jimmie Rodgers' "Mule Skinner Blues" reached No. 3, and "Joshua" became her first No. 1 single in February 1971. Later hits included "Coat of Many Colors", her signature song.
+
+Parton's single "Jolene", released in late 1973, topped the country chart in February 1974 and reached No. 7 in the United Kingdom in 1976, her first UK success. Parton played her last duet concert with Porter Wagoner in April 1974 and stopped appearing on his show in mid-1974, though Wagoner helped produce her records through 1975. Their final release as a duo was Say Forever You'll Be Mine in 1975.
+
+Parton's "I Will Always Love You", written about her professional break from Porter Wagoner, reached No. 1 on the country chart in 1974. Elvis Presley wanted to record the song, but Parton refused when his manager, Colonel Tom Parker, asked her to sign over half the publishing rights, a decision later credited with earning her many millions of dollars in royalties. Parton had three solo country No. 1 singles in 1974: "Jolene", "I Will Always Love You" and "Love Is Like a Butterfly". Parton topped the country chart again in 1975 with "The Bargain Store".
+
+Adapted from the Wikipedia article [Dolly Parton](https://en.wikipedia.org/w/index.php?title=Dolly_Parton&oldid=1389334934) (revision 1389334934), CC BY-SA 4.0.

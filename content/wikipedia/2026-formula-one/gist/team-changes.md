@@ -1,0 +1,11 @@
+# 2026 Formula One World Championship — Team changes
+
+Cadillac joined the 2026 Formula One World Championship as the eleventh team, the brand's first appearance in the series and the first new team on the grid since Haas in 2016. Cadillac started with Ferrari power units and gearboxes and planned to move to a power unit developed in-house by its parent company, General Motors, in collaboration with TWG Motorsports. The FIA approved that power unit programme, which is scheduled to be introduced from the 2029 season. Cadillac had previously tried to enter Formula One together with Andretti Global.
+
+Audi entered Formula One for the first time in 2026, one of three new engine manufacturers that arrived with the new engine regulations. Audi bought the existing Sauber team in 2024, and the team raced in 2024 and 2025 as Kick Sauber with Ferrari engines before becoming the Audi factory team. Ferrari therefore supplied Haas and Cadillac as its customer teams in 2026. Audi's predecessor company, Auto Union, competed in Grand Prix racing before World War II, before the World Championship began in 1950.
+
+Ford returned to Formula One in 2026 as an engine supplier for the first time since 2004, when it provided engines to Jordan. Ford formed a partnership with Red Bull Powertrains, which supplies Red Bull Racing and its second team, Racing Bulls. Honda, which partially withdrew from Formula One in 2021, split from the two Red Bull-owned teams and relaunched a fully independent engine programme under its Honda Racing Corporation subsidiary, supplying Aston Martin. Aston Martin had previously used Mercedes power units.
+
+Renault stopped providing engines for Alpine from 2026, after poor results since the hybrid power unit regulations began in 2014. The 2026 season was the first without Renault as an engine supplier since 2000. Alpine became a customer team of Mercedes, using Mercedes engines and gearboxes, instead of a full works outfit, which it had been since Renault reacquired Team Enstone ahead of the 2016 season. Team Enstone last used customer Mercedes engines in 2015, when it competed as Lotus.
+
+Adapted from the Wikipedia article [2026 Formula One World Championship](https://en.wikipedia.org/w/index.php?title=2026_Formula_One_World_Championship&oldid=1389367119) (revision 1389367119), CC BY-SA 4.0.

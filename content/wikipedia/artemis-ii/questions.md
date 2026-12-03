@@ -1,0 +1,6 @@
+- What was the farthest Artemis II travelled from Earth? — 252,756 miles (406,771 km) (lunar-flyby.md)
+- Which ship recovered the Artemis II crew after splashdown? — USS John P. Murtha (splashdown.md)
+- Who designed Rise, the Artemis II zero-gravity indicator? — Lucas Ye, aged 8 (crew.md)
+- Who backed flying Artemis II with its existing heat shield? — NASA administrator Jared Isaacman (heat-shield.md)
+- What problem caused the Artemis II rollback in February 2026? — A helium flow issue in the upper stage (delays.md)
+- What downlink rate did the Artemis II laser system reach? — Up to 260 megabits per second (experiments.md)

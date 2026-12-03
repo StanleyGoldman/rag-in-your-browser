@@ -1,0 +1,11 @@
+# The Odyssey (2026 film) — Plot
+
+Christopher Nolan's The Odyssey opens twenty years after Odysseus, king of Ithaca, left for the Trojan War. Suitors led by the nobleman Antinous court his wife Penelope to take the throne from their son Telemachus. Telemachus sails with Odysseus's friend Mentor to Sparta, where King Menelaus and his wife Helen describe the war but cannot say what became of his father. Antinous plots to kill Telemachus on his return and plunder Ithaca.
+
+In The Odyssey, the goddess Athena finds Odysseus on the island of Ogygia with the nymph Calypso and commands him to go home, and he recalls his past. The Greeks under Agamemnon took Troy with Odysseus's Trojan Horse, sacrificing the soldier Sinon as a decoy. The Cyclops Polyphemus then trapped the crew in a cave and ate several men before they blinded him. On Telepylus the man-eating Laestrygonians sank two of the three ships. On Aeaea the witch Circe turned the survivors into pigs, changed them back, and sent Odysseus across the river Oceanus into Hades.
+
+In the Hades scenes of The Odyssey, Sinon's shade reveals that Antinous manipulated him into taking his place in the Greek army, and the prophet Tiresias predicts that only Odysseus will reach home. Odysseus survives the Sirens, Charybdis and Scylla. On Thrinacia his starving men kill the cattle of Apollo, and Zeus sends a storm that sinks the ship and kills all but Odysseus. He washes ashore on Ogygia, where Calypso's lotus flowers leave him without his memories for seven years.
+
+The Odyssey ends in Ithaca, where Odysseus lands by raft and disguises himself as "Sinon". Bandits sent by the suitors kill Mentor, but Odysseus rescues Telemachus. Odysseus confesses to Penelope that the feared "Sea Peoples" were the Greeks themselves. Penelope promises to marry whoever can string Odysseus's bow and shoot an arrow through a row of axe heads, and only Odysseus succeeds. Odysseus and Telemachus kill Antinous and many suitors, then Odysseus cedes the throne to Telemachus and sails west with Penelope into exile.
+
+Adapted from the Wikipedia article [The Odyssey (2026 film)](https://en.wikipedia.org/w/index.php?title=The_Odyssey_(2026_film)&oldid=1389413968) (revision 1389413968), CC BY-SA 4.0.

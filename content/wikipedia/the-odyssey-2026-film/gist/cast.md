@@ -1,0 +1,9 @@
+# The Odyssey (2026 film) — Cast
+
+Matt Damon plays Odysseus, the Greek king of Ithaca, in Christopher Nolan's The Odyssey (2026). Tom Holland plays Telemachus, the prince of Ithaca who is determined to find his father, and Anne Hathaway plays Penelope, the queen who fends off many suitors. Robert Pattinson plays the suitor Antinous, a character Pattinson called sleazy and likened to James Woods's Lester Diamond in the 1995 film Casino. John Leguizamo plays the blind swineherd Eumaeus, Himesh Patel plays Odysseus's second-in-command Eurylochus, and Ryan Hurst plays Mentor, the guide and teacher of Telemachus.
+
+The gods and monsters of The Odyssey are played by Zendaya as Athena, Charlize Theron as the nymph Calypso and Samantha Morton as the witch Circe. Zendaya also plays the young Trojan priestess whose form Athena later takes. Bill Irwin is the on-set performer of the Cyclops Polyphemus, and James Remar plays the blind prophet Tiresias. Lupita Nyong'o has a dual role as Helen of Troy and her twin half-sister Clytemnestra. Jon Bernthal plays Menelaus, the king of Sparta, and Benny Safdie plays his older brother Agamemnon, the king of Mycenae.
+
+Elliot Page plays Sinon in The Odyssey, a Greek soldier and the son of a slave of Antinous. Sinon is not in Homer's poem; his story was borrowed from Virgil's Aeneid and other myths. Rapper Travis Scott makes a cameo as a bard, because Nolan wanted to allude to the retelling of the Odyssey through oral poetry, which he compared to rapping. Mia Goth and Logan Marshall-Green play the twins Melantho and Melanthius, a disloyal maidservant and a dishonest cowherd. Corey Hawkins plays the suitor Polybus, and Kate Fuglei plays the loyal nurse Eurycleia.
+
+Adapted from the Wikipedia article [The Odyssey (2026 film)](https://en.wikipedia.org/w/index.php?title=The_Odyssey_(2026_film)&oldid=1389413968) (revision 1389413968), CC BY-SA 4.0.

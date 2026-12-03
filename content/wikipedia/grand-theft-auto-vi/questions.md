@@ -1,0 +1,6 @@
+- How many story missions does Grand Theft Auto VI have? — 93 (gameplay.md)
+- Who plays Lucia Caminos in Grand Theft Auto VI? — Manni L. Perez (characters.md)
+- Which account leaked Grand Theft Auto VI footage in August 2026? — CyberLeek (development.md)
+- What was the launch price of Grand Theft Auto VI? — $79.99 (release.md)
+- How much did Grand Theft Auto VI make in 24 hours? — US$3.79 billion (sales.md)
+- What Metacritic score did Grand Theft Auto VI receive? — 99 out of 100 (critical-response.md)

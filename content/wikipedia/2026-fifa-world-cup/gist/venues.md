@@ -1,0 +1,11 @@
+# 2026 FIFA World Cup — Venues
+
+Venue selection for the 2026 FIFA World Cup began with 41 cities putting forward 42 existing venues and two then under construction: 3 in Mexico, 6 in Canada and 35 in the United States. Two elimination rounds each removed nine venues. Soldier Field in Chicago, U.S. Bank Stadium in Minneapolis and BC Place in Vancouver dropped out because FIFA was unwilling to negotiate financial details. Montreal withdrew in July 2021 for lack of provincial funding to renovate Olympic Stadium, and Vancouver rejoined in April 2022, leaving 24 candidate venues.
+
+FIFA announced the 16 host cities of the 2026 World Cup on June 16, 2022. The eleven United States hosts were Atlanta, Boston, Dallas, Houston, Kansas City, Los Angeles, Miami, New York/New Jersey, Philadelphia, the San Francisco Bay Area and Seattle. Mexico's three were Guadalajara, Mexico City and Monterrey, and Canada's two were Toronto and Vancouver. On February 4, 2024, FIFA named MetLife Stadium in East Rutherford, New Jersey, as host of the final. Cincinnati, Denver, Nashville, Orlando and Edmonton were among the cities cut from the final list.
+
+Eight of the sixteen 2026 World Cup stadiums had permanent artificial turf replaced with grass, directed by FIFA and a University of Tennessee–Michigan State University research team. Cooler venues used a hybrid of 84% Kentucky bluegrass and 16% perennial ryegrass, and warmer venues used Bermuda grass. Atlanta, Dallas, Houston and Vancouver had indoor stadiums with retractable roofs and climate control. FIFA required at least 40,000 seats, and Toronto's BMO Field was expanded from 30,000 to 45,500. FIFA's sponsorship rules made venues use alternative names during the tournament.
+
+Estadio Azteca in Mexico City was the only 2026 World Cup stadium that had hosted World Cup matches before, in 1970 and 1986, making it the only stadium used for three World Cups. Mexico City was also the only national capital chosen; Ottawa and Washington, D.C., joined Bonn in 1974 and Tokyo in 2002 as capitals not selected. Eight of the metropolitan areas had hosted World Cup matches before, but none of the stadiums from 1994 were used again.
+
+Adapted from the Wikipedia article [2026 FIFA World Cup](https://en.wikipedia.org/w/index.php?title=2026_FIFA_World_Cup&oldid=1389002534) (revision 1389002534), CC BY-SA 4.0.

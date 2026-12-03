@@ -1,0 +1,6 @@
+- How many guesses does a Wordle player get each day? — Six (gameplay.md) [known]
+- On which social network did Wordle go viral in late 2021? — Twitter (popularity.md) [known]
+- On what date did the New York Times Company acquire Wordle? — January 31, 2022 (new-york-times.md) [known]
+- What was the early Wordle prototype first called? — Mr. Bugs' Wordy Nugz (early-development.md) [specific]
+- Which pope was reported to be a daily Wordle player? — Pope Leo XIV (editor-and-usage.md) [specific]
+- Which company acquired the Wordle variant Quordle in January 2023? — Merriam-Webster (clones.md) [specific]

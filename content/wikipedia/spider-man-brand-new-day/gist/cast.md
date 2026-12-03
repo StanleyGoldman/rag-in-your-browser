@@ -1,0 +1,11 @@
+# Spider-Man: Brand New Day — Cast
+
+Spider-Man: Brand New Day stars Tom Holland as Peter Parker / Spider-Man, a former Avenger whom the world has forgotten since the spell at the end of Spider-Man: No Way Home (2021). Zendaya plays Michelle "MJ" Jones-Watson, Parker's ex-girlfriend, and Jacob Batalon plays Ned Leeds; both attended the Massachusetts Institute of Technology and share an apartment. Ned has created an app called Spidey Tracker to learn who Spider-Man is. Parker's powers evolve in the film: his eyes turn fully black and he generates organic webs from his wrists.
+
+Sadie Sink plays Jean Grey in Brand New Day, a young mutant with telekinesis, telepathy and possession who is searching for her sister Sara, taken by the Department of Damage Control (DODC). Sink and director Destin Daniel Cretton portrayed Jean as a hurt teenager who does not believe she is a villain. Tramell Tillman plays DODC head Bill Metzger; his performance drew on the calmness of former U.S. President Barack Obama. Michael Mando returns as Mac Gargan / Scorpion, and Liza Colón-Zayas portrays NYPD detective Jean DeWolff.
+
+In Brand New Day, Jon Bernthal plays Frank Castle / Punisher, who operates from a houseboat named Golden Girl. Florence Pugh plays Yelena Belova, a member of the New Avengers now known as the Black Widow, who uses a New York bathhouse as her office. Mark Ruffalo plays Bruce Banner / Hulk, now a professor of quantum mechanics at Empire State University, who regresses to his Savage Hulk persona, last seen in Avengers: Infinity War (2018). Marisa Tomei appears as May Parker inside a memory.
+
+Smaller roles in Brand New Day include Naomi Watts as the voice of E.V., Parker's AI assistant, Keith David as the narrator of a nature documentary on spiders, and Eman Esfandi as MJ's boyfriend, identified in the subtitles as Paul. Xiaoshuang Fan plays Snow, leader of the Hand ninjas. A scene with Rosario Dawson as Claire Temple was cut from the theatrical release but included in the extended cut re-release, which also adds a post-credits scene with Benedict Wong as Wong and Benedict Cumberbatch as Dr. Stephen Strange.
+
+Adapted from the Wikipedia article [Spider-Man: Brand New Day](https://en.wikipedia.org/w/index.php?title=Spider-Man%3A_Brand_New_Day&oldid=1389378410) (revision 1389378410), CC BY-SA 4.0.

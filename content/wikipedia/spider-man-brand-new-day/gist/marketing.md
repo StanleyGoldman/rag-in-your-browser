@@ -1,0 +1,11 @@
+# Spider-Man: Brand New Day — Marketing
+
+Marketing for Spider-Man: Brand New Day began at Sony's CinemaCon panel in March 2025, where Tom Holland announced the title by video message. On August 1, 2025, known as Spider-Man Day, Sony released an eight-second teaser of the new costume, which has raised webbing and a larger spider logo on the chest. The costume, referred to as the Fresh Start suit, was added as a free update to the video game Marvel's Spider-Man 2 on July 28, 2026.
+
+The first trailer for Brand New Day was released on March 18, 2026, after Sony had fans and content creators release short clips the day before. Sony said it became the most-viewed trailer ever, with 718.6 million views in 24 hours according to market research firm WaveMetrix, passing the film-trailer record of 365 million held by Deadpool & Wolverine in eight hours. WaveMetrix reported more than 1.1 billion views within four days, a first for a film trailer. A second trailer on June 17 gathered 590.8 million views in one week, and a final trailer followed on July 21.
+
+The promotional campaign for Brand New Day included $309 million of media value from promotional partners, the most ever for a film, surpassing the $288 million for Far From Home. Sony partnered with 165 brands, with Little Caesars and McDonald's providing the most value. On June 27, 2026, Sony and Little Caesars opened a replica of Peter Parker's apartment in Greenpoint, Brooklyn, which received 20,000 reservations and promoted a Webberoni pizza.
+
+Sports tie-ins for Brand New Day included a video released at the end of June 2026, with the start of the 2026 FIFA World Cup knockout stage, in which Argentina player Lionel Messi meets Parker in a café while searching for Spider-Man. A Major League Baseball commercial showed Spider-Man with Juan Soto of the New York Mets and mascot Mr. Met at Citi Field. By release, Brand New Day had a social media reach of 2.86 billion according to RelishMix, the most ever recorded, surpassing the 2.4 billion of Avengers: Endgame (2019).
+
+Adapted from the Wikipedia article [Spider-Man: Brand New Day](https://en.wikipedia.org/w/index.php?title=Spider-Man%3A_Brand_New_Day&oldid=1389378410) (revision 1389378410), CC BY-SA 4.0.

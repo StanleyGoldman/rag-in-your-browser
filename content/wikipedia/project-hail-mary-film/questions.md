@@ -1,0 +1,6 @@
+- Who voices the ship’s computer in Project Hail Mary? — Priya Kansara (cast.md)
+- How long was the first test screening of Project Hail Mary? — 3 hours and 45 minutes (filming.md)
+- How many views did the first Project Hail Mary trailer get? — 400 million in its first week (marketing.md)
+- How much did Project Hail Mary gross worldwide? — $685.1 million (box-office.md)
+- What Rotten Tomatoes score did Project Hail Mary receive? — 95% (critical-response.md)
+- Which film ended Project Hail Mary’s run at number one? — The Super Mario Galaxy Movie (box-office.md)

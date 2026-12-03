@@ -1,0 +1,9 @@
+# Cleopatra — Children and successors
+
+Cleopatra's three surviving children, Cleopatra Selene II, Alexander Helios and Ptolemy Philadelphus, were sent to Rome after her suicide in 30 BC, under the guardianship of Octavian's sister Octavia, a former wife of their father. Cleopatra Selene II and Alexander Helios were present in Octavian's Roman triumph in 29 BC, after which the fates of Alexander Helios and Ptolemy Philadelphus are unknown. Octavia arranged the betrothal of Cleopatra Selene II to Juba II, son of the Roman client king Juba I of Numidia.
+
+Cleopatra Selene II, daughter of Cleopatra, married Juba II in 25 BC, and Emperor Augustus installed the couple as the new rulers of Mauretania. Their capital was the old Carthaginian city of Iol, renamed Caesarea Mauretaniae (modern Cherchell, Algeria), where Cleopatra Selene II brought scholars, artists and advisers from her mother's royal court in Alexandria. Cleopatra Selene II named her son Ptolemy in honour of the family's Ptolemaic heritage. Cleopatra Selene II died around 5 BC, and Ptolemy succeeded Juba II when he died in 23/24 AD.
+
+Ptolemy of Mauretania, the son of Cleopatra Selene II, was the last known monarch of the Ptolemaic dynasty. The Roman emperor Caligula had Ptolemy executed in 40 AD, perhaps on the pretence that he had unlawfully minted his own royal coinage and used regalia reserved for the Roman emperor. The 3rd-century Palmyran empress Zenobia claimed descent from Cleopatra. A cult dedicated to Cleopatra still existed as late as 373 AD, when Petesenufe, an Egyptian scribe of the book of Isis, recorded that he had overlaid a figure of Cleopatra with gold.
+
+Adapted from the Wikipedia article [Cleopatra](https://en.wikipedia.org/w/index.php?title=Cleopatra&oldid=1388884012) (revision 1388884012), CC BY-SA 4.0.
