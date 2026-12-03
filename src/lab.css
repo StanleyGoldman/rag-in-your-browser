@@ -42,3 +42,21 @@
 .lab-stale { opacity: 0.5; }
 .lab-stale-note { font-weight: 600; }
 .lab-busy { opacity: 0.6; }
+/* RAG on/off: two columns from 900px, widened past the reading column; stacked, retrieval first, below that. */
+.lab-compare { display: grid; gap: 1.25rem; margin-top: 1rem; }
+@media (min-width: 900px) {
+  .lab-compare { grid-template-columns: 1fr 1fr; width: min(1100px, calc(100vw - 40px)); margin-left: 50%; transform: translateX(-50%); }
+}
+.lab-side { min-width: 0; border-top: 4px solid var(--rule); padding-top: 0.5rem; }
+.lab-side-rag { border-top-color: var(--accent); }
+.lab-side-alone { border-top-color: var(--muted); }
+.lab-chip { display: inline-block; margin: 0.25rem 0 0.5rem; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.95rem; font-weight: 700; }
+.lab-chip-rag { background: var(--accent-wash); color: var(--accent-deep); border: 1px solid var(--accent-border); }
+.lab-chip-alone { background: var(--surface); color: var(--ink-soft); border: 1px solid var(--muted); }
+.lab-sub { font-weight: 600; margin: 0.75rem 0 0.25rem; }
+.lab-side .lab-out { margin-top: 0; }
+/* Stacked, a long prompt would push the model alone's answer far down: it scrolls in its own box. */
+@media (max-width: 899px) {
+  .lab-prompt-out { max-height: 14rem; overflow-y: auto; }
+}
+.lab-waiting { color: var(--muted); font-weight: 400; }

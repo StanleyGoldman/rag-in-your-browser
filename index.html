@@ -110,12 +110,32 @@
 <summary>Every chunk, by score</summary>
 <ol id="lab-ranked" class="lab-log"></ol>
 </details>
-<p id="lab-stale" class="lab-hint lab-stale-note" hidden>The chunks changed since this answer, and the lists and map above are for the new ones. Ask again for an answer from them.</p>
-<h3>The prompt the model sees</h3>
-<pre id="lab-prompt" class="lab-out"></pre>
-<h3>The answer</h3>
+<h3>Two answers: with retrieval and without</h3>
+<p class="lab-hint">Ask sends your question to the same model twice: once with the 3 retrieved chunks in front of it, once alone, as you'd ask a chatbot. Both have thinking off, the same 256-token limit and greedy decoding (the likeliest next token every time), so all that differs is the prompt: the chunks and the instruction to answer only from them. The GPU writes one answer at a time, the one with retrieval first.</p>
+<p id="lab-stale" class="lab-hint lab-stale-note" hidden>The chunks changed since the answer with retrieval, and the lists and map above are for the new ones. Ask again for an answer from them. The model alone's answer still stands: it never saw the chunks.</p>
+<div class="lab-compare">
+<section class="lab-side lab-side-rag" aria-labelledby="lab-rag-title">
+<h4 id="lab-rag-title" class="lab-chip lab-chip-rag">With retrieval (RAG)</h4>
+<p class="lab-hint">The model reads the 3 chunks above, then your question.</p>
+<p id="lab-rag-status" class="lab-status" aria-live="polite">Not asked yet.</p>
+<p class="lab-sub">The answer</p>
 <pre id="lab-answer" class="lab-out" aria-live="polite"></pre>
 <p id="lab-speed" class="mono"></p>
+<p class="lab-sub">The prompt it sees</p>
+<pre id="lab-prompt" class="lab-out lab-prompt-out"></pre>
+</section>
+<section class="lab-side lab-side-alone" aria-labelledby="lab-alone-title">
+<h4 id="lab-alone-title" class="lab-chip lab-chip-alone">The model alone, no retrieval</h4>
+<p class="lab-hint">The model gets only your question: no chunks, no instructions. Your text and the sliders don't change this answer.</p>
+<p id="lab-alone-status" class="lab-status" aria-live="polite">Not asked yet.</p>
+<p class="lab-sub">The answer</p>
+<pre id="lab-alone-answer" class="lab-out" aria-live="polite"></pre>
+<p id="lab-alone-speed" class="mono"></p>
+<p id="lab-alone-saved" class="lab-hint"></p>
+<p class="lab-sub">The prompt it sees</p>
+<pre id="lab-alone-prompt" class="lab-out lab-prompt-out"></pre>
+</section>
+</div>
 </section>
 </div>
 </article>

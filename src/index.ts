@@ -1,14 +1,18 @@
 // The RAG in your browser Lab: check WebGPU, load two models from folders
 // the reader picks (Qwen3 0.6B writes, all-MiniLM-L6-v2 embeds), cut the
 // text into chunks, embed them and the question, retrieve the closest
-// chunks by cosine, show the assembled prompt and stream the answer. Both
+// chunks by cosine, show the assembled prompt and stream the answer; then
+// answer the same question again with no retrieval, side by side. Both
 // models run on the one GPUDevice the Lab opens. Bundled with the vendored
 // Transformers.js by layouts/lab/page.html (js.Build, ESM). The page's
 // markup is that template's; this file only fills it in.
 
-import { env, pipeline, TextStreamer, type FeatureExtractionPipeline, type ProgressInfo, type TextGenerationPipeline } from "../vendor/transformers.web.js";
+import { env, pipeline, TextStreamer, type FeatureExtractionPipeline, type Message, type ProgressInfo, type TextGenerationPipeline } from "../vendor/transformers.web.js";
 import { deviceDescriptor, pickAdapter, type GPU } from "./gpu";
 import {
+  aloneReusable,
+  aloneSaved,
+  buildAloneMessages,
   buildMessages,
   checkFolder,
   chunkText,
@@ -49,6 +53,12 @@ function line(list: HTMLElement, text: string, cls?: string): HTMLLIElement {
   if (cls) li.className = cls;
   list.append(li);
   return li;
+}
+
+/** A step's status line: its text, and lab-good, lab-bad or lab-waiting. */
+function setStatus(target: HTMLElement, text: string, cls = ""): void {
+  target.textContent = text;
+  target.className = `lab-status ${cls}`.trim();
 }
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -100,6 +110,12 @@ export async function mount(root: HTMLElement): Promise<void> {
   const mapStatus = el<HTMLElement>(root, "lab-map-status");
   const map = el<HTMLElement>(root, "lab-map") as unknown as SVGSVGElement;
   const stale = el<HTMLElement>(root, "lab-stale");
+  const ragStatus = el<HTMLElement>(root, "lab-rag-status");
+  const aloneStatus = el<HTMLElement>(root, "lab-alone-status");
+  const alonePrompt = el<HTMLElement>(root, "lab-alone-prompt");
+  const aloneAnswer = el<HTMLElement>(root, "lab-alone-answer");
+  const aloneSpeed = el<HTMLElement>(root, "lab-alone-speed");
+  const aloneSavedLine = el<HTMLElement>(root, "lab-alone-saved");
 
   root.classList.add("lab-running");
 
@@ -173,6 +189,7 @@ export async function mount(root: HTMLElement): Promise<void> {
   const loading = new Set<ModelSpec>();
   let busy = false;
 
+  const SLIDERS_WAIT = "The sliders wait while the model writes its answers: they would re-embed the chunks on the GPU it's using.";
   const ready = () => {
     const wait = [...loading].map((s) => `${s.role} (step ${s.step})`);
     const missing = [!generator && !loading.has(GENERATOR) ? GENERATOR : null, !embedder && !loading.has(EMBEDDER) ? EMBEDDER : null].filter((s) => s !== null);
@@ -182,7 +199,7 @@ export async function mount(root: HTMLElement): Promise<void> {
         : missing.length > 0
           ? `Load ${missing.map((s) => `${s.role} (step ${s.step})`).join(" and ")} first.`
           : busy
-            ? "Answering…"
+            ? "Answering: Ask waits until both answers are written."
             : text.value.trim() === ""
               ? "Add some text to ask about (step 3)."
               : question.value.trim() === ""
@@ -192,8 +209,8 @@ export async function mount(root: HTMLElement): Promise<void> {
     askHint.textContent = why;
     // Re-chunking mid-answer would re-embed on the GPU the generator is using.
     size.disabled = overlap.disabled = busy;
-    if (busy) sliderHint.textContent = "The sliders wait while the model answers.";
-    else if (sliderHint.textContent === "The sliders wait while the model answers.") updateSliders("overlap");
+    if (busy) sliderHint.textContent = SLIDERS_WAIT;
+    else if (sliderHint.textContent === SLIDERS_WAIT) updateSliders("overlap");
   };
 
   /** Step 2a or 2b: check the picked folder, then load its model on the Lab's device. */
@@ -273,6 +290,8 @@ export async function mount(root: HTMLElement): Promise<void> {
     async (p) => {
       await generator?.dispose();
       generator = p;
+      // A different model would answer differently.
+      aloneLast = null;
     },
   );
   modelStep(
@@ -387,6 +406,7 @@ export async function mount(root: HTMLElement): Promise<void> {
 
   const markStale = (on: boolean) => {
     stale.hidden = !on;
+    if (on) setStatus(ragStatus, "Stale: the chunks changed since this answer. Ask again for one from the new chunks.", "lab-waiting");
     prompt.classList.toggle("lab-stale", on);
     answer.classList.toggle("lab-stale", on);
   };
@@ -526,7 +546,7 @@ export async function mount(root: HTMLElement): Promise<void> {
   });
   sample.addEventListener("click", () => {
     text.value = SAMPLE;
-    fileStatus.textContent = `Using the ${SAMPLE_NAME}. Try "When did the storm wreck the boat shed?"`;
+    fileStatus.textContent = `Using the ${SAMPLE_NAME}. Try "Who was the first keeper of the Harbor Point lighthouse, and how long did she keep the light?" Name the lighthouse: the model alone has no other way to know which one you mean. For retrieval by meaning, try "When did the storm wreck the boat shed?"`;
     rechunk();
     scheduleMap(0);
   });
@@ -562,74 +582,126 @@ export async function mount(root: HTMLElement): Promise<void> {
   };
 
   let firstAnswer = true;
-  /** The chunks the shown answer was retrieved from. */
+  /** The chunks the shown answer with retrieval was retrieved from. */
   let askedWith: Chunk[] | null = null;
-  const tick = ticker(speed);
+  /** The model alone's last answer: reused for the same question, since its prompt is the question alone and decoding is greedy. */
+  let aloneLast: { question: string; promptTokens: number; firstMs: number } | null = null;
+  const ragTick = ticker(speed);
+  const aloneTick = ticker(aloneSpeed);
+
+  type Run = { promptTokens: number; firstMs: number };
+  /** Writes one answer from `messages` into `out`, streaming, with its prompt shown in `shown` and its speed in `speedEl`. */
+  async function write(messages: Message[], shown: HTMLElement, out: HTMLElement, speedEl: HTMLElement, tick: ReturnType<typeof ticker>): Promise<Run> {
+    const gen = generator!;
+    // The same call, with the same options, that the pipeline makes from these messages.
+    const options = { enable_thinking: false };
+    const promptText = gen.tokenizer.apply_chat_template(messages, { tokenize: false, add_generation_prompt: true, ...options });
+    shown.textContent = promptText;
+    const promptTokens = gen.tokenizer.encode(promptText, { add_special_tokens: false }).length;
+    tick.start(firstAnswer ? `Reading the prompt, ${promptTokens} tokens (the first answer takes longest while the GPU compiles its shaders)…` : `Reading the prompt, ${promptTokens} tokens…`);
+    let tokens = 0;
+    let first = 0;
+    const streamer = new TextStreamer(gen.tokenizer, {
+      skip_prompt: true,
+      skip_special_tokens: true,
+      callback_function: (t) => {
+        out.textContent += t;
+      },
+      token_callback_function: () => {
+        if (tokens++ === 0) {
+          first = performance.now();
+          tick.stop();
+          speedEl.textContent = "Writing…";
+        }
+      },
+    });
+    const started = performance.now();
+    try {
+      await gen(messages, { max_new_tokens: 256, do_sample: false, streamer, tokenizer_encode_kwargs: options });
+    } finally {
+      tick.stop();
+    }
+    firstAnswer = false;
+    const end = performance.now();
+    const decode = tokens > 1 ? tokensPerSecond(tokens - 1, end - first) : 0;
+    speedEl.textContent = `${tokens} tokens in ${seconds(end - started)} s: the first after ${seconds(first - started)} s, then ${decode} tok/s.`;
+    return { promptTokens, firstMs: first - started };
+  }
+
   ask.addEventListener("click", async () => {
     if (!generator || !embedder) return;
     busy = true;
     ready();
+    const qText = question.value.trim();
+    const reuse = aloneReusable(aloneLast, qText);
     retrieved.replaceChildren();
     ranked.replaceChildren();
     prompt.textContent = "";
     answer.textContent = "";
     speed.textContent = "";
     markStale(false);
+    setStatus(ragStatus, "Retrieving: embedding the question and ranking the chunks…");
+    if (reuse) {
+      setStatus(aloneStatus, "Same question as last time: the same prompt gives the same answer (greedy decoding), so it's reused rather than written again.", "lab-waiting");
+    } else {
+      alonePrompt.textContent = "";
+      aloneAnswer.textContent = "";
+      aloneSpeed.textContent = "";
+      aloneSavedLine.textContent = "";
+      setStatus(aloneStatus, "Waiting: the GPU writes one answer at a time, and this one comes second.", "lab-waiting");
+    }
+    let current: HTMLElement = ragStatus;
     try {
       window.clearTimeout(mapTimer);
       const { cs, done } = embeddings();
       const vectors = await done;
       if (!vectors) {
         embedStatus.textContent = "The text changed while it was being embedded. Ask again.";
+        setStatus(ragStatus, "The text changed while it was being embedded. Ask again.");
+        if (!reuse) setStatus(aloneStatus, "Not asked: Ask again.");
         return;
       }
-      const qText = question.value.trim();
       const qStarted = performance.now();
       const [q] = await embed([qText]);
-      embedStatus.textContent = `The question took ${(performance.now() - qStarted).toFixed(0)} ms to embed; the ${cs.length} chunks' embeddings are from step 3.`;
+      const embedMs = performance.now() - qStarted;
+      embedStatus.textContent = `The question took ${embedMs.toFixed(0)} ms to embed; the ${cs.length} chunks' embeddings are from step 3.`;
       lastQuestion = { text: qText, vector: q };
       askedWith = cs;
 
       const all = rank(cs, vectors, q);
+      const retrievalMs = performance.now() - qStarted;
       showRanked(all);
       drawMap(cs, vectors, all, q);
       const top = all.slice(0, TOP_K);
 
-      const messages = buildMessages(
-        top.map((r) => r.text),
-        question.value,
+      setStatus(ragStatus, "Writing this answer now.");
+      const rag = await write(
+        buildMessages(
+          top.map((r) => r.text),
+          qText,
+        ),
+        prompt,
+        answer,
+        speed,
+        ragTick,
       );
-      // The same call, with the same options, that the pipeline makes from these messages.
-      const options = { enable_thinking: false };
-      prompt.textContent = generator.tokenizer.apply_chat_template(messages, { tokenize: false, add_generation_prompt: true, ...options });
+      setStatus(ragStatus, "Written.", "lab-good");
 
-      tick.start(firstAnswer ? "Reading the prompt (the first answer takes longest while the GPU compiles its shaders)…" : "Reading the prompt…");
-      let tokens = 0;
-      let first = 0;
-      const streamer = new TextStreamer(generator.tokenizer, {
-        skip_prompt: true,
-        skip_special_tokens: true,
-        callback_function: (t) => {
-          answer.textContent += t;
-        },
-        token_callback_function: () => {
-          if (tokens++ === 0) {
-            first = performance.now();
-            tick.stop();
-            speed.textContent = "Writing the answer…";
-          }
-        },
-      });
-      const started = performance.now();
-      await generator(messages, { max_new_tokens: 256, do_sample: false, streamer, tokenizer_encode_kwargs: options });
-      tick.stop();
-      firstAnswer = false;
-      const end = performance.now();
-      const decode = tokens > 1 ? tokensPerSecond(tokens - 1, end - first) : 0;
-      speed.textContent = `${tokens} tokens in ${seconds(end - started)} s: ${decode} tok/s after the first token, which took ${seconds(first - started)} s.`;
+      if (!reuse) {
+        current = aloneStatus;
+        setStatus(aloneStatus, "Writing this answer now.");
+        const alone = await write(buildAloneMessages(qText), alonePrompt, aloneAnswer, aloneSpeed, aloneTick);
+        aloneLast = { question: qText, promptTokens: alone.promptTokens, firstMs: alone.firstMs };
+        setStatus(aloneStatus, "Written.", "lab-good");
+      } else {
+        setStatus(aloneStatus, "Reused from the last time you asked this question: the same prompt gives the same answer (greedy decoding).", "lab-good");
+      }
+      if (aloneLast) {
+        aloneSavedLine.textContent = aloneSaved({ retrievalMs, ragPromptTokens: rag.promptTokens, alonePromptTokens: aloneLast.promptTokens, ragFirstMs: rag.firstMs, aloneFirstMs: aloneLast.firstMs });
+      }
     } catch (err) {
-      tick.stop();
-      speed.textContent = `Failed: ${message(err)}`;
+      setStatus(current, `Failed: ${message(err)}`, "lab-bad");
+      if (current === ragStatus && !reuse) setStatus(aloneStatus, "Not asked, since the answer with retrieval failed.");
       console.error(err);
     } finally {
       busy = false;

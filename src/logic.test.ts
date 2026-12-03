@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkText, cosine, EMBEDDER, folderFiles, formatBytes, formatScore, GENERATOR, isTextFile, modelPath, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
+import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkText, cosine, EMBEDDER, folderFiles, formatBytes, formatScore, GENERATOR, isTextFile, modelPath, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
 import { SAMPLE } from "./sample";
 
 test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs", () => {
@@ -82,6 +82,24 @@ test("buildMessages puts the paragraphs, then the question, in one user message"
     { role: "system", content: SYSTEM_PROMPT },
     { role: "user", content: "Context:\n\nA.\n\nB.\n\nQuestion: Why?" },
   ]);
+});
+
+test("buildAloneMessages sends the bare question: no system message, no context", () => {
+  expect(buildAloneMessages(" When did the storm wreck the boat shed? ")).toEqual([{ role: "user", content: "When did the storm wreck the boat shed?" }]);
+});
+
+test("aloneReusable: the model alone's answer depends on the question only, so the same question reuses it", () => {
+  expect(aloneReusable(null, "Why?")).toBe(false);
+  expect(aloneReusable({ question: "Why?" }, " Why? ")).toBe(true);
+  expect(aloneReusable({ question: "Why?" }, "Why not?")).toBe(false);
+  expect(aloneReusable({ question: "Why?" }, "why?")).toBe(false);
+});
+
+test("aloneSaved says what the model alone skipped: retrieval and most of the prompt", () => {
+  expect(aloneSaved({ retrievalMs: 24.6, ragPromptTokens: 412, alonePromptTokens: 21, ragFirstMs: 4500, aloneFirstMs: 640 })).toBe(
+    "It skipped retrieval (embedding the question and ranking the chunks, 25 ms) and read 21 prompt tokens instead of 412, so its first token came 3.9 s sooner (0.6 s against 4.5 s).",
+  );
+  expect(aloneSaved({ retrievalMs: 3, ragPromptTokens: 300, alonePromptTokens: 20, ragFirstMs: 800, aloneFirstMs: 1100 })).toMatch(/so its first token came 0.3 s later \(1.1 s against 0.8 s\)\.$/);
 });
 
 test("folderFiles keys each file by its path with the top folder stripped", () => {

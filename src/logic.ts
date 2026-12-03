@@ -107,6 +107,30 @@ export function buildMessages(paragraphs: string[], question: string): Message[]
   ];
 }
 
+/** The model alone: the question as the only message, as it would go to a chatbot. No system message, since ours is about a context. */
+export function buildAloneMessages(question: string): Message[] {
+  return [{ role: "user", content: question.trim() }];
+}
+
+/**
+ * Whether the model alone's last answer stands for `question`. Its prompt is
+ * the question alone and decoding is greedy (the likeliest token every time),
+ * so the same question gives the same answer, whatever the text or sliders.
+ */
+export function aloneReusable(last: { question: string } | null, question: string): boolean {
+  return last !== null && last.question === question.trim();
+}
+
+/** What the model alone's run saved against the run with retrieval, for the page. */
+export function aloneSaved(r: { retrievalMs: number; ragPromptTokens: number; alonePromptTokens: number; ragFirstMs: number; aloneFirstMs: number }): string {
+  const s = (ms: number) => (ms / 1000).toFixed(1);
+  const gap = r.ragFirstMs - r.aloneFirstMs;
+  return (
+    `It skipped retrieval (embedding the question and ranking the chunks, ${r.retrievalMs.toFixed(0)} ms) and read ${r.alonePromptTokens} prompt tokens instead of ${r.ragPromptTokens}, ` +
+    `so its first token came ${s(Math.abs(gap))} s ${gap >= 0 ? "sooner" : "later"} (${s(r.aloneFirstMs)} s against ${s(r.ragFirstMs)} s).`
+  );
+}
+
 /** A picked file: the browser's webkitRelativePath ("qwen3-0.6b/onnx/model.onnx") and the file. */
 export type Picked<F> = { path: string; file: F };
 
