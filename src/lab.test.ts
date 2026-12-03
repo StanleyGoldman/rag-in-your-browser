@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { F16, fakeRuntime } from "./fake-runtime";
 import { mount } from "./lab";
 import { RELIEF_MARGIN } from "./map";
-import { EMBEDDERS, GENERATOR, GENERATORS, MAP_MAX_ZOOM } from "./logic";
+import { aboutSize, EMBEDDER, EMBEDDERS, GENERATOR, GENERATORS, MAP_MAX_ZOOM, modelSize } from "./logic";
 import type { Runtime } from "./runtime";
 import { TEST_GISTS } from "./test-gists";
 
@@ -39,7 +39,7 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   const r = await mounted(fakeRuntime().runtime);
   // Six numbered stages on one sideways strip, the models first; a pill in the header for each.
   // Each heading says what happens there; each pill is a short name for it.
-  expect([...r.querySelectorAll(".lab-strip .lab-step > h2")].map(text)).toEqual(["1 Get the two models", "2 Add the text to search", "3 Cut the text into chunks", "4 Ask, and find the closest chunks", "5 The answer from those chunks", "6 The answer without them"]);
+  expect([...r.querySelectorAll(".lab-strip .lab-step > h2")].map(text)).toEqual(["1 Get the two models", "2 Add the text to search", "3 Cut the text into chunks", "4 Ask, and find the closest chunks", "5 The answer with the chunks", "6 The answer from the model alone"]);
   expect([...r.querySelectorAll("nav .lab-pill")].map(text)).toEqual(["1 Models", "2 Your files", "3 Chunks", "4 Ask and retrieve", "5 With retrieval", "6 The model alone"]);
   // Stages 5 and 6 share one grid, so their answers and prompts line up; each side's timing lines sit in one row.
   expect([...r.querySelectorAll(".lab-strip > .lab-pair > .lab-step")].map((s) => s.id)).toEqual(["lab-stage-5", "lab-stage-6"]);
@@ -70,7 +70,7 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   expect(r.querySelector("#lab-panels")).not.toBeNull();
   // The header says what the whole Lab does, above every stage, in a fold that starts open.
   expect(text(r.querySelector("header .lab-title")!)).toBe("RAG in your browser");
-  expect(text(r.querySelector("header .lab-intro")!)).toContain("This Lab runs retrieval-augmented generation (RAG) end to end in this tab.");
+  expect(text(r.querySelector("header .lab-intro")!)).toContain("This Lab runs retrieval-augmented generation (RAG) in your browser, on your GPU.");
   expect(text(r.querySelector(".lab-step")!)).toContain("WebGPU is ready");
   // No version line on the page: the header's "i" opens a card that names it (src/version.ts; "dev" unstamped).
   expect(r.querySelector(".lab-version")).toBeNull();
@@ -124,9 +124,9 @@ test("stage 1 holds both models in one panel: the download first, said once, the
   expect(downloads.map(text)).toEqual(["Download · 578.9 MB", "Download · 91.1 MB"]);
   // Each button names its model, since both rows read "Download".
   expect(downloads.map((b) => text(r.querySelector(`#${b.getAttribute("aria-describedby")}`)!))).toEqual(["1a. The generator", "1b. The embedder"]);
-  // Where the files come from, and on what terms, is said once for both.
+  // Where the files come from is said once for both.
   const panel = r.querySelector(".lab-models")!;
-  expect(text(panel).match(/sees your IP address/g)).toHaveLength(1);
+  expect(text(panel).match(/from Hugging Face/g)).toHaveLength(1);
   expect(text(panel)).toMatch(/recommended/i);
   // One folder section for both pickers, after the downloads, closed.
   const folders = [...r.querySelectorAll<HTMLInputElement>("#lab-stage-1 input[type=file][webkitdirectory]")];
@@ -136,10 +136,9 @@ test("stage 1 holds both models in one panel: the download first, said once, the
   const [section] = details;
   expect(section!.open).toBe(false);
   expect(text(section!.querySelector("summary")!)).toMatch(/already have/i);
-  // The summary asks once; the text under it doesn't ask again, and names the split weights' second file.
+  // The summary asks once; the text under it doesn't ask again.
   const body = text(section!).replace(text(section!.querySelector("summary")!), "");
   expect(body).not.toMatch(/already/i);
-  expect(body).toContain(".onnx_data");
   for (const d of downloads) expect(d.compareDocumentPosition(section!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   // The hf commands are behind the folder path too.
   for (const code of [...r.querySelectorAll("code")].filter((c) => text(c).startsWith("hf download"))) expect(code.closest("details")?.open).toBe(false);
@@ -363,7 +362,7 @@ test("files: a sample is a pinned gist, which replaces the files and lists its d
   await useSample(r, 0);
   expect(listed(r)).toHaveLength(1);
   expect(fetched).toContain(`https://api.github.com/gists/${TEST_GISTS[0].id}/${TEST_GISTS[0].revision}`);
-  expect(text(r.querySelector("#lab-file-status")!)).toBe('Using the sample "Harbor Point lighthouse", one file. A made-up lighthouse. Questions to try:');
+  expect(text(r.querySelector("#lab-file-status")!)).toBe('Using the sample "Harbor Point lighthouse": one file summarized from Wikipedia, CC BY-SA 4.0. Questions to try:');
   const prompts = () => [...r.querySelectorAll("#lab-sample-prompts .lab-prompt-text")].map(text);
   expect(prompts()).toEqual(["When did the storm wreck the boat shed?", "Who was the first keeper of the Harbor Point lighthouse?"]);
   // Each is a numbered row that ends with its own Ask button.
@@ -845,15 +844,8 @@ test("an embedder folder's list says which pooling and labels it loads with, and
   pickModelFolder(r, "emb", "bge-old", { "config.json": "{}", "tokenizer.json": "{}", "tokenizer_config.json": "{}", "onnx/model.onnx": 10 });
   await vi.waitFor(() => expect(text(r)).toContain('Loaded "bge-old" from your disk'));
   const check = text(r.querySelector("#lab-emb-check")!);
-  expect(check).toContain("Pooling: the mean of every token, a guess: the folder has no 1_Pooling/config.json.");
-  expect(check).toContain("Labels: none, a guess: the folder has no config_sentence_transformers.json.");
-});
-
-test("the folder section says what an embedder folder without its sentence-transformers files gets", async () => {
-  const r = await mounted(fakeRuntime().runtime);
-  const section = r.querySelector("#lab-stage-1 details.lab-folder")!;
-  expect(text(section)).toContain("1_Pooling/config.json");
-  expect(text(section)).toContain("config_sentence_transformers.json");
+  expect(check).toContain("Pooling: the mean of every token, a guess: the folder has no 1_Pooling/config.json. If the guess is wrong, retrieval finds worse chunks.");
+  expect(check).toContain("Labels: none, a guess: the folder has no config_sentence_transformers.json. If the guess is wrong, retrieval finds worse chunks.");
 });
 
 test("a generator folder without a chat template says why it can't load", async () => {
@@ -879,7 +871,7 @@ test("the embedder's labels go before the chunks and the question, and the map s
   await useSample(r, 0);
   await vi.waitFor(() => expect(seen.length).toBeGreaterThan(3));
   expect(seen.every((t) => t.startsWith("passage: "))).toBe(true);
-  await vi.waitFor(() => expect(text(r.querySelector("#lab-map-caption")!)).toContain("turns each chunk into 4 numbers"));
+  await vi.waitFor(() => expect(text(r.querySelector("#lab-map-help")!)).toContain("turns each chunk into 4 numbers"));
   typeInto(r.querySelector<HTMLInputElement>("#lab-question")!, "Who kept the light?");
   r.querySelector<HTMLButtonElement>("#lab-ask")!.click();
   await vi.waitFor(() => expect(seen).toContain("query: Who kept the light?"));
@@ -954,21 +946,22 @@ test("under each menu, a blurb says what the chosen model is and how big", async
   expect(about("emb")).toMatch(/^137 million parameters\. .*Nomic/);
 });
 
-const HUB_HINT =
-  "Recommended: download both from Hugging Face. Nothing downloads until you press a button. Each model comes from huggingface.co at a fixed version, and the large files from its CDN (hf.co), which sees your IP address as with any download. Each model you download stays in this browser until you press its Remove, so switching back to it doesn't download it again.";
+/** Stage 1's download hint, with the two chosen models' size in all. */
+const hubHint = (total: string) => `Recommended: download both from Hugging Face, about ${total} in all. Nothing downloads until you press a button. A model stays in this browser until you press its Remove.`;
 
-test("stage 1's download hint says where the files come from once, for any model, without repo names", async () => {
+test("stage 1's download hint says where the files come from once, with the chosen models' size in all, without repo names", async () => {
   const r = await mounted(fakeRuntime().runtime);
   const hint = () => text(r.querySelector(".lab-models > .lab-hint")!).trim();
-  expect(hint()).toBe(HUB_HINT);
+  expect(hint()).toBe(hubHint("670 MB"));
   choose(r, "gen", "gemma3-1b");
-  expect(hint()).toBe(HUB_HINT);
+  expect(hint()).toBe(hubHint(aboutSize(modelSize(GENERATORS.find((g) => g.id === "gemma3-1b")!) + modelSize(EMBEDDER))));
+  expect(hint()).not.toBe(hubHint("670 MB"));
 });
 
 test("the download hint adds the memory warning for the chosen generator on a device that reports little memory", async () => {
   const r = await mounted(fakeRuntime({ deviceMemory: 2 }).runtime);
   const hint = () => text(r.querySelector(".lab-models > .lab-hint")!).trim();
-  expect(hint()).toBe(`${HUB_HINT} This device reports 2 GB of memory. The download may finish but the load fail: the generator needs about 1 GB free for the GPU.`);
+  expect(hint()).toBe(`${hubHint("670 MB")} This device reports 2 GB of memory. The download may finish but the load fail: the generator needs about 1 GB free for the GPU.`);
   choose(r, "gen", "gemma3-1b");
   expect(hint()).toMatch(/needs about 1\.5 GB free/);
 });

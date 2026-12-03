@@ -24,7 +24,7 @@ Most topics are from 2025–2026, after the default generator (Qwen3 0.6B) was t
 
 `<Topic> — N sections summarized from Wikipedia (revision R), CC BY-SA 4.0. Try: <q1> | <q2> | <q3>`
 
-The Lab shows the text before " Try: " as the lead line and splits the rest on every `|` into questions, so a question can't contain `|`. The questions are the `questions` in `topics.json`, chosen from the candidates in `questions.md`: each has a short answer found in exactly one file, and for the 2026 topics one the bare model can't know.
+The Lab splits the text after " Try: " on every `|` into questions, so a question can't contain `|`. It doesn't show a sample's text before " Try: ": for a sample it writes its own lead line, `Using the sample "<Topic>": N files summarized from Wikipedia, CC BY-SA 4.0.` A gist loaded by its link shows that text as it is. The questions are the `questions` in `topics.json`, chosen from the candidates in `questions.md`: each has a short answer found in exactly one file, and for the 2026 topics one the bare model can't know.
 
 ## Rebuilding
 
