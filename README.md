@@ -2,7 +2,7 @@
 
 Retrieval-augmented generation (RAG), run end to end in a browser tab. The Lab cuts your files into chunks, embeds them with a small embedding model ([all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2) by default), finds the chunks closest in meaning to your question, puts them into a prompt, and a small language model ([Qwen3 0.6B](https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX) by default) writes the answer on your GPU. It then asks the same model the same question with no retrieval, so the two answers sit side by side. Nothing you paste leaves your browser.
 
-![The Lab after a question about the several-file sample: the header with the title, the chain of six stages and the "What this is" fold, closed; stage 3's map of the chunks, coloured by file, with lines from the question to the 3 chunks it retrieved; stage 4's ranked chunks and their scores; and, cut off at the right, stage 5's answer with retrieval, "November", and the prompt the model read.](docs/screenshot.png)
+![The Lab after a question about the several-file sample: the header with the title, the chain of six stages with stage 3 lit green, and the "What this is" fold, closed; stage 3's map of the chunks, coloured by file over shaded relief, with dashed lines from the question (Q) to the 3 chunks it retrieved; and stage 4's panels for those 3 chunks, each with its score bar, file, how its place on the map compares with its score, and its text with the question's words marked.](docs/screenshot.png)
 
 _Stages 3 to 6 after the question "When is the water shut off for the winter?" on the several-file sample, run on WebGPU in Chrome. With retrieval the model answers November, from `notes/calendar.md`; alone, in stage 6, it guesses December._
 

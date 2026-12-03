@@ -326,8 +326,9 @@
 .lab-panel-bar { height: 4px; border-radius: 2px; background: var(--lab-code-wash); overflow: hidden; }
 .lab-panel-fill { height: 100%; width: 0; border-radius: 2px; background: var(--lab-ink-soft); }
 .lab-panel-top .lab-panel-fill { background: var(--lab-accent); }
-.lab-panel-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--lab-muted); }
-.lab-panel-swatch { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--lab-dot, var(--lab-ink-soft)); }
+/* Plain text, so a long file name wraps after the swatch instead of pushing it onto a line of its own. */
+.lab-panel-meta { margin: 0; font-size: 12px; line-height: 1.5; color: var(--lab-muted); }
+.lab-panel-swatch { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 0; background: var(--lab-dot, var(--lab-ink-soft)); }
 .lab-panel-agree { color: var(--lab-good); }
 .lab-panel-disagree { color: var(--lab-accent-deep); }
 .lab-panel-text { margin: 0; font-size: 13px; line-height: 1.45; color: var(--lab-ink); overflow-wrap: anywhere; }
@@ -430,10 +431,7 @@
 .lab-map-legend li { display: flex; align-items: center; min-width: 0; overflow-wrap: anywhere; }
 .lab-map-legend .lab-swatch { margin-right: 6px; }
 
-/* Zooming the map: buttons above it; a drag pans it, so its cursor says so. Once zoomed, a finger on it pans the map, not the page. */
+/* Zooming the map: buttons above it. The map's cursor and touch rules are with its look, above. */
 .lab-map-tools { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
 .lab-btn-icon { justify-content: center; width: 36px; padding: 0; font-size: 18px; }
 #lab-zoom-level { margin-left: 4px; font-size: var(--lab-size-small); color: var(--lab-ink-soft); }
-.lab-map svg { cursor: grab; touch-action: pan-x pan-y; }
-.lab-map svg.lab-map-zoomed { touch-action: none; }
-.lab-map svg.lab-map-dragging { cursor: grabbing; }
