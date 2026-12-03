@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
+import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapHeight, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
 import { GARDEN, SAMPLE } from "./sample";
 
 test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs", () => {
@@ -656,4 +656,12 @@ test("every listed model has a short blurb: who made it, its size and what sets 
   }
   expect(modelBlurb(GENERATOR)).toBe(`0.6 billion parameters. ${GENERATOR.about}`);
   expect(modelBlurb(EMBEDDER)).toMatch(/^23 million parameters\. .*256 word pieces/);
+});
+
+test("mapHeight: 0.7 of the width when there's room, the room when there isn't, never flatter than 0.45 or 240px", () => {
+  expect(mapHeight(800, null)).toBe(560);
+  expect(mapHeight(800, 900)).toBe(560);
+  expect(mapHeight(800, 420)).toBe(420);
+  expect(mapHeight(800, 100)).toBe(360);
+  expect(mapHeight(400, 100)).toBe(240);
 });

@@ -709,6 +709,18 @@ export type LabelSpot = { x: number; y: number; anchor: "start" | "end" };
 /** The map's zoom range: 1 shows every chunk. */
 export const MAP_MAX_ZOOM = 40;
 
+/**
+ * The map's height for a width and the room under its top in its stage (null
+ * when the stage isn't laid out): 0.7 of the width, but no more than the room,
+ * so the question and its chunks show without scrolling the stage. It never
+ * gets flatter than 0.45 of the width, or 240px.
+ */
+export function mapHeight(width: number, room: number | null): number {
+  const tall = Math.round(width * 0.7);
+  if (room === null) return tall;
+  return Math.min(tall, Math.max(room, 240, Math.round(width * 0.45)));
+}
+
 /** Each chunk's place by distance from the question on the map (2 axes only), in chunk order: 1 = nearest. */
 export function mapRanks(points: readonly (readonly [number, number])[], q: readonly [number, number]): number[] {
   const d = points.map((p) => Math.hypot(p[0] - q[0], p[1] - q[1]));

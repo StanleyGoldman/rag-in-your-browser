@@ -16,7 +16,7 @@ import { select } from "d3-selection";
 import { timer, type Timer } from "d3-timer";
 import "d3-transition";
 import { zoom as d3zoom, zoomIdentity, type D3ZoomEvent, type ZoomTransform } from "d3-zoom";
-import { MAP_MAX_ZOOM, placeLabels, plotScale, reliefStep, RELIEF_STEPS, TOP_K } from "./logic";
+import { MAP_MAX_ZOOM, mapHeight, placeLabels, plotScale, reliefStep, RELIEF_STEPS, TOP_K } from "./logic";
 
 /** One chunk on the map. `key` stays the same across a re-chunk while the chunk's text does, so its dot glides. */
 export type MapItem = {
@@ -60,6 +60,8 @@ const PAD = 34;
 type Pt = [number, number];
 type Placed = MapItem & { x: number; y: number; a: number };
 
+/** Space kept under the map inside its stage: the map box's padding and the stage's. */
+const MAP_BOTTOM_ROOM = 36;
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** A d3-contour polygon set as an SVG path. */
 const pathOf = (polys: number[][][][]) => polys.map((poly) => poly.map((ring) => `M${ring.map((p) => `${+p[0].toFixed(1)},${+p[1].toFixed(1)}`).join("L")}Z`).join("")).join("");
@@ -84,9 +86,15 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void) 
   let goal: ZoomTransform = zoomIdentity;
   let lit: number | null = null;
 
+  /** The stage the map sits in: it scrolls on its own, and the map fits in what it shows. */
+  const stage = svg.closest<HTMLElement>(".lab-step");
+  /** The map's height fits the room between its top and the stage's bottom (mapHeight says how). */
   const measure = () => {
     W = Math.max(280, Math.round(svg.getBoundingClientRect().width || 400));
-    H = Math.round(W * 0.7);
+    if (stage && stage.clientHeight > 0) {
+      const top = svg.getBoundingClientRect().top - stage.getBoundingClientRect().top + stage.scrollTop;
+      H = mapHeight(W, Math.floor(stage.clientHeight - top - MAP_BOTTOM_ROOM));
+    } else H = mapHeight(W, null);
   };
   const box = (): [[number, number], [number, number]] => [
     [0, 0],
@@ -145,14 +153,17 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void) 
   });
   svg.addEventListener("pointerleave", () => setLit(null, true));
 
-  new ResizeObserver(() => {
-    const was = W;
+  // The map is redrawn when it gets wider or narrower, or its stage taller or shorter (a window resized, the intro fold opened or closed).
+  const resized = new ResizeObserver(() => {
+    const [w, h] = [W, H];
     measure();
-    if (W !== was) {
+    if (W !== w || H !== h) {
       zoom.translateExtent(box());
       frame(performance.now());
     }
-  }).observe(svg);
+  });
+  resized.observe(svg);
+  if (stage) resized.observe(stage);
 
   function setLit(i: number | null, fromMap: boolean) {
     if (i === lit) return;

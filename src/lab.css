@@ -129,7 +129,7 @@
 */
 .lab-strip { position: relative; container-type: inline-size; display: flex; gap: 14px; min-height: 0; overflow-x: auto; padding: 14px 14px 36px; scroll-snap-type: x proximity; scroll-padding: 14px; }
 .lab-step { box-sizing: border-box; flex: 0 0 min(520px, 100cqw); overflow-y: auto; scroll-snap-align: start; padding: 0 20px 20px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-surface); }
-/* Stages 3 and 4 are wider: the map, stage 3's main sight, fills the width (lab.ts sizes it to the width it gets), and stage 4 lists the chunks it finds there. */
+/* Stages 3 and 4 are wider: the map, stage 3's main sight, fills the width (map.ts sizes it to the width it gets, and no taller than the stage shows below its top), and stage 4 lists the chunks it finds there. */
 .lab-stage-wide { flex-basis: min(720px, 100cqw); }
 #lab-stage-3 { flex-basis: min(960px, 100cqw); }
 .lab-step > h2 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 16px 0 10px; border-bottom: 1px solid var(--lab-rule); background: var(--lab-surface); }
