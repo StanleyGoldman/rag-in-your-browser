@@ -816,6 +816,21 @@ export function plotScale(points: [number, number][], { width, height, pad }: { 
   return ([x, y]) => [width / 2 + (x - cx) * k, height / 2 - (y - cy) * k];
 }
 
+/** A uniform scale and shift on the map: a point (x, y) goes to (x × k + dx, y × k + dy). */
+export type MapFit = { k: number; dx: number; dy: number };
+
+/**
+ * The fit that puts `bounds` ([[x0, y0], [x1, y1]]) in the middle of a `width` × `height` box,
+ * `margin` inside every edge. It only ever shrinks (k ≤ 1): it pulls in what pokes past the
+ * edges, the outer contour rings, and never blows a small picture up.
+ */
+export function fitBounds(bounds: [[number, number], [number, number]], { width, height, margin }: { width: number; height: number; margin: number }): MapFit {
+  const [[x0, y0], [x1, y1]] = bounds;
+  const room = (span: number, size: number) => (span > 0 ? Math.max(0, size - 2 * margin) / span : Infinity);
+  const k = Math.min(1, room(x1 - x0, width), room(y1 - y0, height));
+  return { k, dx: width / 2 - ((x0 + x1) / 2) * k, dy: height / 2 - ((y0 + y1) / 2) * k };
+}
+
 /** The chunk-size slider's range, in words. Above about 190 words MiniLM reads only a chunk's start (256 word pieces). */
 export const SIZE_RANGE = { min: 10, max: 200, step: 10 };
 /** The overlap slider's step; its range is 0 to half the size. */

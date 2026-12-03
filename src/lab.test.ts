@@ -3,6 +3,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { F16, fakeRuntime } from "./fake-runtime";
 import { mount } from "./lab";
+import { RELIEF_MARGIN } from "./map";
 import { EMBEDDERS, GENERATOR, GENERATORS, MAP_MAX_ZOOM } from "./logic";
 import type { Runtime } from "./runtime";
 import { TEST_GISTS } from "./test-gists";
@@ -533,6 +534,77 @@ test("hovering a dot lights its panel, and hovering a panel lights its dot", asy
   r.querySelector("#lab-panels")!.dispatchEvent(new Event("pointerleave"));
   expect(litDots()).toEqual([]);
   expect(litPanels()).toEqual([]);
+});
+
+test("clicking a dot brings its panel into view: stage 4 jumps to it, then the strip glides to stage 4", async () => {
+  const r = await withSample();
+  await askIt(r, "When did the storm wreck the boat shed?");
+  const strip = r.querySelector<HTMLElement>(".lab-strip")!;
+  const stage = r.querySelector<HTMLElement>("#lab-stage-4")!;
+  const panel = r.querySelector<HTMLElement>('.lab-panel[data-i="5"]')!;
+  // happy-dom lays nothing out: put the panel 600px down a stage scrolled 100px, and stage 4 400px along the strip.
+  panel.getBoundingClientRect = () => ({ top: 600 }) as DOMRect;
+  stage.getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
+  stage.scrollTop = 100;
+  // The stage's heading sticks to its top: the panel goes 12px under it.
+  Object.defineProperty(stage.querySelector("h2")!, "offsetHeight", { value: 50 });
+  Object.defineProperty(stage, "offsetLeft", { value: 414 });
+  Object.defineProperty(r.querySelector("#lab-stage-1")!, "offsetLeft", { value: 14 });
+  const stageScroll = vi.spyOn(stage, "scrollTo").mockImplementation(() => {});
+  const stripScroll = vi.spyOn(strip, "scrollTo").mockImplementation(() => {});
+  const dot = r.querySelector('#lab-map .lab-pt[data-i="5"] .lab-map-hit')!;
+  const press = (x: number) => dot.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: x, clientY: 50 }));
+  const click = (x: number) => dot.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x, clientY: 50 }));
+
+  // A press that moved before it lifted panned the map: it isn't a click on the dot.
+  press(100);
+  click(130);
+  expect(stageScroll).not.toHaveBeenCalled();
+  expect(stripScroll).not.toHaveBeenCalled();
+
+  press(100);
+  click(101);
+  // The stage jumps (a smooth scroll there would cancel the strip's in Chrome); only the strip glides.
+  expect(stageScroll).toHaveBeenCalledWith({ top: 600 - 100 + 100 - 50 - 12, behavior: "instant" });
+  expect(stripScroll).toHaveBeenCalledWith({ left: 400, behavior: "smooth" });
+  expect(stageScroll.mock.invocationCallOrder[0]).toBeLessThan(stripScroll.mock.invocationCallOrder[0]);
+  expect(r.querySelector('nav .lab-pill[aria-current="step"]')!.getAttribute("data-stage")).toBe("4");
+  expect([...r.querySelectorAll<HTMLElement>(".lab-panel.lab-lit")].map((p) => p.dataset.i)).toEqual(["5"]);
+});
+
+test("at zoom 1 the map's frame is a margin around the outer contour rings, not the farthest dots", async () => {
+  const r = await withSample();
+  await askIt(r, "When did the storm wreck the boat shed?");
+  // Let the dots and the question settle where they belong.
+  await new Promise((done) => setTimeout(done, 900));
+  const svg = r.querySelector("#lab-map")!;
+  const [, , w, h] = svg.getAttribute("viewBox")!.split(" ").map(Number);
+  const nums = (d: string) => (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+  const rings = () => [...svg.querySelectorAll("g.lab-map-relief path")].map((p) => p.getAttribute("d")!);
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const d of rings()) nums(d).forEach((v, k) => (k % 2 ? ys : xs).push(v));
+  expect(xs.length).toBeGreaterThan(0);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // Every ring is inside the margin, and the rings reach it on one axis at least (the fit is tight).
+  const slack = 0.2;
+  expect(x0).toBeGreaterThanOrEqual(RELIEF_MARGIN - slack);
+  expect(y0).toBeGreaterThanOrEqual(RELIEF_MARGIN - slack);
+  expect(x1).toBeLessThanOrEqual(w - RELIEF_MARGIN + slack);
+  expect(y1).toBeLessThanOrEqual(h - RELIEF_MARGIN + slack);
+  expect(Math.min(x0 - RELIEF_MARGIN, w - RELIEF_MARGIN - x1, y0 - RELIEF_MARGIN, h - RELIEF_MARGIN - y1)).toBeLessThan(1);
+  // The rings go round the dots, so the dots sit inside them.
+  for (const g of svg.querySelectorAll(".lab-pt")) {
+    const [x, y] = nums(g.getAttribute("transform")!);
+    expect(x).toBeGreaterThan(x0);
+    expect(x).toBeLessThan(x1);
+    expect(y).toBeGreaterThan(y0);
+    expect(y).toBeLessThan(y1);
+  }
+  // Fitting doesn't feed back into the rings: later frames draw the same ones.
+  const settled = rings();
+  await new Promise((done) => setTimeout(done, 300));
+  expect(rings()).toEqual(settled);
 });
 
 test("Clear empties the question and takes it off the map and the panels, and waits while there's nothing to clear", async () => {
