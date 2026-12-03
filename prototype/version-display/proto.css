@@ -1,0 +1,25 @@
+/* PROTOTYPE, throw away: the version-display variants (main.ts) over the Lab's own styles. */
+@import "../../src/lab.css";
+
+/* A: the right end of the title row. */
+.proto-corner { margin-left: auto; font-size: 12px; }
+.lab .proto-corner a { color: var(--lab-muted); text-decoration: none; }
+.lab .proto-corner a:hover { color: var(--lab-link-hover); text-decoration: underline; }
+
+/* B: a last line across the fold's columns. */
+.proto-fold { grid-column: 1 / -1; padding-top: 6px; border-top: 1px solid var(--lab-rule); color: var(--lab-muted); }
+
+/* C: a round "i" at the right end of the title row, and its card. */
+.proto-about-btn { margin-left: auto; width: 24px; height: 24px; padding: 0; border: 1px solid var(--lab-rule); border-radius: 999px; background: var(--lab-paper); color: var(--lab-ink-soft); font-family: var(--lab-font-mono); font-size: 13px; font-style: italic; cursor: pointer; anchor-name: --proto-about; }
+.proto-about-btn:hover { border-color: var(--lab-accent-border); background: var(--lab-accent-wash); color: var(--lab-accent-deep); }
+.proto-about { position-anchor: --proto-about; inset: auto; top: anchor(bottom); right: anchor(right); margin: 6px 0 0; width: max-content; max-width: 320px; padding: 12px 14px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-surface); color: var(--lab-ink); font-family: var(--lab-font-sans); font-size: var(--lab-size-small); }
+.proto-about p { margin: 0 0 6px; }
+.proto-about p:last-child { margin: 0; }
+.proto-about .proto-copy { padding: 0 8px; font-size: 12px; }
+
+/* D: a narrow card after the last stage. */
+.lab-step.proto-colophon { flex: 0 0 220px; padding-top: 20px; background: none; border-style: dashed; }
+
+/* The switcher: not part of the design. */
+.proto-switch { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 10; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 6px 10px; border-radius: 999px; background: var(--lab-ink); color: var(--lab-surface); font-family: var(--lab-font-mono); font-size: 12px; }
+.proto-switch button { border: 0; border-radius: 999px; width: 26px; height: 26px; flex: none; background: var(--lab-ink-soft); color: var(--lab-surface); cursor: pointer; }
