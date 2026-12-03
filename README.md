@@ -51,6 +51,8 @@ The Lab needs WebGPU and a real GPU with the `shader-f16` feature. It checks bot
 
 The same help is on the Lab's page, in stage 1, Models.
 
+Once WebGPU is ready, stage 1 shows a gauge of the GPU memory the Lab is using: the total, a part for each model and one for the working space a run needs (the KV cache and scratch), the peak so far, and a mark at about what the chosen generator needs. WebGPU doesn't tell a page how much memory the GPU has or has free, so the gauge can't show that. It counts only the Lab's own buffers: both models run on the one device the Lab opens, and the Lab wraps that device's `createBuffer` to count each buffer until it's destroyed or collected. The models load in turn, so a buffer counts under the model that was loading when it was made, or under the working space when none was. ONNX Runtime pools and reuses freed buffers, so the split is a sketch; the total is exact.
+
 ## Getting the models
 
 The Lab uses two models: a generator writes the answers and an embedder embeds the text. By default these are Qwen3 0.6B (q4f16, 578.9 MB) and all-MiniLM-L6-v2 (fp32, 91.1 MB), the pair the Post was written with. Each model's row in stage 1 has a menu of others to try:
@@ -94,7 +96,7 @@ Qwen2.5 0.5B Instruct (`onnx-community/Qwen2.5-0.5B-Instruct`) and Llama 3.2 1B 
 
 The question is the sample's hard one: it shares no word but "the" with its answer, so it tests meaning rather than keywords.
 
-**Download them in the Lab.** This is the recommended way. Stage 1, Models, holds both models in one panel, a row each with a menu and a Download button that shows the chosen model's size. Pressing it fetches the model's files from Hugging Face, at its pinned commit, into the browser's private storage for the site, in a folder of its own (`models/<name>@<commit>/`), so each model you download is kept apart and switching back loads it without the network. Nothing downloads until you press a button. A download can be cancelled and resumed later, and Remove deletes the chosen model only. The menus remember your choice in the browser's local storage.
+**Download them in the Lab.** This is the recommended way. Stage 1, Models, holds both models in one panel, a row each with a menu and a Download button that shows the chosen model's size. Pressing it fetches the model's files from Hugging Face, at its pinned commit, into the browser's private storage for the site, in a folder of its own (`models/<name>@<commit>/`), so each model you download is kept apart and switching back loads it without the network. Nothing downloads until you press a button. A download can be cancelled and resumed later, and Remove deletes the chosen model only. The two models load one at a time: one pressed while the other loads waits for it, so their weights never pass through ONNX Runtime's WebAssembly memory together. Loading a model in a step first unloads the one that step had, so only one generator and one embedder are ever on the GPU. The menus remember your choice in the browser's local storage.
 
 **Or pick folders you already have.** If you use the Hugging Face CLI, the panel has one collapsed "Already have the files?" section with a folder picker for each model, and the hf command for the model chosen in each menu, which changes when the menu does. For the default models:
 
@@ -142,6 +144,7 @@ To put the Lab on a page of your own, see [`docs/embedding.md`](docs/embedding.m
 - `src/runtime.ts`: everything that needs a GPU, the network or storage, behind one interface. Tests mount the Lab with a fake one (`src/fake-runtime.ts`), so the UI and its events are tested without a GPU.
 - `src/logic.ts`: the pure logic: chunking files, ranking, the prompts, the map and its zoom, and the storage layout.
 - `src/sample.ts`: the two samples, one file and several.
+- `src/gpu-memory.ts` counts the GPU memory the Lab is using, for stage 1's gauge.
 - `src/gpu.ts` picks the GPU, `src/store.ts` stores the downloaded models, `src/version.ts` shows the release the build was stamped with.
 - `src/events.ts`: the usage events the Lab fires for its host page. [`docs/events.md`](docs/events.md) lists them and their fields.
 

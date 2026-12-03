@@ -86,6 +86,17 @@ ${stage(
 <p>After a change, reload this page: step 1 should say WebGPU is ready, and list a GPU with shader-f16.</p>
 </details>
 </div>
+<div id="lab-mem" class="lab-mem lab-well" hidden>
+<p class="lab-mem-head"><span id="lab-mem-title" class="lab-label">GPU memory the Lab is using</span> <span id="lab-mem-total" class="lab-status lab-mono">0 B</span></p>
+<div class="lab-mem-bar"><svg id="lab-mem-bar" viewBox="0 0 1000 14" preserveAspectRatio="none" role="img" aria-labelledby="lab-mem-title lab-mem-total">${["generator", "embedder", "working"].map((p) => `<rect class="lab-mem-${p}" y="0" height="14" x="0" width="0"></rect>`).join("")}<line id="lab-mem-mark" class="lab-mem-mark" x1="0" x2="0" y1="0" y2="14" vector-effect="non-scaling-stroke"></line></svg></div>
+<p class="lab-mem-scale lab-mono"><span>0</span><span id="lab-mem-need"></span><span id="lab-mem-max"></span></p>
+<ul class="lab-mem-parts">
+<li id="lab-mem-row-generator"><span class="lab-mem-key lab-mem-generator" aria-hidden="true"></span>The generator (step 1a) <span class="lab-mono"></span></li>
+<li id="lab-mem-row-embedder"><span class="lab-mem-key lab-mem-embedder" aria-hidden="true"></span>The embedder (step 1b) <span class="lab-mono"></span></li>
+<li id="lab-mem-row-working"><span class="lab-mem-key lab-mem-working" aria-hidden="true"></span>Working space for answers and embeddings <span class="lab-mono"></span></li>
+</ul>
+<p class="lab-hint">Peak so far <span id="lab-mem-peak" class="lab-mono">0 B</span>. WebGPU doesn't tell a page how much memory the GPU has or has free, so this counts only what the Lab puts on it, each part by the model that was loading when it was made.</p>
+</div>
 <div class="lab-models lab-well">
 <p class="lab-hint"><strong>Recommended: download both from Hugging Face.</strong> Nothing downloads until you press a button. Each model comes from huggingface.co at a fixed version, and the large files from its CDN (hf.co), which sees your IP address as with any download. Each model you download stays in this browser until you press its Remove, so switching back to it doesn't download it again. <span id="lab-memory-warning"></span></p>
 <ol class="lab-checklist">

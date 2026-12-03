@@ -15,6 +15,7 @@
 import type { Message } from "@huggingface/transformers";
 import { usage, wholeMB, type LoadSource, type Model, type Stage } from "./events";
 import { deviceDescriptor, pickAdapter } from "./gpu";
+import { gaugeScale, gpuMeter, PARTS, watchBuffers } from "./gpu-memory";
 import {
   aloneReusable,
   aloneSaved,
@@ -303,11 +304,23 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   let embedder: Embedder | null = null;
   /** The embedder in use: its labels go before every text it embeds. */
   let embedderSpec: ModelSpec = EMBEDDER;
+  /** The generator in use, if one is loaded: the gauge marks what it needs. */
+  let generatorSpec: ModelSpec | null = null;
   /** The model each step's menu has chosen: what Download fetches, and what the hints count. */
   const chosen: Record<Model, ModelSpec> = { generator: GENERATOR, embedder: EMBEDDER };
   /** Each step's role and number, for messages. */
   const STEPS: Record<Model, { role: string; step: string }> = { generator: GENERATOR, embedder: EMBEDDER };
   const loading = new Set<Model>();
+  /**
+   * Loads take turns on the GPU: a model pressed while the other loads waits
+   * for it. Two at once would hold both models' weights in ONNX Runtime's
+   * WebAssembly memory together, and the gauge couldn't tell their buffers apart.
+   */
+  let gpuTurn: Promise<void> = Promise.resolve();
+  /** The model whose load has the GPU now, if any: the gauge counts new buffers under it. */
+  let onGpu: Model | null = null;
+  /** The last model to join the line for the GPU, until its load ends: the next one waits for it. */
+  let lastInLine: Model | null = null;
   /** The models downloading now: Ask waits for them, since each loads when its download ends. */
   const downloads = new Set<Model>();
   let busy = false;
@@ -354,8 +367,48 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     else if (sliderHint.textContent === SLIDERS_WAIT) updateSliders("overlap");
   };
 
+  // ---- stage 1's gauge: the GPU memory the Lab is using (gpu-memory.ts) ----
+  const memBox = el<HTMLElement>(root, "lab-mem");
+  let memTimer = 0;
+  /** Redraws the gauge: a bar per part, side by side, and a mark at about what the generator needs. */
+  const showMemory = () => {
+    memTimer = 0;
+    const total = meter.total();
+    const spec = generatorSpec ?? chosen.generator;
+    const need = memoryNeed(spec) * 1e9;
+    const scale = gaugeScale(total, need);
+    const at = (bytes: number) => ((bytes / scale) * 1000).toFixed(1);
+    let x = 0;
+    for (const p of PARTS) {
+      const rect = memBox.querySelector(`rect.lab-mem-${p}`)!;
+      rect.setAttribute("x", at(x));
+      rect.setAttribute("width", at(meter.bytes[p]));
+      x += meter.bytes[p];
+      el<HTMLElement>(root, `lab-mem-row-${p}`).lastElementChild!.textContent = formatBytes(meter.bytes[p]);
+    }
+    const mark = el<HTMLElement>(root, "lab-mem-mark");
+    mark.setAttribute("x1", at(need));
+    mark.setAttribute("x2", at(need));
+    el<HTMLElement>(root, "lab-mem-total").textContent = formatBytes(total);
+    el<HTMLElement>(root, "lab-mem-need").textContent = `▲ about ${memoryNeed(spec)} GB: what ${spec.name} needs`;
+    el<HTMLElement>(root, "lab-mem-max").textContent = formatBytes(Math.round(scale));
+    el<HTMLElement>(root, "lab-mem-peak").textContent = formatBytes(meter.peak);
+  };
+  // Loading makes thousands of buffers: the gauge redraws at most every 100 ms.
+  const meter = gpuMeter(
+    () => onGpu,
+    () => {
+      if (!memTimer) memTimer = window.setTimeout(showMemory, 100);
+    },
+  );
+  if (watchBuffers(device, meter)) {
+    memBox.hidden = false;
+    showMemory();
+  }
+
   /** Stage 1's words that depend on the chosen models: the memory warning, the download in all, and the memory the generator needs. */
   const showChosen = () => {
+    if (!memBox.hidden) showMemory();
     el<HTMLElement>(root, "lab-memory-warning").textContent = memoryWarning(runtime.deviceMemory, chosen.generator) ?? "";
     for (const t of root.querySelectorAll(".lab-total")) t.textContent = aboutSize(modelSize(chosen.generator) + modelSize(chosen.embedder));
     for (const t of root.querySelectorAll(".lab-need")) t.textContent = `${memoryNeed(chosen.generator)} GB`;
@@ -475,9 +528,19 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       progress.hidden = false;
       progress.value = 0;
       const weights = weightsBytes(spec);
-      status.textContent = `Reading ${spec.name}'s weights from ${from}: 0 of ${formatBytes(weights)}…`;
-      const started = performance.now();
+      const before = gpuTurn;
+      let release = () => {};
+      gpuTurn = new Promise<void>((r) => (release = r));
+      const ahead = lastInLine;
+      lastInLine = kind;
+      if (ahead) status.textContent = `Waiting for ${named(ahead)} to finish loading…`;
+      let started = performance.now();
       try {
+        await before;
+        onGpu = kind;
+        status.textContent = `Reading ${spec.name}'s weights from ${from}: 0 of ${formatBytes(weights)}…`;
+        // The load's time, not the wait's.
+        started = performance.now();
         await done(null, null);
         const pipeline = await load(name, spec, (p) => {
           if (!p.file?.includes(".onnx")) return;
@@ -506,6 +569,9 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         console.error(err);
         return false;
       } finally {
+        if (onGpu === kind) onGpu = null;
+        if (lastInLine === kind) lastInLine = null;
+        release();
         progress.hidden = true;
         loading.delete(kind);
         ready();
@@ -651,9 +717,11 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     GENERATORS,
     "gen",
     (name, spec, onProgress) => runtime.loadGenerator(name, spec, device, onProgress),
-    async (p) => {
+    async (p, spec) => {
       await generator?.dispose();
       generator = p;
+      generatorSpec = spec;
+      if (!memBox.hidden) showMemory();
       // A different model would answer differently.
       aloneLast = null;
     },

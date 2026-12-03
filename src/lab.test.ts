@@ -1,7 +1,7 @@
 // Mounting the Lab with a fake runtime: no GPU, no network, no real storage.
 // The tests read only what mount() draws and what it hands the runtime.
 import { afterEach, expect, test, vi } from "vitest";
-import { fakeRuntime } from "./fake-runtime";
+import { F16, fakeRuntime } from "./fake-runtime";
 import { mount } from "./lab";
 import { EMBEDDERS, GENERATOR, GENERATORS } from "./logic";
 import type { Runtime } from "./runtime";
@@ -143,6 +143,77 @@ test("pressing Download stores the generator and loads it from the browser's sto
   button(r, /^Download · 578/)[0].click();
   await vi.waitFor(() => expect(text(r)).toContain("Loaded Qwen3 0.6B from the download, now in this browser's storage"));
   expect(loaded).toEqual([GENERATOR.folder]);
+});
+
+test("the GPU memory gauge counts each model's buffers, and the working space, against what the generator needs", async () => {
+  // A device whose buffers the gauge can count; the models make theirs as they load, as ONNX Runtime does.
+  const device = { createBuffer: (d: { size: number }) => ({ size: d.size, destroy: () => {} }) };
+  type Made = { size: number; destroy(): void };
+  const make = (dev: unknown, size: number) => (dev as typeof device).createBuffer({ size }) as Made;
+  let scratch: Made | null = null;
+  const base = fakeRuntime();
+  const { runtime } = fakeRuntime({
+    gpu: { requestAdapter: async () => ({ ...F16, requestDevice: async () => device }) },
+    loadGenerator: async (name, spec, dev, p) => (make(dev, 600_000_000), base.runtime.loadGenerator(name, spec, dev, p)),
+    loadEmbedder: async (name, spec, dev, p) => (make(dev, 90_000_000), base.runtime.loadEmbedder(name, spec, dev, p)),
+  });
+  const r = await mounted(runtime);
+  const gauge = r.querySelector<HTMLElement>("#lab-mem")!;
+  expect(gauge.hidden).toBe(false);
+  // Stage 1, under the GPU check.
+  expect(gauge.closest("#lab-stage-1")).not.toBeNull();
+  expect(gauge.previousElementSibling!.classList.contains("lab-gpu")).toBe(true);
+  expect(text(gauge)).toContain("GPU memory the Lab is using 0 B");
+  expect(text(gauge)).toContain("▲ about 1 GB: what Qwen3 0.6B needs");
+  await vi.waitFor(() => expect(button(r, /^Download · /)).toHaveLength(2));
+  button(r, /^Download · 578/)[0].click();
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded Qwen3 0.6B from the download"));
+  button(r, /^Download · 91/)[0].click();
+  await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
+  // A buffer made while nothing loads is working space; destroyed, it stops counting.
+  scratch = make(device, 10_000_000);
+  await vi.waitFor(() => expect(text(r.querySelector("#lab-mem-total")!)).toBe("700.0 MB"));
+  const row = (p: string) => text(r.querySelector(`#lab-mem-row-${p}`)!);
+  expect(row("generator")).toBe("The generator (step 1a) 600.0 MB");
+  expect(row("embedder")).toBe("The embedder (step 1b) 90.0 MB");
+  expect(row("working")).toBe("Working space for answers and embeddings 10.0 MB");
+  scratch.destroy();
+  await vi.waitFor(() => expect(text(r.querySelector("#lab-mem-total")!)).toBe("690.0 MB"));
+  expect(text(r.querySelector("#lab-mem-peak")!)).toBe("700.0 MB");
+  // The bar: the generator's part first, then the embedder's, on a scale with room past the 1 GB the generator needs.
+  const rect = (p: string) => r.querySelector(`rect.lab-mem-${p}`)!;
+  expect([rect("generator").getAttribute("x"), rect("generator").getAttribute("width")]).toEqual(["0.0", "480.0"]);
+  expect([rect("embedder").getAttribute("x"), rect("embedder").getAttribute("width")]).toEqual(["480.0", "72.0"]);
+  expect(r.querySelector("#lab-mem-mark")!.getAttribute("x1")).toBe("800.0");
+  expect(text(r.querySelector("#lab-mem-max")!)).toBe("1.3 GB");
+});
+
+test("models load in turn: the second one pressed waits for the first to finish loading", async () => {
+  let finish = () => {};
+  const base = fakeRuntime();
+  const { runtime, loaded } = fakeRuntime({
+    loadGenerator: (name, spec, dev, p) => new Promise((resolve) => (finish = () => resolve(base.runtime.loadGenerator(name, spec, dev, p)))),
+    loadEmbedder: async (name, spec, dev, p) => (loaded.push(name), base.runtime.loadEmbedder(name, spec, dev, p)),
+  });
+  const r = await mounted(runtime);
+  await vi.waitFor(() => expect(button(r, /^Download · /)).toHaveLength(2));
+  // Pressed together, as readers do: the generator gets there first.
+  button(r, /^Download · 578/)[0].click();
+  button(r, /^Download · 91/)[0].click();
+  await vi.waitFor(() => expect(text(r.querySelector("#lab-gen-status")!)).toContain("Reading Qwen3 0.6B's weights"));
+  await vi.waitFor(() => expect(text(r.querySelector("#lab-emb-status")!)).toBe("Waiting for the generator (step 1a) to finish loading…"));
+  expect(loaded).toEqual([]);
+  finish();
+  await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
+  expect(loaded).toEqual([EMBEDDERS[0].folder]);
+  expect(text(r.querySelector("#lab-emb-status")!)).toContain("Loaded all-MiniLM-L6-v2");
+});
+
+test("the GPU memory gauge stays hidden when the device can't be counted or there's no WebGPU", async () => {
+  // The fake runtime's device has no createBuffer.
+  expect((await mounted(fakeRuntime().runtime)).querySelector<HTMLElement>("#lab-mem")!.hidden).toBe(true);
+  root.remove();
+  expect((await mounted(fakeRuntime({ gpu: undefined }).runtime)).querySelector<HTMLElement>("#lab-mem")!.hidden).toBe(true);
 });
 
 test("once both models load, stage 1 is marked done and the strip stays where the reader left it", async () => {
