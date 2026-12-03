@@ -7,15 +7,15 @@ How the Lab runs retrieval-augmented generation (RAG) in a browser tab, stage by
 The Lab draws six numbered stages side by side, and each one is a step of the pipeline (`STAGES` in `src/markup.ts` gives each a short name and a heading):
 
 ```
-1 Models          load a generator and an embedder onto the GPU
-2 Your files      the reader's text, as a list of named files
-3 Chunks          cut the files into chunks, embed each one, map them
-4 Ask and retrieve embed the question, rank the chunks, keep the top 3
-5 With retrieval  build a prompt from those chunks and write an answer
-6 The model alone ask the same model the same question with no chunks
+1 Models            load a generator and an embedder onto the GPU
+2 Your files        the reader's text, as a list of named files
+3 Chunks            cut the files into chunks, embed each one, map them
+4 Ask and retrieve  embed the question, rank the chunks, keep the top 3
+5 With retrieval    build a prompt from those chunks and write an answer
+6 The model alone   ask the same model the same question with no chunks
 ```
 
-Stages 3 to 6 run again as the reader changes things: a new file or slider value re-chunks and re-embeds the text, and each Ask runs stages 4 to 6.
+A new file or slider value runs stage 3 again: it re-chunks and re-embeds the text. Each Ask runs stages 4 to 6.
 
 ## The files
 
@@ -34,7 +34,7 @@ Stages 3 to 6 run again as the reader changes things: a new file or slider value
 | `src/sample.ts` | The two samples: one file and several. |
 | `src/version.ts` | The release the build was stamped with, shown at the foot of the Lab. |
 | `build.mjs` | Bundles the Lab with esbuild into `dist/` and copies ONNX Runtime's WebAssembly beside it. |
-| `tools/check-dist.mjs` | Checks a build: relative URLs only, no inline styles, no `.mjs`, colours only from `--lab-*`. |
+| `tools/check-dist.mjs` | Checks a build: relative URLs only, each naming a file in the build; no inline styles; no `.mjs`; the fonts' `LICENSE.txt` beside them; colours only from `--lab-*`. |
 
 ## The seam: `Runtime`
 
@@ -43,6 +43,7 @@ Stages 3 to 6 run again as the reader changes things: a new file or slider value
 A `Runtime` gives the Lab:
 
 - `gpu`: `navigator.gpu`, or nothing.
+- `deviceMemory` and `storageEstimate`: what the browser says about the device's memory and the site's storage, for stage 1's notes.
 - `loadGenerator` and `loadEmbedder`: a model from a set of files, as a `Generator` (chat template, token count, streamed greedy generation) or an `Embedder` (normalized vectors).
 - `store`: the downloaded models in OPFS (`src/store.ts`).
 - `configure`: Transformers.js's settings, among them the `fetch` every model file request goes through.
