@@ -34,7 +34,7 @@ A new file or slider value runs stage 3 again: it re-chunks and re-embeds the te
 | `src/store.ts` | Stores downloaded models in the browser's private file system (OPFS). |
 | `src/events.ts` | The usage events the Lab fires for its host page ([`events.md`](events.md)). |
 | `src/test-gists.ts` | Made-up texts for the tests, and two gists holding them that the fake runtime serves in place of GitHub. |
-| `src/version.ts` | The release the build was stamped with, shown at the foot of the Lab. |
+| `src/version.ts` | The release the build was stamped with, and the GitHub page that shows that build's code. |
 | `build.mjs` | Bundles the Lab with esbuild into `dist/` and copies ONNX Runtime's WebAssembly beside it. |
 | `tools/check-dist.mjs` | Checks a build: relative URLs only, each naming a file in the build; no inline styles; no `.mjs`; the fonts' `LICENSE.txt` beside them; colours only from `--lab-*`. |
 
@@ -97,4 +97,4 @@ The Ask handler in `mount` embeds the question with the embedder's query label, 
 
 - **Usage events.** `usage` (`src/events.ts`) fires a `rag-in-your-browser:usage` event on `window` at each step: the GPU check, loads, downloads, chunking, asks, answers and errors. Their data are counts, timings and values from fixed lists, never anything the reader typed. [`events.md`](events.md) lists them.
 - **The look.** `src/lab.css` styles only `.lab` and `lab-*` classes, with every colour from a `--lab-*` custom property and IBM Plex from `src/fonts/`. [`embedding.md`](embedding.md) covers putting a build on another page.
-- **The version.** `build.mjs` stamps `git describe` into `lab.js` (`labVersion` in `release.mjs`), and every usage event carries it (`src/events.ts`); the Lab doesn't show it on the page.
+- **The version.** `build.mjs` stamps `git describe` into `lab.js` (`labVersion` in `release.mjs`), and every usage event carries it (`src/events.ts`). The page shows it only in the About card: the round "i" button at the right of the header (`src/markup.ts`) opens a popover with the version, a Copy button (wired in `mount`) and a link to that build on GitHub (`versionUrl`).
