@@ -150,7 +150,13 @@ test("the GPU memory gauge counts each model's buffers, and the working space, a
   // A device whose buffers the gauge can count; the models make theirs as they load, as ONNX Runtime does.
   const device = { createBuffer: (d: { size: number }) => ({ size: d.size, destroy: () => {} }) };
   type Made = { size: number; destroy(): void };
-  const make = (dev: unknown, size: number) => (dev as typeof device).createBuffer({ size }) as Made;
+  // Every buffer is kept, as a loaded model keeps its own: the gauge stops counting one the garbage collector takes (gpu-memory.ts), so a buffer dropped here could vanish mid-test.
+  const kept: Made[] = [];
+  const make = (dev: unknown, size: number) => {
+    const b = (dev as typeof device).createBuffer({ size }) as Made;
+    kept.push(b);
+    return b;
+  };
   let scratch: Made | null = null;
   const base = fakeRuntime();
   const { runtime } = fakeRuntime({
