@@ -518,8 +518,8 @@ test("zooming the map scales its contour lines and keeps the same ones", async (
   expect(relief().getAttribute("transform")).toBeNull();
   // Zoom all the way in: the same paths, in the same zoom-1 coordinates, only the layer's transform changes.
   for (let k = 1; k < MAP_MAX_ZOOM; k *= 2) zin.click();
-  await vi.waitFor(() => expect(text(r.querySelector("#lab-zoom-level")!)).toBe(`${MAP_MAX_ZOOM}×`));
-  expect(relief().getAttribute("transform")).toContain(`scale(${MAP_MAX_ZOOM})`);
+  // The level reads "40×" a little before the glide ends (it rounds), so wait for the layer's own scale.
+  await vi.waitFor(() => expect(relief().getAttribute("transform")).toMatch(new RegExp(`scale\\(${MAP_MAX_ZOOM}\\)$`)));
   expect(rings()).toEqual(home);
 });
 
