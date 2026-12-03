@@ -35,6 +35,6 @@ node tools/wikipedia/check.mjs     # each summary's shape and credit line
 node tools/wikipedia/publish.mjs   # create or update each gist, through gh
 ```
 
-Fetching again moves to a newer revision; the summaries then need writing again from the new source. `publish.mjs` updates a gist in place when `<slug>/gist.json` exists, so its id stays the same; the new revision it records then needs bumping in `SAMPLE_GISTS`.
+Fetching again moves to a newer revision; the summaries then need writing again from the new source. `publish.mjs` updates a gist in place when `<slug>/gist.json` exists, so its id stays the same; the new revision it records then needs bumping in `SAMPLE_GISTS`. `tools/wikipedia/samples.test.mjs` (in `make check`) fails until it is: it checks `SAMPLE_GISTS` against every `gist.json`, in `topics.json`'s order.
 
 The summaries were written by Claude Fable 5.2, one subagent per topic, from the cut source text, on 2026-12-03.
