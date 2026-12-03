@@ -132,6 +132,13 @@
 /* Stages 3 and 4 are wider: the map, stage 3's main sight, fills the width (map.ts sizes it to the width it gets, and no taller than the stage shows below its top), and stage 4 lists the chunks it finds there. */
 .lab-stage-wide { flex-basis: min(720px, 100cqw); }
 #lab-stage-3 { flex-basis: min(960px, 100cqw); }
+/*
+  The strip's far right is a snap point too (an empty last item; its margin takes back the gap before it). Stages 5 and 6
+  sit in .lab-pair, which scrolls, so their own snap points never reach the strip; the pair snaps by its start instead. In
+  a wide window the far right comes before the pair could start at the left edge, and with no snap point there the strip
+  slid back to stage 4.
+*/
+.lab-strip::after { content: ""; flex: none; width: 0; margin-left: -14px; scroll-snap-align: end; }
 .lab-step > h2 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 16px 0 10px; border-bottom: 1px solid var(--lab-rule); background: var(--lab-surface); }
 .lab-step h3 { margin-top: 20px; }
 /*
@@ -389,7 +396,7 @@
   is taller than the strip, auto rows stop at each item's min-height, and the
   answers and prompts would spill out of theirs.
 */
-.lab-pair { flex: none; display: grid; grid-template-columns: min(520px, 100cqw) min(520px, 100cqw); grid-template-rows: repeat(8, max-content) 1fr; column-gap: 14px; overflow-y: auto; }
+.lab-pair { flex: none; scroll-snap-align: start; display: grid; grid-template-columns: min(520px, 100cqw) min(520px, 100cqw); grid-template-rows: repeat(8, max-content) 1fr; column-gap: 14px; overflow-y: auto; }
 .lab-pair > .lab-step { grid-row: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; overflow: visible; }
 .lab-pair > .lab-step > h2 { grid-row: 1; }
 .lab-side-intro { grid-row: 2; }

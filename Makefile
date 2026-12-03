@@ -28,3 +28,7 @@ clean: ## Remove dist/
 
 release: node_modules ## Tag vx.y.z, push it and publish a GitHub Release: make release VERSION=x.y.z
 	node release.mjs "$(VERSION)"
+
+.PHONY: prototype
+prototype: node_modules ## PROTOTYPE: serve the map-legibility variants on http://localhost:8050/
+	node prototype/map-legibility/build.mjs

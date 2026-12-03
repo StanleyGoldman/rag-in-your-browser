@@ -289,8 +289,9 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
       else p.removeAttribute("aria-current");
     }
   };
-  /** The stage that shows most in the strip; the first of any that show as much. */
+  /** The stage that shows most in the strip; the first of any that show as much. At the strip's far right it's the last stage: there's nowhere further to go. */
   const mostShown = () => {
+    if (strip.scrollWidth > strip.clientWidth + 1 && strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2) return pills.length;
     const box = strip.getBoundingClientRect();
     let best = 1;
     let bestShown = -1;

@@ -257,14 +257,15 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
   // An area or a dot's card under the pointer; nothing while a drag pans the map.
   svg.addEventListener("pointermove", (e) => {
     if (!scene || e.buttons) return hover(null, null);
-    const dot = (e.target as Element).closest?.(".lab-pt");
-    if (dot) return hover(null, Number(dot.getAttribute("data-i")));
+    const el = (e.target as Element).closest?.(".lab-pt");
+    const dot = el ? Number(el.getAttribute("data-i")) : null;
     const m = svg.getScreenCTM?.();
-    if (!m) return hover(null, null);
+    if (!m) return hover(null, dot);
     const s = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
     const p = t.invert([s.x, s.y]) as Pt;
     // The innermost ring under the pointer, so the area narrows as the pointer goes uphill.
-    hover(areaAt(levels, homesNow, words, p), null);
+    // It stays outlined and named while the pointer crosses its dots, so its name doesn't flicker.
+    hover(areaAt(levels, homesNow, words, p), dot);
   });
 
   // The map is redrawn when it gets wider or narrower, or its stage taller or shorter (a window resized, the intro fold opened or closed).
