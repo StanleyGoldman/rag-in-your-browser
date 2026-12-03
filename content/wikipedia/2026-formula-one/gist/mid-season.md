@@ -1,0 +1,11 @@
+# 2026 Formula One World Championship — Mid-season rounds
+
+At the 2026 Canadian Grand Prix, George Russell won the sprint and took pole, but retired from the race with a power unit failure, and Mercedes teammate Kimi Antonelli took his fourth consecutive victory. Lewis Hamilton finished second and Max Verstappen third, the first podium of the season for Verstappen and Red Bull. At the Monaco Grand Prix, Antonelli won from pole, becoming the youngest winner of that race and the youngest driver to achieve a grand chelem. Fernando Alonso scored Aston Martin's first point of the season there.
+
+At the first Barcelona-Catalunya Grand Prix in 2026, Hamilton took his maiden win for Ferrari, his first victory since the 2024 Belgian Grand Prix. Russell finished second and Lando Norris third, the first all-British Formula One podium since the 1968 United States Grand Prix. Russell then won the Austrian Grand Prix from pole, ahead of Verstappen and Antonelli. Charles Leclerc won the British Grand Prix for the first time, his first victory since the 2024 United States Grand Prix, with Russell and Hamilton completing the podium.
+
+At the 2026 Belgian Grand Prix, Antonelli passed Leclerc on lap 34 to take his sixth victory of the season. At the Hungarian Grand Prix, Norris beat Hamilton to pole by 0.012 seconds, the first pole of 2026 for a non-Mercedes driver, and won the race, the first victory of the season for Norris and McLaren. Norris also won the Dutch Grand Prix, the last held at Circuit Zandvoort. Antonelli finished second there and led the championship by 59 points.
+
+At the 2026 Italian Grand Prix, Pierre Gasly of Alpine claimed his first career pole position, but Antonelli won from nineteenth on the grid. No driver had won from so low a starting position since John Watson at the 1983 United States Grand Prix West, and no Italian had won the Italian Grand Prix since Ludovico Scarfiotti sixty years earlier. Antonelli also won the inaugural Spanish Grand Prix at the new Madring circuit. Russell won the Azerbaijan Grand Prix by 0.196 seconds from Verstappen, the closest winning margin since the 2002 United States Grand Prix.
+
+Adapted from the Wikipedia article [2026 Formula One World Championship](https://en.wikipedia.org/w/index.php?title=2026_Formula_One_World_Championship&oldid=1389367119) (revision 1389367119), CC BY-SA 4.0.

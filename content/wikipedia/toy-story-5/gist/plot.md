@@ -1,0 +1,11 @@
+# Toy Story 5 — Plot
+
+Toy Story 5 opens with an ocean container of high-tech Buzz Lightyear toys shipwrecked on a deserted island; stuck in demo mode, the Buzz units escape and follow the North Star toward "Star Command". Eight-year-old Bonnie receives a frog-themed tablet named Lilypad, or Lily, from her parents, who hope it will help her socialize. Bonnie becomes addicted to Lily and neglects her toys. Jessie, Bonnie's favorite and the toys' new leader, tells Lily that Bonnie needs a real friend, so Lily sends a friend request to Bonnie's classmate Chelsea.
+
+In Toy Story 5, Jessie asks Woody for advice by walkie-talkie, and Woody, who had left to help Bo Peep find homes for abandoned toys, returns. When Chelsea invites Bonnie to a sleepover, Jessie and Bullseye stow away in her suitcase, but Bonnie sends them home after Chelsea and her friends question her for still playing with toys. An elderly couple reads an old address under Jessie's chaps and takes the pair to the farmhouse of Jessie's original owner, Emily, where the Manoukian family and their daughter Blaze now live.
+
+At the farmhouse in Toy Story 5, Jessie meets forgotten toys including the potty-training toy Smarty Pants, the GPS receiver Atlas and the camera Snappy. After a playtime with Blaze, Jessie plans to make Blaze and Bonnie friends. Lily tricks Bonnie's father into putting Bonnie's toys in storage, though Woody and Buzz escape. A picture of Jessie sent to Bonnie in Blaze's name leads Chelsea, Heidi and Kara to ridicule Bonnie in a group chat, and Bonnie refuses to take Jessie and Bullseye back.
+
+Toy Story 5 ends after Jessie finds a buried time capsule by Emily's old tree, holding photos of an adult Emily and a daughter named after Jessie, restoring her faith in Bonnie. With the Buzz units and device toys, Jessie catches a donation truck that Lily boarded out of guilt and persuades Lily to help. Buzz and Jessie kiss. Bonnie and Blaze meet again and bond over their love of toys. Woody departs with Bo Peep, and children at a school playground take in the Buzz units.
+
+Adapted from the Wikipedia article [Toy Story 5](https://en.wikipedia.org/w/index.php?title=Toy_Story_5&oldid=1389408206) (revision 1389408206), CC BY-SA 4.0.

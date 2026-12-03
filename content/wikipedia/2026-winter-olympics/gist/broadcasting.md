@@ -1,0 +1,7 @@
+# 2026 Winter Olympics — Broadcasting
+
+Olympic Broadcasting Services (OBS) produced over 6,500 hours of content during the 2026 Winter Olympics, ranging from unilateral broadcast feeds to other video content usable by rightsholders. In Europe, Milano Cortina 2026 was the first Games covered by a renewal of Warner Bros. Discovery's pan-European Olympic rights through 2032, spanning digital and pay television in 49 European territories. Under that agreement, WBD sublicensed free-to-air rights to the European Broadcasting Union (EBU) and its members, including Italy's state-owned broadcaster RAI, covering at least 100 hours of each Winter Olympics. Under the previous contract, corporate predecessor Discovery had been responsible for selling the free-to-air rights.
+
+Broadcast coverage of the 2026 Winter Olympics made wider use of FPV drones, which OBS had first used in mountain biking at the 2024 Summer Olympics, for new camera angles during skiing and sliding events. Omnidirectional cameras enabled stroboscopic "freeze-frame" and multi-angle instant replays. OBS also expanded its use of artificial intelligence to transcribe and tag scenes from events using computer vision and semantic data, and to curate tailored highlights automatically for media distribution. RAI and the EBU conducted trials of 5G Broadcast during the Games.
+
+Adapted from the Wikipedia article [2026 Winter Olympics](https://en.wikipedia.org/w/index.php?title=2026_Winter_Olympics&oldid=1388993342) (revision 1388993342), CC BY-SA 4.0.

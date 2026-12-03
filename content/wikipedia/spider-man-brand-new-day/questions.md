@@ -1,0 +1,6 @@
+- Where is the DODC facility where Metzger experiments on Jean Grey? — Roosevelt Island (plot.md)
+- What houseboat does the Punisher operate from in Brand New Day? — Golden Girl (cast.md)
+- Which villain was first planned for Spider-Man: Brand New Day? — Chameleon (story.md)
+- In which city did filming of Brand New Day begin? — Glasgow (filming.md)
+- How many 24-hour views did the Brand New Day trailer get? — 718.6 million (marketing.md)
+- How much did Spider-Man: Brand New Day gross worldwide? — $2.524 billion (box-office.md)

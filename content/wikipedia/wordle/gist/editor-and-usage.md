@@ -1,0 +1,9 @@
+# Wordle — Editor and usage
+
+Wordle gained a dedicated editor in November 2022, when The New York Times appointed Tracy Bennett to select the daily word from a curated list. Bennett told Today in January 2023 that the words are first chosen at random and that she then reviews each selection for suitability. She removes words with secondary meanings that could be considered profane or derogatory, and words that might be unintentionally hurtful or insensitive. The most frequent player complaints, Bennett said, stemmed from unfamiliar words such as "parer", "rupee" and the U.S.-specific "condo".
+
+Wordle editor Tracy Bennett introduced the practice of occasionally aligning the daily word with significant dates, a link that was not part of Josh Wardle's original word list. "BEGIN" was chosen for her first day as editor, "MEDAL" appeared on Veterans Day, November 11, and "FEAST" was selected for Thanksgiving, November 24. Not all players welcomed the change: Lizzie O'Leary of Slate argued that Wordle should "stay hard and weird".
+
+Wordle was the most-searched term on Google in 2022, both worldwide and in the United States. Seven of the ten most-searched word definitions that year were Wordle solutions: cacao, homer, canny, foray, trove, sauté and tacit. At the Game Developers Conference in March 2023, New York Times producer Zoe Bell said Wordle's player count had peaked in March 2022 and later declined, holding stable at about half of that peak a year later. Wordle also drove engagement with other New York Times games, whose daily player numbers were still rising as of March 2023. In 2025, Pope Leo XIV was reported to be a daily Wordle player.
+
+Adapted from the Wikipedia article [Wordle](https://en.wikipedia.org/w/index.php?title=Wordle&oldid=1388921990) (revision 1388921990), CC BY-SA 4.0.

@@ -1,0 +1,11 @@
+# Cleopatra — Donations of Alexandria
+
+Mark Antony invaded Armenia in 34 BC after King Artavasdes II declined a marriage alliance, proposed through Antony's envoy Dellius, between the king's daughter and Alexander Helios, the son of Antony and Cleopatra. Antony defeated the Armenian forces and captured the king and his family. Antony then held a military parade in Alexandria in imitation of a Roman triumph, dressed as Dionysus and riding a chariot into the city to present the royal prisoners to Cleopatra, seated on a golden throne above a silver dais. Romans criticized the event as a perversion of time-honoured Roman rituals.
+
+The Donations of Alexandria were declared in 34 BC at an event in the gymnasium of Alexandria soon after Antony's triumph. Cleopatra, dressed as Isis, declared herself Queen of Kings and her son Caesarion King of Kings. Alexander Helios was named king of Armenia, Media and Parthia, the two-year-old Ptolemy Philadelphus king of Syria and Cilicia, and Cleopatra Selene II received Crete and Cyrene. Antony and Cleopatra may have been wed during the ceremony. Antony sent a report to Rome requesting ratification of the territorial claims, but the two consuls, both supporters of Antony, had it censored from public view.
+
+A propaganda war between Mark Antony and Octavian began in late 34 BC. Octavian accused Antony of unlawfully detaining the king of Armenia, of marrying Cleopatra while still married to Octavian's sister Octavia, and of wrongfully claiming Caesarion as Caesar's heir. Cleopatra was said to have brainwashed Antony with witchcraft, and Pliny the Elder claimed that she once dissolved a pearl worth tens of millions of sesterces in vinegar to win a dinner-party bet.
+
+Papyrus Bingen 45, received on 23 February 33 BC and later used to wrap a mummy, possibly contains an autograph of Cleopatra. The official ordinance granted tax exemptions in Egypt to either Quintus Caecillius or Publius Canidius Crassus, a former Roman consul and confidant of Antony. A subscription in a different handwriting at the bottom reads "make it happen" or "so be it" in Greek, possibly by Cleopatra, since Ptolemaic practice was to countersign documents to avoid forgery.
+
+Adapted from the Wikipedia article [Cleopatra](https://en.wikipedia.org/w/index.php?title=Cleopatra&oldid=1388884012) (revision 1388884012), CC BY-SA 4.0.

@@ -1,0 +1,11 @@
+# Wordle — Acquisition by the New York Times
+
+The New York Times Company acquired Wordle from Josh Wardle on January 31, 2022, for an undisclosed price in the low-seven figures. Wardle said the attention he and his partner had received made them uncomfortable, and that he was reluctant to spend time fighting Wordle clones. Jonathan Knight, head of the New York Times games department, first contacted Wardle on January 5, 2022, two days after a New York Times article featured Wordle. Vanity Fair reported that the New York Times narrowly outbid The Washington Post.
+
+Wordle moved to The New York Times website on February 10, 2022, with player statistics carried over, although some users reported that their daily streaks had reset. The New York Times planned to place Wordle alongside its crossword and Spelling Bee as part of a goal of 10 million digital subscribers by 2025, and said the game would initially remain free with its core gameplay unchanged. Some fans, worried about a paywall, downloaded the webpage for offline access. New York Times developers rebuilt Wordle using React and added New York Times account login.
+
+The New York Times removed words from Wordle's answer list that it deemed insensitive or offensive, including "slave" and "lynch", along with some British spelling variants such as "fibre". In May 2022 the word "fetus" was removed after the leaked Supreme Court draft opinion on Dobbs v. Jackson Women's Health Organization. By July 2022 seven words had been removed from the original 2,315 Wordle answers, leaving the New York Times version out of sync with older cached versions.
+
+The New York Times launched WordleBot on April 7, 2022, to give players a luck and skill rating for that day's Wordle, and added Wordle to The New York Times Crossword app on August 24, 2022. The company's earnings report for the quarter ending March 31, 2022, said the acquisition brought "tens of millions" of new players to its puzzle site and app. Hasbro, working with the New York Times, released Wordle: The Party Game in October 2022, a physical board game for two to four players.
+
+Adapted from the Wikipedia article [Wordle](https://en.wikipedia.org/w/index.php?title=Wordle&oldid=1388921990) (revision 1388921990), CC BY-SA 4.0.

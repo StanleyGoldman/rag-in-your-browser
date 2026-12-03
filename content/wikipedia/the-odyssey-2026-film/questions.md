@@ -1,0 +1,6 @@
+- What was the working title of The Odyssey during filming? — Charlie's Tale (filming.md)
+- Who plays Calypso in Christopher Nolan's The Odyssey? — Charlize Theron (cast.md)
+- What was the net budget of The Odyssey? — $250 million (development.md)
+- How tall was the Trojan Horse model built for The Odyssey? — 36 feet (effects.md)
+- How many views did The Odyssey trailer get in 24 hours? — 121.4 million (marketing.md)
+- How much did The Odyssey gross worldwide in its opening weekend? — $264.1 million (box-office.md)

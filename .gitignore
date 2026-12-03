@@ -1,2 +1,6 @@
 node_modules/
 dist/
+
+# Wikipedia articles fetched by tools/wikipedia/fetch.mjs: source only, not published
+content/wikipedia/*/article.md
+content/wikipedia/*/source/

@@ -1,0 +1,11 @@
+# Cleopatra — Relationship with Mark Antony
+
+Mark Antony visited Cleopatra in Alexandria by November 41 BC at her invitation. Cleopatra chose Antony, the most powerful Roman after Caesar's death, as her partner for producing further heirs, and his powers as triumvir let him restore former Ptolemaic lands to her. Antony left Egypt by the spring of 40 BC, and Cleopatra provided 200 ships for his campaign. By the end of 40 BC Cleopatra had given birth to twins, Alexander Helios and Cleopatra Selene II, whom Antony acknowledged.
+
+Mark Antony was reconciled with Octavian at Brundisium in September 40 BC, after the death of Antony's wife Fulvia at Sicyon in Greece. The agreement confirmed Antony's control of Roman territories east of the Ionian Sea, but required him to concede Italia, Hispania and Gaul and to marry Octavian's sister Octavia the Younger. In December 40 BC Cleopatra received Herod in Alexandria as a refugee from Judea. Herod declined her offer of a military assignment and travelled to Rome, where Octavian and Antony named him king of Judea.
+
+Cleopatra did not see Mark Antony again until 37 BC, when he summoned her to Antioch, where he was preparing for war against the Parthians and first saw their three-year-old twins. Antony enlarged Cleopatra's domain with former Ptolemaic territories: nearly all of Phoenicia except Tyre and Sidon, Ptolemais Akko, Coele-Syria along the upper Orontes River, the region around Jericho, which she leased back to Herod, part of the Nabataean Kingdom around the Gulf of Aqaba, Cyrene, and Itanos and Olous in Crete. Cleopatra declared a new era by double-dating her coinage in 36 BC.
+
+In 36 BC Cleopatra accompanied Mark Antony to the Euphrates as he set out to invade the Parthian Empire, then returned to Egypt and by that summer gave birth to Ptolemy Philadelphus, her third child with Antony. Antony's Parthian campaign failed, in particular because Artavasdes II of Armenia defected to the Parthian side. Antony lost some 30,000 men and reached Leukokome near Berytus in December, where Cleopatra arrived with funds and clothing for his troops. Antony then returned with Cleopatra to Alexandria to see his newborn son.
+
+Adapted from the Wikipedia article [Cleopatra](https://en.wikipedia.org/w/index.php?title=Cleopatra&oldid=1388884012) (revision 1388884012), CC BY-SA 4.0.

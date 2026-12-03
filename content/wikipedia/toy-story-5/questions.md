@@ -1,0 +1,6 @@
+- Which classmate invites Bonnie to a sleepover in Toy Story 5? — Chelsea (plot.md)
+- Who voices Lilypad the tablet in Toy Story 5? — Greta Lee (voice-cast.md)
+- Which Disney executive confirmed Toy Story 5 was in development? — Bob Iger, in February 2023 (development.md)
+- What production budget did Variety report for Toy Story 5? — $250 million (animation.md)
+- What was the worldwide box office total of Toy Story 5? — $1.15 billion (box-office.md)
+- What is the Rotten Tomatoes approval rating of Toy Story 5? — 92% (critical-response.md)

@@ -1,0 +1,11 @@
+# Artemis II — Re-entry and splashdown
+
+Artemis II ended with splashdown on April 11, 2026, at 00:07:27 UTC (April 10, 5:07:27 p.m. PDT) in the Pacific Ocean southwest of San Diego, California, where the U.S. Navy recovered the crew. Artemis II was the first crewed NASA mission recovered by the Navy since the Apollo–Soyuz Test Project in 1975. The recovery ship was the amphibious transport dock USS John P. Murtha, which NASA confirmed on April 7, 2026, flight day 7, had left Naval Base San Diego for the recovery area.
+
+On flight day 10 of Artemis II, the Orion spacecraft Integrity re-entered Earth's atmosphere at a maximum velocity of about 24,664 miles per hour (39,693 km/h), comparable to Apollo lunar-return missions. The speed had been expected to reach about 25,000 miles per hour, which would have broken the Apollo 10 record of 24,791 mph. Mission planners had originally planned a skip reentry, in which Orion briefly dips into the upper atmosphere, but replaced it with a steeper direct entry to limit heating duration after the unexpected heat shield erosion seen on Artemis I.
+
+After the Artemis II splashdown, a communications issue between Orion and the recovery teams at first prevented them from approaching the spacecraft. Navy divers then stabilized the capsule with a sea anchor, attached an inflatable collar and fixed an inflatable raft, known as the front porch, to the side hatch. The astronauts exited one at a time, were hoisted into helicopters and flown to USS John P. Murtha, where they went to the medical bay for evaluation. Post-landing tests included obstacle course activities and a simulated spacewalk.
+
+The Artemis II Orion capsule was recovered after the crew. Divers attached a winch line, and the spacecraft was drawn into a cradle in the well deck of USS John P. Murtha, which was then drained. Orion was later taken to Naval Base San Diego and then to Kennedy Space Center for inspection, data retrieval and refurbishment. Aerial support included a NASA Martin RB-57F Canberra providing high-altitude video, a Cessna 208 Caravan transmitting live views of the splashdown site and Navy Sikorsky MH-60S Seahawk helicopters.
+
+Adapted from the Wikipedia article [Artemis II](https://en.wikipedia.org/w/index.php?title=Artemis_II&oldid=1389294753) (revision 1389294753), CC BY-SA 4.0.

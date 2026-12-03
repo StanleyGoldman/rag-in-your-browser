@@ -1,0 +1,11 @@
+# 2026 Winter Olympics — Sports and medals
+
+The official medals of the 2026 Winter Olympics were unveiled in Venice on 15 July 2025. Created by the Istituto Poligrafico e Zecca dello Stato (IPZS), the medals were designed as two halves symbolising the journey of an athlete and Para athlete and of everyone who walked beside them. The medals carried the five Olympic rings on one side and an inscription on the reverse that detailed the event and commemorated the venue. The medals of several athletes broke after they received them.
+
+The 2026 Winter Olympics featured 116 medal events in 16 disciplines, seven events and one discipline more than Beijing 2022. New medal events included ski mountaineering, men's and women's dual moguls in freestyle skiing, men's and women's doubles in luge in place of open doubles, men's and women's team combined in alpine skiing, the women's large hill individual in ski jumping, and a mixed team relay in skeleton. Women's participation reached 47%, the highest in Winter Olympic history to that point, and Nordic combined remained the only sport in which only men competed.
+
+The 2026 Winter Olympics dropped the alpine mixed team parallel event, while team ski jumping, alpine combined and Nordic combined switched to pairs events. Team combined replaced individual alpine combined, which was dropped from the FIS Alpine Ski World Cup circuit in 2020 and last contested at the Olympics in 2022. Nordic combined switched to a large hill and 2×7.5 km course, and women raced the same distances as men in cross-country skiing.
+
+Ski mountaineering was added to the 2026 Winter Olympics as a debuting optional sport at the 138th IOC Session on 20 July 2021, on a proposal from the Fondazione Milano Cortina 2026, with three medal events: men's sprint, women's sprint and mixed relay. In February 2024 the International Ice Hockey Federation agreed with the National Hockey League to let NHL players take part in the men's hockey tournament for the first time since 2014. NHL players had been scheduled to return in 2022, but the league and its players' union opted out because of the COVID-19 pandemic.
+
+Adapted from the Wikipedia article [2026 Winter Olympics](https://en.wikipedia.org/w/index.php?title=2026_Winter_Olympics&oldid=1388993342) (revision 1388993342), CC BY-SA 4.0.

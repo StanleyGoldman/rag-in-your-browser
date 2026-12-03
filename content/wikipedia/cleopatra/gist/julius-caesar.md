@@ -1,0 +1,11 @@
+# Cleopatra — Relationship with Julius Caesar
+
+Cleopatra met Julius Caesar in Alexandria in 48 BC, after her brother Ptolemy XIII arrived there with his army. Cassius Dio recorded that Cleopatra charmed Caesar with her wit, while Plutarch alleged that she was smuggled into the palace bound inside a bed sack. Caesar revealed to the assembly of Alexandria the will of the siblings' father, which named them joint heirs. Ptolemy XIII's regent Potheinos, judging that an army of 20,000 could defeat Caesar's 4,000 troops, sent the commander Achillas to attack, and Caesar and Cleopatra were besieged in the palace into 47 BC.
+
+The siege of Alexandria ended in early 47 BC, when reinforcements led by Mithridates of Pergamon and Antipater the Idumaean reached Julius Caesar. Ptolemy XIII and his sister Arsinoe IV withdrew to the Nile, where Caesar attacked them and Ptolemy XIII drowned while trying to flee by boat. Caesar paraded Arsinoe in his triumph in Rome and exiled her to the Temple of Artemis at Ephesus. As dictator, Caesar appointed the 12-year-old Ptolemy XIV joint ruler with the 22-year-old Cleopatra in a nominal sibling marriage.
+
+Julius Caesar left Egypt around April 47 BC, leaving three legions, later four, under the freedman Rufio to secure Cleopatra's position. Before leaving, Caesar is alleged to have joined Cleopatra for a Nile cruise on the Thalamegos, a pleasure barge built by Ptolemy IV that measured 90 metres in length. Cleopatra gave birth to Caesarion, her alleged child with Caesar, in 47 BC, possibly on 23 June. Caesar stayed publicly silent about Caesarion, while Cleopatra repeatedly declared Caesar the father.
+
+Cleopatra and Ptolemy XIV visited Rome in late 46 BC and lodged in Julius Caesar's villa across the Tiber. Caesar set a golden statue of Cleopatra in the Temple of Venus Genetrix, established on 25 September 46 BC. Sosigenes of Alexandria, a member of Cleopatra's court, helped Caesar calculate the Julian calendar, in effect from 1 January 45 BC. Caesar was assassinated on the Ides of March, 15 March 44 BC. A few months later Ptolemy XIV died, allegedly poisoned by Cleopatra, and she made Caesarion her co-ruler.
+
+Adapted from the Wikipedia article [Cleopatra](https://en.wikipedia.org/w/index.php?title=Cleopatra&oldid=1388884012) (revision 1388884012), CC BY-SA 4.0.

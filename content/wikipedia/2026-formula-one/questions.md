@@ -1,0 +1,6 @@
+- What was the super clipping limit raised to for Miami? — 470 bhp (350 kW) (power-units.md)
+- Which 2026 Grand Prix had active aero disabled? — The Monaco Grand Prix (car-design.md)
+- What share of a 2026 car must be covered by livery? — At least 55% (sporting-rules.md)
+- Who won the 2026 Australian Grand Prix? — George Russell (opening-rounds.md)
+- Who took pole for the 2026 Italian Grand Prix? — Pierre Gasly (mid-season.md)
+- Where did Kimi Antonelli secure the 2026 world championship? — The Mexico City Grand Prix (closing-rounds.md)

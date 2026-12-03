@@ -1,0 +1,9 @@
+# Toy Story 5 — Critical response
+
+Toy Story 5 received positive reviews from critics, who praised its visuals, voice performances, humor and themes and criticized its script. On the review aggregator Rotten Tomatoes, Toy Story 5 has an approval rating of 92% based on 332 reviews, with an average rating of 7.8/10; the site's consensus says the film largely sidesteps franchise fatigue while reckoning with an era of endless screen time. Metacritic gave Toy Story 5 a score of 73 out of 100 based on 55 critics, indicating generally favorable reviews. Audiences polled by CinemaScore gave an average grade of A on an A+ to F scale, the same grade as most of its predecessors.
+
+Among reviewers of Toy Story 5, David Ehrlich of IndieWire gave a B+ but wrote that the film was often scattered, leaving its central plot "somewhat undercooked", and added another 30 or so characters at once. Owen Gleiberman of Variety compared the five Toy Story films to the catalog of the Beatles, arguing that they worked together as a unified masterpiece, and praised the fifth as a "sublime summing up" of everything the series had explored. Clint Gage of IGN wrote that Woody was not needed but that Toy Story 5 pulled off an adventurous and resonant conclusion.
+
+Other critics were cooler on Toy Story 5. Odie Henderson of The Boston Globe wrote that the film wrung new life from its lore by making the installment Jessie's journey, but did not follow through on its initial thesis that technology has turned people into cruel, narcissistic zombies who cannot imagine life without a screen. Peter Bradshaw of The Guardian gave Toy Story 5 two out of five, writing that the franchise "needs new batteries" and that IP exhaustion had set in.
+
+Adapted from the Wikipedia article [Toy Story 5](https://en.wikipedia.org/w/index.php?title=Toy_Story_5&oldid=1389408206) (revision 1389408206), CC BY-SA 4.0.

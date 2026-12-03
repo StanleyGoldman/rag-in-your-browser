@@ -1,0 +1,9 @@
+# Project Hail Mary (film) — Critical response
+
+Review aggregators recorded a positive reception for the film Project Hail Mary. On Rotten Tomatoes, 95% of 430 critics’ reviews were positive, with an average rating of 8.2/10; the site’s consensus called the film a "visually dazzling space odyssey" carried by Ryan Gosling. Metacritic assigned a weighted average score of 77 out of 100, based on 60 critics, indicating "generally favorable" reviews. Audiences polled by CinemaScore gave the film an "A" on an A+ to F scale, and Cine21 gave it an average rating of 8 out of 10.
+
+Several critics praised Project Hail Mary warmly. G. Allen Johnson of the San Francisco Chronicle called it a "masterpiece" of a family popcorn movie and praised its creature design and puppetry. Brian Truitt of USA Today gave it four out of four and likened it to films that Steven Spielberg and George Lucas would once have made. Randy Myers of The Mercury News gave it 3.5 out of 4. Nicholas Barber of the BBC declared it one of the best films of 2026. Ryan Cooper of The American Prospect judged the film better than the book, and anthropology professor Deana L. Weibel praised Ryland Grace’s intellectual humility.
+
+Other reviews of Project Hail Mary found the film derivative. Robbie Collin of The Telegraph wrote that it had few original ideas of its own but compiled other films’ ideas with flair. Barry Hertz of The Globe and Mail called it "cinematic recycling" determined to please crowds. Peter Bradshaw of The Guardian found Gosling effortlessly charming but noted moments of dullness and a "puppyish silliness". Owen Gleiberman of Variety called it "not a very good movie", describing it as baggy and derivative and the alien material as far too cute and formulaic.
+
+Adapted from the Wikipedia article [Project Hail Mary (film)](https://en.wikipedia.org/w/index.php?title=Project_Hail_Mary_(film)&oldid=1389413335) (revision 1389413335), CC BY-SA 4.0.
