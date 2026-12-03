@@ -497,8 +497,8 @@ test("the map's zoom buttons: in, out, and Reset view back to every chunk", asyn
   zout.click();
   await vi.waitFor(() => expect(level()).toBe("2×"));
   reset.click();
-  await vi.waitFor(() => expect([zout.disabled, reset.disabled, level()]).toEqual([true, true, "1×"]));
-  expect(firstDot()).toBe(home);
+  // The level reads "1×" a little before the glide ends (it rounds to tenths), so wait for the dot to get home too.
+  await vi.waitFor(() => expect([zout.disabled, reset.disabled, level(), firstDot()]).toEqual([true, true, "1×", home]));
   // New chunks start from the whole map again.
   zin.click();
   await vi.waitFor(() => expect(level()).toBe("2×"));
