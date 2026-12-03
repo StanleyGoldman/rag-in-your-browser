@@ -435,12 +435,12 @@ test("panBy moves the view but never past the whole map's edges", () => {
 });
 
 // ---- the model menus: a curated list of each, and any model folder from disk ----
-import { aboutSize, DTYPE_SUFFIX, EMBEDDERS, embedInputs, folderModel, folderTree, GENERATORS, hfCommand, matchCurated, memoryNeed, weightsBytes } from "./logic";
+import { aboutSize, DTYPE_SUFFIX, explainLoadError, EMBEDDERS, embedInputs, folderModel, folderTree, GENERATORS, hfCommand, matchCurated, memoryNeed, weightsBytes } from "./logic";
 
 test("the curated lists: today's two models first, each entry pinned to a commit, with its weights at its dtype", () => {
   expect(GENERATORS[0]).toBe(GENERATOR);
   expect(EMBEDDERS[0]).toBe(EMBEDDER);
-  expect(GENERATORS.map((s) => s.id)).toEqual(["qwen3-0.6b", "smollm2-360m", "qwen2.5-0.5b", "smollm2-1.7b", "llama3.2-1b", "qwen3-1.7b"]);
+  expect(GENERATORS.map((s) => s.id)).toEqual(["qwen3-0.6b", "smollm2-360m", "qwen2.5-0.5b", "lfm2-1.2b", "gemma3-1b", "llama3.2-1b"]);
   expect(EMBEDDERS.map((s) => s.id)).toEqual(["all-minilm-l6-v2", "bge-small-en-v1.5", "arctic-embed-xs", "multilingual-e5-small", "all-mpnet-base-v2", "nomic-embed-v1.5"]);
   const all = [...GENERATORS, ...EMBEDDERS];
   expect(new Set(all.map((s) => storeFolder(s))).size).toBe(all.length);
@@ -482,11 +482,13 @@ test("aboutSize, weightsBytes and memoryNeed: a bigger generator needs more memo
   expect(aboutSize(670_018_573)).toBe("670 MB");
   expect(aboutSize(1_426_069_098)).toBe("1.4 GB");
   expect(weightsBytes(GENERATOR)).toBe(569_789_750);
-  const big = GENERATORS.find((s) => s.id === "qwen3-1.7b")!;
+  const big = GENERATORS.find((s) => s.id === "llama3.2-1b")!;
   expect(memoryNeed(GENERATOR)).toBe(1);
-  expect(memoryNeed(big)).toBe(2.5);
-  expect(memoryWarning(4, big)).toBe("This device reports 4 GB of memory. The download may finish but the load fail: the generator needs about 2.5 GB free for the GPU.");
-  expect(memoryWarning(8, big)).toBeNull();
+  // Its graph and its weights' external data count together.
+  expect(weightsBytes(big)).toBe(149_790 + 1_089_605_632);
+  expect(memoryNeed(big)).toBe(2);
+  expect(memoryWarning(2, big)).toBe("This device reports 2 GB of memory. The download may finish but the load fail: the generator needs about 2 GB free for the GPU.");
+  expect(memoryWarning(4, big)).toBeNull();
 });
 
 /** A folder's files at the given sizes. */
@@ -535,4 +537,24 @@ test("folderModel: an embedder folder takes its pooling and its labels from the 
 test("folderModel: a folder with no model files in it is no model, and checkFolder gives the hint", () => {
   expect(folderModel(GENERATOR, "Pictures", disk({ "a.jpg": 1 }), {})).toEqual({ spec: null, problem: null });
   expect(folderModel(GENERATOR, "x", disk({ "config.json": 1, "tokenizer.json": 2, "tokenizer_config.json": 3 }), {})).toEqual({ spec: null, problem: null });
+});
+
+test("no listed generator keeps more than 600 MB of weights in one .onnx file: ONNX Runtime's WebAssembly memory can't hold the copies it makes of a bigger one", () => {
+  for (const s of GENERATORS) for (const f of s.files.filter((x) => x.path.endsWith(".onnx"))) expect(f.size, `${s.id} ${f.path}`).toBeLessThan(600_000_000);
+  const llama = GENERATORS.find((s) => s.id === "llama3.2-1b")!;
+  expect(llama.hub!.repo).toBe("onnx-community/Llama-3.2-1B-Instruct-ONNX");
+  expect(llama.files.slice(-2).map((f) => f.path)).toEqual(["onnx/model_q4f16.onnx", "onnx/model_q4f16.onnx_data"]);
+  expect(hfCommand(llama)).toContain('--include "onnx/model_q4f16.onnx*"');
+  expect(folderTree(llama)).toMatch(/├── model_q4f16\.onnx\n    └── model_q4f16\.onnx_data    about 1\.1 GB$/);
+});
+
+test("explainLoadError says what an out-of-memory load means: one weights file too big, or not enough memory left", () => {
+  const big = { ...GENERATOR, name: "Big", files: [...GENERATOR.files.slice(0, -1), { path: "onnx/model_q4f16.onnx", what: "", size: 1_426_069_098 }] };
+  const oom = "Can't create a session. ERROR_CODE: 6, ERROR_MESSAGE: std::bad_alloc";
+  expect(explainLoadError(oom, big)).toBe(
+    `${oom}. Big's weights are one 1.4 GB file, and ONNX Runtime's WebAssembly memory (4 GB at most) can't hold the copies it makes of a file that big. Pick a model whose weights are split into an .onnx_data file beside the .onnx file.`,
+  );
+  const llama = GENERATORS.find((s) => s.id === "llama3.2-1b")!;
+  expect(explainLoadError(oom, llama)).toBe(`${oom}. The browser ran out of memory setting the model up. Close other tabs and try again, or pick a smaller model.`);
+  expect(explainLoadError("device lost", llama)).toBe("device lost");
 });

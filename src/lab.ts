@@ -36,6 +36,7 @@ import {
   EMBEDDER,
   EMBEDDERS,
   embedInputs,
+  explainLoadError,
   folderFiles,
   folderModel,
   folderTree,
@@ -500,7 +501,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       } catch (err) {
         tick.stop();
         usage("error", { stage: "load" });
-        status.textContent = `Couldn't load ${spec.name} as ${spec.role}: ${message(err)}`;
+        status.textContent = `Couldn't load ${spec.name} as ${spec.role}: ${explainLoadError(message(err), spec)}`;
         status.className = "lab-status lab-bad";
         console.error(err);
         return false;

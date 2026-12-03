@@ -234,9 +234,9 @@ export type ModelId =
   | "qwen3-0.6b"
   | "smollm2-360m"
   | "qwen2.5-0.5b"
-  | "smollm2-1.7b"
+  | "lfm2-1.2b"
+  | "gemma3-1b"
   | "llama3.2-1b"
-  | "qwen3-1.7b"
   | "all-minilm-l6-v2"
   | "bge-small-en-v1.5"
   | "arctic-embed-xs"
@@ -274,8 +274,14 @@ const PIECES = { path: "tokenizer.json", what: "its vocabulary: how text becomes
 const CAPS = { path: "tokenizer_config.json", what: "how it splits and caps text", size: 0 };
 const weightsFile = (dtype: Dtype, size: number) => ({ path: `onnx/model${DTYPE_SUFFIX[dtype]}.onnx`, what: `the weights, about ${aboutSize(size)}`, size });
 
-/** A generator from the list: its four small files' sizes, then its weights' (q4f16), at the pinned commit. */
-function generator(id: ModelId, name: string, repo: string, revision: string, sizes: [number, number, number, number, number]): ModelSpec {
+/**
+ * A generator from the list: its four small files' sizes, then its weights'
+ * (q4f16), at the pinned commit. A model over about 600 MB has `data`: its
+ * .onnx file holds only the graph, and the weights are external data beside
+ * it, since ONNX Runtime's WebAssembly memory (4 GB at most) can't hold the
+ * copies it makes of a weights file of 1 GB or more.
+ */
+function generator(id: ModelId, name: string, repo: string, revision: string, sizes: [number, number, number, number, number], data?: number): ModelSpec {
   const [config, gen, tokens, template, weights] = sizes;
   return {
     id,
@@ -288,7 +294,12 @@ function generator(id: ModelId, name: string, repo: string, revision: string, si
       { ...GEN_CONFIG, size: gen },
       { ...TOKENS, size: tokens },
       { ...TEMPLATE, size: template },
-      weightsFile("q4f16", weights),
+      ...(data === undefined
+        ? [weightsFile("q4f16", weights)]
+        : [
+            { path: "onnx/model_q4f16.onnx", what: "the model's graph", size: weights },
+            { path: "onnx/model_q4f16.onnx_data", what: `the weights, about ${aboutSize(data)}`, size: data },
+          ]),
     ],
     hub: { repo, revision },
     dtype: "q4f16",
@@ -328,14 +339,17 @@ const BGE_QUERY = "Represent this sentence for searching relevant passages: ";
  * The generators the menu offers, smallest-first after Qwen3 0.6B, the
  * default. Each is a Transformers.js ONNX export with a q4f16 file and a chat
  * template in tokenizer_config.json, at the commit the sizes were read from.
+ * The bigger three keep their weights as external data (see generator()):
+ * Llama 3.2 1B and Qwen3 1.7B as single files of 1.2 and 1.4 GB failed to
+ * load in Firefox with std::bad_alloc.
  */
 export const GENERATORS: readonly ModelSpec[] = [
   generator("qwen3-0.6b", "Qwen3 0.6B", "onnx-community/Qwen3-0.6B-ONNX", "79346d370dfae34801d26993fda9ae2372900fd0", [912, 219, 9_117_040, 10_369, 569_789_750]),
   generator("smollm2-360m", "SmolLM2 360M Instruct", "HuggingFaceTB/SmolLM2-360M-Instruct", "a10cc1512eabd3dde888204e902eca88bddb4951", [846, 132, 2_104_556, 3_764, 272_737_275]),
   generator("qwen2.5-0.5b", "Qwen2.5 0.5B Instruct", "onnx-community/Qwen2.5-0.5B-Instruct", "22942cb7d7ba4cc81bb4673549ca4d4614469b5e", [678, 242, 7_031_673, 7_849, 483_003_582]),
-  generator("smollm2-1.7b", "SmolLM2 1.7B Instruct", "HuggingFaceTB/SmolLM2-1.7B-Instruct", "31b70e2e869a7173562077fd711b654946d38674", [908, 132, 2_104_556, 3_764, 1_108_730_338]),
-  generator("llama3.2-1b", "Llama 3.2 1B Instruct", "onnx-community/Llama-3.2-1B-Instruct-q4f16", "1089a6ec8011cc0acc4eacd544ced5cd4f524ab0", [966, 189, 9_085_657, 55_277, 1_237_750_815]),
-  generator("qwen3-1.7b", "Qwen3 1.7B", "onnx-community/Qwen3-1.7B-ONNX", "3231b522c6e703b2f9b3cd8ea27426a1289a02f2", [943, 219, 9_117_040, 10_369, 1_426_069_098]),
+  generator("lfm2-1.2b", "LFM2 1.2B", "onnx-community/LFM2-1.2B-ONNX", "dd095948cf23919ef2fcb635a156ce59975f35ff", [1_528, 136, 3_296_940, 93_557, 183_108], 760_279_040),
+  generator("gemma3-1b", "Gemma 3 1B", "onnx-community/gemma-3-1b-it-ONNX", "a58439f40017d3b99c7d378ff525e54e0ba08ebf", [1_975, 244, 20_323_013, 2_327, 461_341], 763_067_904),
+  generator("llama3.2-1b", "Llama 3.2 1B Instruct", "onnx-community/Llama-3.2-1B-Instruct-ONNX", "82ac69368916173bad498ad390290faab92d4fb0", [1_161, 188, 11_574_638, 55_306, 149_790], 1_089_605_632),
 ];
 
 /**
@@ -373,6 +387,19 @@ const isWeights = (path: string) => /\.onnx(_data(_\d+)?)?$/.test(path);
 /** The weights' bytes: the .onnx file and any external data beside it. */
 export function weightsBytes(spec: ModelSpec): number {
   return spec.files.filter((f) => isWeights(f.path)).reduce((s, f) => s + f.size, 0);
+}
+
+/**
+ * A failed load's message, with what it means when ONNX Runtime ran out of
+ * WebAssembly memory (std::bad_alloc): a weights file of 1 GB or more in one
+ * piece, which the Lab can't fix, or a browser short of memory.
+ */
+export function explainLoadError(message: string, spec: ModelSpec): string {
+  if (!/bad_alloc/.test(message)) return message;
+  const single = spec.files.find((f) => f.path.endsWith(".onnx") && f.size >= 1e9);
+  if (single && !spec.files.some((f) => f.path.startsWith(`${single.path}_data`)))
+    return `${message}. ${spec.name}'s weights are one ${aboutSize(single.size)} file, and ONNX Runtime's WebAssembly memory (4 GB at most) can't hold the copies it makes of a file that big. Pick a model whose weights are split into an .onnx_data file beside the .onnx file.`;
+  return `${message}. The browser ran out of memory setting the model up. Close other tabs and try again, or pick a smaller model.`;
 }
 
 /** About how many GB of free memory a generator needs on the GPU: its weights and their working space, in half GBs, at least 1. */
