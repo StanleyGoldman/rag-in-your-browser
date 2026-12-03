@@ -24,7 +24,7 @@ export function splitParagraphs(text: string): string[] {
 export type ChunkOptions = { size: number; overlap: number };
 
 /**
- * About 160 of MiniLM's word pieces for 120 English words, under the 256 it
+ * About 160 of MiniLM's tokens for 120 English words, under the 256 it
  * reads (it truncates the rest) and close to the 128 it was trained on.
  */
 export const CHUNK_DEFAULTS: ChunkOptions = { size: 120, overlap: 30 };
@@ -254,7 +254,7 @@ export function gistProblem(status: number, rateLimitRemaining: string | null): 
 
 /** The chat: the system message, then one user message holding the paragraphs and then the question. */
 export function buildMessages(paragraphs: string[], question: string): Message[] {
-  const context = paragraphs.length > 0 ? paragraphs.join("\n\n") : "(no paragraph matched the question)";
+  const context = paragraphs.length > 0 ? paragraphs.join("\n\n") : "(no chunk matched the question)";
   return [
     { role: "system", content: SYSTEM_PROMPT },
     { role: "user", content: `Context:\n\n${context}\n\nQuestion: ${question.trim()}` },
@@ -401,12 +401,12 @@ const ABOUT: Record<ModelId, { params: number; about: string }> = {
   "smollm2-360m": { params: 362, about: "Hugging Face's small model (2024), trained on 4 trillion tokens of web pages, code and maths. Quick, but often wrong on details." },
   "lfm2-1.2b": { params: 1170, about: "Liquid AI's model for phones and laptops (2025). It mixes short convolutions with attention, which makes it fast for its size." },
   "gemma3-1b": { params: 1000, about: "The smallest of Google's Gemma 3 models (2025). The bigger ones also read images; this one reads only text." },
-  "all-minilm-l6-v2": { params: 23, about: "A small, fast English model from the sentence-transformers project (2021), trained on over a billion pairs of related sentences. Reads up to 256 word pieces of a chunk." },
-  "bge-small-en-v1.5": { params: 33, about: "From the Beijing Academy of Artificial Intelligence (2023), built for English search. It wants a label before the question. Reads up to 512 word pieces." },
-  "arctic-embed-xs": { params: 23, about: "Snowflake's smallest search model (2024): all-MiniLM-L6-v2 trained further on questions and the passages that answer them. Reads up to 512 word pieces." },
-  "multilingual-e5-small": { params: 118, about: "Microsoft's E5 for about 100 languages (2023). Most of its size is its large vocabulary. It wants query: and passage: labels. Reads up to 512 word pieces." },
-  "all-mpnet-base-v2": { params: 109, about: "The sentence-transformers project's bigger English model (2021): slower than MiniLM, with 768 numbers per text. Reads up to 384 word pieces." },
-  "nomic-embed-v1.5": { params: 137, about: "Nomic AI's open search model (2024), with 768 numbers per text. It wants search_query: and search_document: labels. Reads up to 8,192 tokens." },
+  "all-minilm-l6-v2": { params: 23, about: "A small, fast English model from the sentence-transformers project (2021), trained on over a billion pairs of related sentences. Reads up to 256 tokens of a chunk." },
+  "bge-small-en-v1.5": { params: 33, about: "From the Beijing Academy of Artificial Intelligence (2023), built for English search. It needs a label before the question. Reads up to 512 tokens." },
+  "arctic-embed-xs": { params: 23, about: "Snowflake's smallest search model (2024): all-MiniLM-L6-v2 trained further on questions and the passages that answer them. Reads up to 512 tokens." },
+  "multilingual-e5-small": { params: 118, about: "Microsoft's E5 for about 100 languages (2023). Most of its size is its large vocabulary. It needs query: and passage: labels. Reads up to 512 tokens." },
+  "all-mpnet-base-v2": { params: 109, about: "The sentence-transformers project's bigger English model (2021): slower than MiniLM, with 768 numbers per text. Reads up to 384 tokens." },
+  "nomic-embed-v1.5": { params: 137, about: "Nomic AI's open search model (2024), with 768 numbers per text. It needs search_query: and search_document: labels. Reads up to 8,192 tokens." },
 };
 
 /** A size in millions of parameters, in words: "23 million parameters", "1.2 billion parameters". */
@@ -424,7 +424,6 @@ const SHAPE = { path: "config.json", what: "the model's shape", size: 0 };
 const GEN_CONFIG = { path: "generation_config.json", what: "its default generation settings", size: 0 };
 const TOKENS = { path: "tokenizer.json", what: "its vocabulary: how text becomes tokens", size: 0 };
 const TEMPLATE = { path: "tokenizer_config.json", what: "its chat template", size: 0 };
-const PIECES = { path: "tokenizer.json", what: "its vocabulary: how text becomes word pieces", size: 0 };
 const CAPS = { path: "tokenizer_config.json", what: "how it splits and caps text", size: 0 };
 const weightsFile = (dtype: Dtype, size: number) => ({ path: `onnx/model${DTYPE_SUFFIX[dtype]}.onnx`, what: `the weights, about ${aboutSize(size)}`, size });
 
@@ -479,7 +478,7 @@ function embedder(
     role: "the embedder",
     step: "1b",
     folder: id,
-    files: [{ ...SHAPE, size: config }, { ...PIECES, size: tokens }, { ...CAPS, size: caps }, weightsFile(dtype, weights)],
+    files: [{ ...SHAPE, size: config }, { ...TOKENS, size: tokens }, { ...CAPS, size: caps }, weightsFile(dtype, weights)],
     hub: { repo, revision },
     dtype,
     pooling,
@@ -620,7 +619,7 @@ export function folderModel(chosen: ModelSpec, folder: string, files: Map<string
   const kind: ModelKind = chosen.role === "the embedder" ? "embedder" : "generator";
   const curated = matchCurated(files, kind === "generator" ? GENERATORS : EMBEDDERS);
   if (curated) return { spec: curated };
-  const core = [SHAPE, ...(kind === "generator" ? [TOKENS, TEMPLATE] : [PIECES, CAPS])];
+  const core = [SHAPE, ...(kind === "generator" ? [TOKENS, TEMPLATE] : [TOKENS, CAPS])];
   const dtype = [chosen.dtype, ...DTYPE_ORDER[kind]].find((d) => files.has(`onnx/model${DTYPE_SUFFIX[d]}.onnx`));
   if (!dtype || !core.every((f) => files.has(f.path))) return { spec: null, problem: null };
   const weights = `onnx/model${DTYPE_SUFFIX[dtype]}.onnx`;
@@ -652,6 +651,9 @@ export function folderModel(chosen: ModelSpec, folder: string, files: Map<string
   };
 }
 
+/** What a guessed pooling or guessed labels may cost, said on the line that guesses. */
+const GUESS_COST = "If the guess is wrong, retrieval finds worse chunks.";
+
 /**
  * An embedder's pooling and labels, as lines for the folder's list, each
  * saying where it came from: the list, the folder's sentence-transformers
@@ -663,7 +665,7 @@ export function embedderSettings(spec: ModelSpec, texts: FolderTexts): string[] 
   if (!spec.pooling) return [];
   const listed = spec.id !== "other";
   const pooling = spec.pooling === "cls" ? "the first token (CLS)" : "the mean of every token";
-  const poolFrom = listed ? "as listed" : texts.pooling !== undefined ? `from ${FOLDER_TEXTS.pooling}` : `a guess: the folder has no ${FOLDER_TEXTS.pooling}`;
+  const poolFrom = listed ? "as listed" : texts.pooling !== undefined ? `from ${FOLDER_TEXTS.pooling}` : `a guess: the folder has no ${FOLDER_TEXTS.pooling}. ${GUESS_COST}`;
   const { query = "", passage = "" } = spec.prefix ?? {};
   const label = (l: string) => (l ? `"${l}"` : "none");
   const labels = query || passage ? `${label(query)} before the question, ${label(passage)} before each chunk` : "none";
@@ -673,9 +675,10 @@ export function embedderSettings(spec: ModelSpec, texts: FolderTexts): string[] 
     : query || passage
       ? `from ${st}`
       : texts.sentenceTransformers === undefined
-        ? `a guess: the folder has no ${st}`
-        : `a guess: ${st} lists no prompts`;
-  return [`Pooling: ${pooling}, ${poolFrom}.`, `Labels: ${labels}, ${labelsFrom}.`];
+        ? `a guess: the folder has no ${st}. ${GUESS_COST}`
+        : `a guess: ${st} lists no prompts.`;
+  const end = (line: string) => (line.endsWith(".") ? line : `${line}.`);
+  return [end(`Pooling: ${pooling}, ${poolFrom}`), end(`Labels: ${labels}, ${labelsFrom}`)];
 }
 
 export type FileCheck = { path: string; what: string; size: number | null };
@@ -831,7 +834,7 @@ export function fitBounds(bounds: [[number, number], [number, number]], { width,
   return { k, dx: width / 2 - ((x0 + x1) / 2) * k, dy: height / 2 - ((y0 + y1) / 2) * k };
 }
 
-/** The chunk-size slider's range, in words. Above about 190 words MiniLM reads only a chunk's start (256 word pieces). */
+/** The chunk-size slider's range, in words. Above about 190 words MiniLM reads only a chunk's start (256 tokens); the other listed embedders read more. */
 export const SIZE_RANGE = { min: 10, max: 200, step: 10 };
 /** The overlap slider's step; its range is 0 to half the size. */
 export const OVERLAP_STEP = 5;

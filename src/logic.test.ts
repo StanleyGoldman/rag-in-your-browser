@@ -84,8 +84,8 @@ test("buildMessages puts the paragraphs, then the question, in one user message"
   ]);
 });
 
-test("buildMessages says so in the context when no paragraph matched, rather than sending an empty Context block", () => {
-  expect(buildMessages([], "Why?")[1]).toEqual({ role: "user", content: "Context:\n\n(no paragraph matched the question)\n\nQuestion: Why?" });
+test("buildMessages says so in the context when no chunk matched, rather than sending an empty Context block", () => {
+  expect(buildMessages([], "Why?")[1]).toEqual({ role: "user", content: "Context:\n\n(no chunk matched the question)\n\nQuestion: Why?" });
 });
 
 test("buildAloneMessages sends the bare question: no system message, no context", () => {
@@ -604,8 +604,8 @@ test("embedderSettings: any other embedder folder says which file each setting c
   const files = disk({ "config.json": 1, "tokenizer.json": 2, "tokenizer_config.json": 3, "onnx/model.onnx": 80 });
   const bare = folderModel(EMBEDDER, "bge-old", files, {}).spec!;
   expect(embedderSettings(bare, {})).toEqual([
-    "Pooling: the mean of every token, a guess: the folder has no 1_Pooling/config.json.",
-    "Labels: none, a guess: the folder has no config_sentence_transformers.json.",
+    "Pooling: the mean of every token, a guess: the folder has no 1_Pooling/config.json. If the guess is wrong, retrieval finds worse chunks.",
+    "Labels: none, a guess: the folder has no config_sentence_transformers.json. If the guess is wrong, retrieval finds worse chunks.",
   ]);
   const texts = {
     pooling: JSON.stringify({ pooling_mode_cls_token: true }),
@@ -681,7 +681,7 @@ test("every listed model has a short blurb: who made it, its size and what sets 
     expect(s.about!.length, s.id).toBeLessThan(240);
   }
   expect(modelBlurb(GENERATOR)).toBe(`0.6 billion parameters. ${GENERATOR.about}`);
-  expect(modelBlurb(EMBEDDER)).toMatch(/^23 million parameters\. .*256 word pieces/);
+  expect(modelBlurb(EMBEDDER)).toMatch(/^23 million parameters\. .*256 tokens/);
 });
 
 test("mapHeight: 0.7 of the width when there's room, the room when there isn't, never flatter than 0.45 or 240px", () => {

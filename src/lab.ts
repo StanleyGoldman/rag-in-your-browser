@@ -308,10 +308,10 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
     usage("gpu", { ready: false, f16: false });
     gpuStatus.textContent =
       picked.reason === "no-webgpu"
-        ? "This browser has no WebGPU, so the Lab can't run here. Try a current Chrome or Edge on a desktop, or see How to turn WebGPU on below. There is no slower fallback."
+        ? "This browser has no WebGPU, so the Lab can't run here. Try a current Chrome or Edge on a desktop, or see How to turn WebGPU on below."
         : picked.reason === "no-adapter"
-          ? "WebGPU is here, but the browser gave the Lab no GPU to use: it's turned off or the GPU is blocklisted. On Linux this is the usual case; see How to turn WebGPU on below. The Lab can't run here as it is."
-          : "WebGPU is here, but no GPU it offers can run this model: it needs a real GPU with the shader-f16 feature, which many phones and older GPUs lack. In Chrome on Linux, turning Vulkan on can fix this; see How to turn WebGPU on below. The Lab can't run here as it is.";
+          ? "This browser has WebGPU, but it gave the Lab no GPU to use. The GPU is turned off or blocklisted, which is usual on Linux. See How to turn WebGPU on below."
+          : "This browser has WebGPU, but no GPU it offers can run the generator. The generator needs a real GPU with the shader-f16 feature, which many phones and older GPUs lack. In Chrome on Linux, turning Vulkan on can fix this. See How to turn WebGPU on below.";
     (root.querySelector("#lab-gpu-help") as HTMLDetailsElement | null)?.setAttribute("open", "");
     gpuStatus.classList.add("lab-bad");
     root.classList.add("lab-stopped");
@@ -481,7 +481,6 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
     if (!memBox.hidden) showMemory();
     el<HTMLElement>(root, "lab-memory-warning").textContent = memoryWarning(runtime.deviceMemory, chosen.generator) ?? "";
     for (const t of root.querySelectorAll(".lab-total")) t.textContent = aboutSize(modelSize(chosen.generator) + modelSize(chosen.embedder));
-    for (const t of root.querySelectorAll(".lab-need")) t.textContent = `${memoryNeed(chosen.generator)} GB`;
   };
 
   const storage = el<HTMLElement>(root, "lab-storage");
@@ -824,15 +823,13 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
   const options = () => ({ size: Number(size.value), overlap: Number(overlap.value) });
 
   const describeChunks = () => {
-    const { size: n, overlap: o } = options();
     const paragraphs = new Set(chunks.map((c) => `${c.source}\n${c.paragraph}`)).size;
     const files = new Set(chunks.map((c) => c.source)).size;
-    const cut = chunks.length - paragraphs;
     chunksLine.textContent =
       chunks.length === 0
         ? "No text yet."
-        : `${chunks.length} chunk${chunks.length === 1 ? "" : "s"} from ${paragraphs} paragraph${paragraphs === 1 ? "" : "s"} in ${files} file${files === 1 ? "" : "s"}: a paragraph of up to ${n} words is one chunk, a longer one is cut into ${n}-word chunks overlapping by ${o}` +
-          (cut > 0 ? ` (${cut} more chunk${cut === 1 ? "" : "s"} than paragraphs).` : `. Every paragraph here fits in one chunk; lower the size to cut them.`);
+        : `${chunks.length} chunk${chunks.length === 1 ? "" : "s"} from ${paragraphs} paragraph${paragraphs === 1 ? "" : "s"} in ${files} file${files === 1 ? "" : "s"}.` +
+          (chunks.length > paragraphs ? "" : " Every paragraph fits in one chunk. Lower the chunk size to cut them.");
   };
 
   const rechunk = () => {
@@ -909,7 +906,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
 
   const markStale = (on: boolean) => {
     stale.hidden = !on;
-    if (on) setStatus(ragStatus, "Stale: the chunks changed since this answer. Ask again for one from the new chunks.", "lab-waiting");
+    if (on) setStatus(ragStatus, "Stale. Ask again.", "lab-waiting");
     prompt.classList.toggle("lab-stale", on);
     answer.classList.toggle("lab-stale", on);
   };
@@ -1034,9 +1031,9 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
     sliderHint.textContent =
       from === "size" && c.lowered
         ? `Overlap lowered to ${c.overlap}: it stays at most half the size.`
-        : Number(size.value) > 190
-          ? "Above about 190 words the embedder reads only the start of a chunk (it stops at 256 word pieces)."
-          : "A paragraph longer than the size is cut into windows that share the overlap's words. The overlap is at most half the size.";
+        : Number(size.value) > 190 && embedderSpec.id === "all-minilm-l6-v2"
+          ? `Above about 190 words, ${embedderSpec.name} reads only the start of a chunk. It stops at 256 tokens.`
+          : "A paragraph longer than the chunk size is cut into several chunks. Each chunk repeats the last words of the one before it: that is the overlap. The overlap is at most half the size.";
   };
   for (const [slider, name] of [
     [size, "size"],
@@ -1300,10 +1297,10 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
       const what = got.readable.length === 1 ? `"${got.readable[0].name}"` : `${got.readable.length} files`;
       const skipped = got.skipped.length;
       const read = sample
-        ? `Using the sample "${sample.title}", ${got.readable.length === 1 ? "one file" : `${got.readable.length} files`}.`
+        ? `Using the sample "${sample.title}": ${got.readable.length === 1 ? "one file" : `${got.readable.length} files`} summarized from Wikipedia, CC BY-SA 4.0.`
         : `Read ${what}, ${formatBytes(bytes)}, from gist ${id}.` + (skipped > 0 ? ` Skipped ${skipped} that ${skipped === 1 ? "isn't" : "aren't"} .txt or .md.` : "");
-      // A sample's description starts with its title, already said in `read`.
-      const about = sample && summary.startsWith(`${sample.title} — `) ? summary.slice(sample.title.length + 3) : summary;
+      // Every sample is Wikipedia text (SAMPLE_GISTS), which `read` says; its description would repeat the count and add the revision.
+      const about = sample ? "" : summary;
       const lead = [read, about, questions.length > 0 ? "Questions to try:" : ""].filter((x) => x !== "").join(" ");
       showSamplePrompts(lead, questions);
       if (!sample) gistInput.value = "";
