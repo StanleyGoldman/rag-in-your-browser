@@ -99,10 +99,19 @@ function makeCtx(svg: SVGSVGElement): Ctx {
       const q = $<HTMLInputElement>("lab-question")!;
       q.value = text;
       q.dispatchEvent(new Event("input", { bubbles: true }));
-      $("lab-stage-4")!.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
       const ask = $<HTMLButtonElement>("lab-ask")!;
-      if (ask.disabled) q.focus();
-      else ask.click();
+      if (ask.disabled) return q.focus();
+      ask.click();
+      // Then to stage 3, with the map in view, so the question's ◆ is seen landing. Started a
+      // frame later: the Ask handler's own DOM changes cancel a smooth scroll begun before it.
+      // Stage 3 scrolls to its map at once (it's off screen), then the strip glides to it;
+      // a smooth scroll inside the stage would cancel the strip's in Chrome.
+      requestAnimationFrame(() => {
+        const stage = $("lab-stage-3")!;
+        const strip = stage.parentElement!;
+        stage.scrollBy({ top: figure.getBoundingClientRect().top - stage.getBoundingClientRect().top - 12 });
+        strip.scrollTo({ left: stage.offsetLeft - $("lab-stage-1")!.offsetLeft, behavior: "smooth" });
+      });
     },
   };
 }
@@ -129,11 +138,23 @@ function parts(text: string): Part[] {
 function wire(svg: SVGSVGElement) {
   // A region on hover: the innermost contour under the pointer, unless over a dot or dragging.
   svg.addEventListener("pointermove", (e) => {
-    if (e.buttons || (e.target as Element).closest("[data-i]")) return live.region(null, null);
+    const dot = (e.target as Element).closest("[data-i]");
+    if (e.buttons) {
+      live.dot?.(null, null);
+      return live.region(null, null);
+    }
+    if (dot) {
+      live.region(null, null);
+      return live.dot?.(Number(dot.getAttribute("data-i")), { x: e.clientX, y: e.clientY });
+    }
+    live.dot?.(null, null);
     place(svg);
     live.region(regionAt(root, svg, toSvg(svg, e)), { x: e.clientX, y: e.clientY });
   });
-  svg.addEventListener("pointerleave", () => live.region(null, null));
+  svg.addEventListener("pointerleave", () => {
+    live.region(null, null);
+    live.dot?.(null, null);
+  });
   svg.addEventListener("wheel", () => live.region(null, null), { passive: true });
 
   // The map redraws (glides, zooms, a new question): let the variant relabel, once a frame at most.

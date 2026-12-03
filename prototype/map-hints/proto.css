@@ -35,9 +35,6 @@
 html[data-variant="A"] .lab-map-axes,
 html[data-variant="B"] .lab-map-axes,
 html[data-variant="C"] .lab-map-axes { display: none; }
-.proto-a-axes { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 8px; font-size: var(--lab-size-small); color: var(--lab-ink-soft); }
-.proto-a-axis { font-weight: 500; }
-.proto-a-note { flex-basis: 100%; color: var(--lab-muted); }
 .proto-a-card { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 2px; width: 240px; padding: 8px 10px; border: 1px solid var(--lab-rule); border-left: 3px solid var(--lab-accent); border-radius: 6px; background: var(--lab-surface); box-shadow: 0 4px 14px color-mix(in srgb, var(--lab-ink) 15%, transparent); font-size: 13px; line-height: 1.35; pointer-events: none; }
 .proto-a-card[hidden] { display: none; }
 .proto-q { color: var(--lab-question); font-weight: 500; }
@@ -70,3 +67,8 @@ html[data-variant="C"] .lab-map-axes { display: none; }
 /* The switcher: a dark pill, plainly not part of the Lab. */
 .proto-bar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 99; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 16px; background: var(--lab-ink); color: var(--lab-surface); font: 13px/1.3 system-ui, sans-serif; box-shadow: 0 4px 16px color-mix(in srgb, var(--lab-ink) 35%, transparent); }
 .proto-bar button { width: 28px; height: 28px; border: 0; border-radius: 999px; background: var(--lab-ink-soft); color: var(--lab-surface); font: inherit; cursor: pointer; }
+
+/* A, round 2: a dot's own card, edged in its file's colour, in place of the browser's tooltip. */
+.proto-a-card.proto-a-dot { border-left-color: var(--lab-dot, var(--lab-ink-soft)); }
+.proto-a-swatch { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--lab-dot, var(--lab-ink-soft)); vertical-align: 1px; }
+.proto-a-gist { font-style: italic; color: var(--lab-ink-soft); }

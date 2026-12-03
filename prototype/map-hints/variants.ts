@@ -1,11 +1,11 @@
 // PROTOTYPE, throw away. Three answers to "the map's axes are hard to read,
 // can its contour regions say something on hover, and how should the sample
 // prompts stand out with an Ask button?":
-//   A Captions: the axes leave the map for a plain-words line under it; a region shows a floating card; prompts are marked inline with a small Ask after each.
+//   A Captions: no axis; a region shows a floating card, and so does a dot (in place of its tooltip, with map facts, not the panel's text); prompts are marked inline with a small Ask after each.
 //   B Word poles: each edge of the map is labelled with the words its chunks share; a region lights up and names itself in place; prompts become a list of chips.
 //   C Named terrain: no axes at all; the crowded areas carry place names; a region fills an info strip under the map listing its chunks; prompts become cards.
 // The file legend's hover is the same in all three (main.ts).
-import { density, explained, peaks, poles, ringPath, type Region } from "./read";
+import { chunks, density, dots, explained, peaks, poles, qPoint, regionAt, ringPath, type Region } from "./read";
 
 export type Part = { text: string; prompt: boolean };
 export type Ctx = {
@@ -16,13 +16,15 @@ export type Ctx = {
   layer(name: string, top?: boolean): SVGGElement;
   /** Fades every dot not in `members`; null for none. */
   dim(members: number[] | null): void;
-  /** Puts `text` in the question and asks. */
+  /** Puts `text` in the question, asks, and shows the map in stage 3. */
   ask(text: string): void;
   /** An element after the svg, before the legend, emptied on detach. */
   slot(name: string): HTMLElement;
 };
 export type Attached = {
   region(r: Region | null, at: { x: number; y: number } | null): void;
+  /** The dot under the pointer (chunk index), or null. */
+  dot?(i: number | null, at: { x: number; y: number } | null): void;
   mapChanged?(): void;
   prompts(el: HTMLElement, parts: Part[]): void;
 };
@@ -56,24 +58,29 @@ const regionWhy = (r: Region) => {
   return f >= 0.8 ? "Many chunks say much the same here: the text dwells on this." : f >= 0.5 ? "These chunks sit close in meaning." : "A loose neighbourhood: related, not alike.";
 };
 
-/** A: the axes become words under the map; a region gets a floating card; prompts are marked inline. */
+/**
+ * A: no axis at all; a region gets a floating card; a dot gets a card of its own in place of the
+ * browser's tooltip, saying where it sits on the map (the panel in stage 4 keeps its text and score);
+ * prompts are marked inline.
+ */
 const Captions: Variant = {
   key: "A",
   name: "Captions",
   attach(ctx) {
-    const caption = ctx.slot("proto-a-axes");
     const card = h("div", "proto-a-card");
     card.hidden = true;
     ctx.figure.append(card);
     const outline = ctx.layer("proto-region");
+    const place = (at: { x: number; y: number }) => {
+      const box = ctx.figure.getBoundingClientRect();
+      card.style.left = `${Math.min(at.x - box.left + 14, box.width - 250)}px`;
+      card.style.top = `${at.y - box.top + 14}px`;
+      card.hidden = false;
+    };
     return {
       mapChanged() {
-        const [x, y] = explained(ctx.svg);
-        caption.replaceChildren(
-          h("span", "proto-a-axis", `↔ Left to right: the biggest way these chunks differ (${x} of it)`),
-          h("span", "proto-a-axis", `↕ Top to bottom: the next biggest (${y})`),
-          h("span", "proto-a-note", "The directions have no names of their own. What counts is closeness: near dots mean similar things."),
-        );
+        // The dots' own tooltips: the card replaces them.
+        for (const t of ctx.svg.querySelectorAll(".lab-map-dots title")) t.remove();
       },
       region(r, at) {
         outline.replaceChildren();
@@ -83,6 +90,7 @@ const Captions: Variant = {
           return;
         }
         outline.append(s("path", { d: ringPath(r.ring), class: "proto-region-ring" }));
+        card.className = "proto-a-card";
         card.replaceChildren(
           h("strong", "", `${density(r.level, r.levels)} · ${chunkWord(r.members.length)}`),
           h("span", "", r.words.length ? `They share: ${r.words.join(", ")}` : "No words in common."),
@@ -90,10 +98,37 @@ const Captions: Variant = {
           ...(r.hasQ ? [h("span", "proto-q", `Your question lands here; ${r.retrieved} of the 3 retrieved ${r.retrieved === 1 ? "is" : "are"} inside.`)] : []),
           h("span", "proto-muted", regionWhy(r)),
         );
-        card.hidden = false;
-        const box = ctx.figure.getBoundingClientRect();
-        card.style.left = `${Math.min(at.x - box.left + 14, box.width - 250)}px`;
-        card.style.top = `${at.y - box.top + 14}px`;
+        place(at);
+      },
+      dot(i, at) {
+        if (i === null || !at) {
+          card.hidden = true;
+          return;
+        }
+        const all = dots(ctx.svg);
+        const me = all.find((d) => d.i === i);
+        if (!me) return;
+        const info = chunks(ctx.root).get(i);
+        const words = (info?.text ?? "").split(/\s+/);
+        const near = all
+          .filter((d) => d.i !== i)
+          .sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))
+          .slice(0, 3)
+          .map((d) => d.i + 1);
+        const r = regionAt(ctx.root, ctx.svg, [me.x, me.y]);
+        const q = qPoint(ctx.svg);
+        const top = ctx.svg.querySelector(`.lab-map-dots > g.lab-pt-top[data-i="${i}"]`) !== null;
+        card.className = `proto-a-card proto-a-dot ${me.cls}`;
+        const head = h("strong", "");
+        head.append(h("span", "proto-a-swatch"), `Chunk ${i + 1}${info?.file ? ` · ${info.file}` : ""}`);
+        card.replaceChildren(
+          head,
+          h("span", "proto-a-gist", `${words.slice(0, 12).join(" ")}${words.length > 12 ? " …" : ""}`),
+          h("span", "", r ? `Sits in: ${density(r.level, r.levels).toLowerCase()} of ${chunkWord(r.members.length)}${r.words.length ? ` (${r.words.join(", ")})` : ""}` : "Sits alone, outside every contour."),
+          h("span", "", `Nearest on the map: ${near.join(", ")}`),
+          ...(q ? [h("span", top ? "proto-q" : "proto-muted", top ? "One of the 3 retrieved: score and text in its panel." : "Not retrieved. Its score is in its panel.")] : []),
+        );
+        place(at);
       },
       prompts(el, parts) {
         el.replaceChildren(
