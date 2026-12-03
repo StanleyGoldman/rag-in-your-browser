@@ -75,7 +75,7 @@ test("namedAreas: one name per crowd, from the widest ring that holds it alone, 
     ["garden", "beds"],
     ["committee", "vote"],
   ]);
-  // The garden's heart nests in the garden's ring: the wider ring names it, and hovering anywhere in it shows the same words.
+  // The garden's heart nests in the garden's ring: the wider ring names it.
   expect(places[0].members).toEqual([0, 1, 2, 3]);
   expect(places[0].ring).toEqual(levels[1][0][0]);
   for (const p of places) expect(places.filter((o) => o !== p && insideRing(o.at, p.ring))).toEqual([]);

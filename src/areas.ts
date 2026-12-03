@@ -2,9 +2,10 @@
 // name it. A ring is an area of the map where chunks crowd; its name is the
 // words its chunks use that the rest of the text uses less.
 //
-// The crowded areas carry place names. Hovering the map shows the area under
-// the pointer, named from the same ring the place name came from, so the two
-// always agree. Pure: points in, areas out, all in the map's zoom-1 pixels.
+// The crowded areas carry place names. Hovering the map shows the innermost
+// ring under the pointer, so on a named place's own ring the words are the
+// name's, and further in they narrow to the chunks of the smaller ring.
+// Pure: points in, areas out, all in the map's zoom-1 pixels.
 
 export type XY = [number, number];
 /** A contour level as d3-contour gives it: polygons, each an outer ring and then its holes. */
@@ -119,8 +120,8 @@ export function areaAt(levels: readonly ContourLevel[], points: readonly XY[], i
  * Up to `max` named places. A peak is a crowded ring with words of its own, not one that mostly
  * repeats a peak already found. Peaks can nest: a wide ring around one other is that one's wider
  * name, so the outer is kept; a ring around two or more is a region of regions and gets no name.
- * Each place is then named from its home ring, the widest ring that holds it and no other place,
- * and hovering anywhere in that ring shows those same words. Places never overlap.
+ * Each place is then named from its home ring, the widest ring that holds it and no other place.
+ * Places never overlap.
  */
 export function namedAreas(levels: readonly ContourLevel[], points: readonly XY[], index: WordIndex, max = 5): MapArea[] {
   const tooBig = points.length * 0.6;
