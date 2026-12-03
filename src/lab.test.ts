@@ -36,10 +36,10 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   // The desktop and phone note.
   expect(all).toContain("Best on a desktop");
   expect(all).toContain("about 670 MB in all");
-  // The phone note stays in sight, in stage 1, not behind a closed <details>.
+  // The phone note stays in sight, in the header's intro, whose fold starts open.
   const desktop = r.querySelector(".lab-desktop")!;
-  expect(desktop.closest("#lab-stage-1")).not.toBeNull();
-  expect(desktop.closest("details")).toBeNull();
+  expect(desktop.closest("header .lab-intro")).not.toBeNull();
+  expect(desktop.closest("details")!.open).toBe(true);
   // How to turn WebGPU on, with the Linux flags.
   expect(all).toContain("chrome://flags");
   expect(all).toContain("#enable-unsafe-webgpu");
@@ -55,8 +55,9 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   expect([...r.querySelectorAll("input[type=range]")]).toHaveLength(2);
   expect(r.querySelector("svg")).not.toBeNull();
   expect(all).toContain("Every chunk, by score");
-  // Step 1 says what the whole Lab does before it asks for any download.
-  expect(all).toContain("This Lab runs retrieval-augmented generation (RAG) end to end in this tab.");
+  // The header says what the whole Lab does, above every stage, in a fold that starts open.
+  expect(text(r.querySelector("header .lab-title")!)).toBe("RAG in your browser");
+  expect(text(r.querySelector("header .lab-intro")!)).toContain("This Lab runs retrieval-augmented generation (RAG) end to end in this tab.");
   expect(text(r.querySelector(".lab-step")!)).toContain("WebGPU is ready");
   // The release, small at the foot (src/version.ts; "dev" unstamped).
   expect(text(r.lastElementChild!)).toBe("Lab version dev");

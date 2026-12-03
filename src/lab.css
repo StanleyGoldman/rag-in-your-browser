@@ -93,8 +93,24 @@
 .lab-title { margin: 0; font-size: var(--lab-size-title); line-height: 1.2; }
 
 /* The header: the title, then a pill for each stage. */
-.lab-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px; border-bottom: 1px solid var(--lab-rule); background: var(--lab-surface); }
+/*
+  The header never scrolls: the title and the pills in a row, the chain's
+  pills joined by arrows, then what the Lab is in a fold that starts open: the
+  overview, then the download's size and the desktop note beside it. A reader
+  closes the fold to give the stages the height; on a narrow screen it's one
+  column, at most 40% of the height, and scrolls on its own.
+*/
+.lab-bar { padding: 10px 16px; border-bottom: 1px solid var(--lab-rule); background: var(--lab-surface); }
+.lab-bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .lab-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab-pill + .lab-pill { padding-left: 8px; }
+.lab-pill + .lab-pill::before { content: "→"; order: -1; margin: 0 2px 0 -2px; color: var(--lab-muted); }
+.lab-intro { margin-top: 8px; }
+.lab-intro summary { cursor: pointer; font-size: var(--lab-size-small); color: var(--lab-ink-soft); }
+.lab-intro[open] summary { margin-bottom: 6px; }
+.lab-intro-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; max-height: 40vh; max-height: 40dvh; overflow-y: auto; }
+.lab-intro-body p { margin: 0; }
+@media (max-width: 860px) { .lab-intro-body { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
 .lab-pill { display: inline-flex; gap: 6px; align-items: center; padding: 3px 10px 3px 3px; border: 1px solid var(--lab-rule); border-radius: 999px; background: var(--lab-paper); font-size: var(--lab-size-small); text-decoration: none; }
 .lab-n { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 999px; background: var(--lab-ink); color: var(--lab-surface); font-family: var(--lab-font-mono); font-size: 13px; font-weight: 500; }
 .lab-ready .lab-pill:first-child .lab-n, .lab-ready #lab-stage-1 .lab-n { background: var(--lab-good); }

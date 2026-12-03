@@ -65,23 +65,33 @@ ${body}
 </section>`;
 
 /**
- * The Lab as six numbered stages on one sideways strip, the models first, with
- * a pill for each stage in the header. Stage 1 holds both models in one panel,
+ * The Lab as six numbered stages on one sideways strip, the models first,
+ * under a header that never scrolls: the title and a pill for each stage, then
+ * what the Lab is (the RAG overview, the download's size, the desktop note) in
+ * a fold that starts open, so a reader can close it to give the stages the
+ * height. Stage 1 holds both models in one panel,
  * a row each, with one folder section for both; stage 3 is twice as wide as
  * the others, the map first and the chunking controls under it. The strip fills the element and scrolls
  * sideways; each stage scrolls on its own (lab.css).
  */
 export const LAB_HTML = `<header class="lab-bar">
-<h1 class="lab-title">RAG in your browser: the Lab</h1>
+<div class="lab-bar-row">
+<h1 class="lab-title">RAG in your browser</h1>
 <nav class="lab-pills" aria-label="Stages">${STAGES.map((s, i) => `<a href="#lab-stage-${i + 1}" class="lab-pill" data-stage="${i + 1}">${badge(i + 1)} ${s.pill}</a>`).join("")}</nav>
+</div>
+<details class="lab-intro" open>
+<summary>What this is</summary>
+<div class="lab-intro-body">
+<p>This Lab runs retrieval-augmented generation (RAG) end to end in this tab. You give it some text (step 2), and it cuts the text into chunks (step 3). When you ask a question (step 4), a small embedding model, the embedder, finds the chunks closest in meaning to it. A small language model, the generator, then answers from those chunks (step 5), and once more from the question alone, so you can compare (step 6). Step 1 gets those two models.</p>
+<p class="lab-hint">About <span class="lab-total">${DEFAULT_TOTAL}</span> from Hugging Face, once. After that, everything runs on your GPU. Nothing you paste leaves this tab.</p>
+<p class="lab-hint lab-desktop">Best on a desktop. The Lab needs a GPU with WebGPU. On a phone, use the Hugging Face downloads in step 1, since picking a folder doesn't work there. They're about <span class="lab-total">${DEFAULT_TOTAL}</span> in all, so use Wi-Fi. The generator needs a GPU with shader-f16 and about <span class="lab-need">${memoryNeed(GENERATOR)} GB</span> of free memory, which many phones lack.</p>
+</div>
+</details>
 </header>
 <div class="lab-strip">
 ${stage(
   1,
-  `<p>This Lab runs retrieval-augmented generation (RAG) end to end in this tab. You give it some text (step 2), and it cuts the text into chunks (step 3). When you ask a question (step 4), a small embedding model, the embedder, finds the chunks closest in meaning to it. A small language model, the generator, then answers from those chunks (step 5), and once more from the question alone, so you can compare (step 6). This step gets those two models.</p>
-<p class="lab-hint">About <span class="lab-total">${DEFAULT_TOTAL}</span> from Hugging Face, once. After that, everything runs on your GPU. Nothing you paste leaves this tab.</p>
-<p class="lab-desktop">Best on a desktop. The Lab needs a GPU with WebGPU. On a phone, use the Hugging Face downloads below, since picking a folder doesn't work there. They're about <span class="lab-total">${DEFAULT_TOTAL}</span> in all, so use Wi-Fi. The generator needs a GPU with shader-f16 and about <span class="lab-need">${memoryNeed(GENERATOR)} GB</span> of free memory, which many phones lack.</p>
-<div class="lab-gpu lab-well">
+  `<div class="lab-gpu lab-well">
 <p id="lab-gpu-status" class="lab-status">Checking for WebGPU…</p>
 <ul id="lab-gpu-tried" class="lab-log"></ul>
 <details id="lab-gpu-help" class="lab-help">
