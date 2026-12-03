@@ -6,7 +6,7 @@ Most topics are from 2025–2026, after the default generator (Qwen3 0.6B) was t
 
 ## Files
 
-- `topics.json`: the topics in menu order. For each, its slug, its Wikipedia title and its sections: the file name in the gist, the section title and the article headings it covers (`Lead` is the text before the first heading).
+- `topics.json`: the topics in menu order (the first is the menu's default). For each, its slug, its Wikipedia title and its sections: the file name in the gist, the section title and the article headings it covers (`Lead` is the text before the first heading).
 - `<slug>/source.json`: the article revision the summaries were written from, which the credit line cites.
 - `<slug>/gist/*.md`: the summaries, exactly as published.
 - `<slug>/gist.json`: the published gist's id, URL and revision.
