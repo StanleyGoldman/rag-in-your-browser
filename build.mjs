@@ -1,5 +1,7 @@
 // Builds the Lab into dist/: `node build.mjs` once, `node build.mjs --serve`
-// to rebuild on every change and serve dist/ on http://localhost:8000.
+// to serve dist/ on http://localhost:8000, rebuilding when a file under src/
+// that lab.js or lab.css imports changes (index.html and shell.css are copied
+// on each rebuild, not watched).
 //
 // dist/
 //   lab.js     src/index.ts bundled with Transformers.js (esbuild, ESM, minified)

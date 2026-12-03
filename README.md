@@ -20,9 +20,9 @@ Then open <http://localhost:8000/>. The page explains how to get the two models:
 | ------------ | -------------------------------------------------------------------- |
 | `make`       | Lists the targets.                                                   |
 | `make build` | Builds the Lab into `dist/`.                                         |
-| `make serve` | Serves `dist/` on port 8000 and rebuilds on every change.            |
+| `make serve` | Serves `dist/` on port 8000 and rebuilds when `src/` changes.        |
 | `make check` | Type-checks, runs the tests (vitest), then builds. CI runs it too.   |
-| `make clean` | Removes `dist/` and `node_modules/`.                                 |
+| `make clean` | Removes `dist/`.                                                     |
 
 Each target installs the npm dependencies first when they're missing or out of date.
 

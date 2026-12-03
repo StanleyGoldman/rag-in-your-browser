@@ -14,7 +14,7 @@ node_modules: package.json package-lock.json
 build: node_modules ## Build the Lab into dist/
 	node build.mjs
 
-serve: node_modules ## Serve the Lab on http://localhost:8000/, rebuilding on every change
+serve: node_modules ## Serve the Lab on http://localhost:8000/, rebuilding when src/ changes
 	node build.mjs --serve
 
 check: node_modules ## Type-check, run the tests, then build
@@ -22,5 +22,5 @@ check: node_modules ## Type-check, run the tests, then build
 	npx vitest run
 	node build.mjs
 
-clean: ## Remove dist/ and node_modules/
-	rm -rf dist node_modules
+clean: ## Remove dist/
+	rm -rf dist
