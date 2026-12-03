@@ -78,12 +78,13 @@ Each target installs the npm dependencies first when they're missing or out of d
 ```
 dist/
 ├── lab.js       the Lab and Transformers.js, one ES module
-├── lab.css      the Lab's styles
-├── index.html   the page make serve shows: a shell with the mount element, and shell.css
+├── lab.css      the Lab's styles: its colours as --lab-* custom properties, its fonts and its layout
+├── fonts/       IBM Plex Sans and Mono (Latin-1 woff2), with their licence
+├── index.html   the page make serve shows: the mount element filling the window, with shell.css
 └── ort/         ONNX Runtime's WebAssembly, loaded at run time from beside lab.js
 ```
 
-Every file is referenced by a relative URL, so a build runs under any path. `build.mjs` says why the ONNX Runtime files are laid out as they are. The output check, `tools/check-dist.mjs`, fails the build on any root-relative or off-origin URL in its HTML and CSS, on any inline style and on any `.mjs` file.
+Every file is referenced by a relative URL, so a build runs under any path. `build.mjs` says why the ONNX Runtime files are laid out as they are. The output check, `tools/check-dist.mjs`, fails the build on any root-relative or off-origin URL in its HTML and CSS, on a URL that names no file in the build, on any inline style, on any `.mjs` file, on a font with no `LICENSE.txt` beside it, and on any colour in `lab.css` that doesn't come from a `--lab-*` custom property set there.
 
 To put the Lab on a page of your own, see [`docs/embedding.md`](docs/embedding.md).
 
@@ -111,4 +112,4 @@ The build stamps a version into `lab.js`, shown small at the foot of the Lab. It
 
 ## License
 
-MIT, in [`LICENSE`](LICENSE). Transformers.js is Apache-2.0 and ONNX Runtime Web is MIT; both come from npm.
+MIT, in [`LICENSE`](LICENSE). Transformers.js is Apache-2.0 and ONNX Runtime Web is MIT; both come from npm. The IBM Plex fonts in `src/fonts/` are under the SIL Open Font License 1.1, in [`src/fonts/LICENSE.txt`](src/fonts/LICENSE.txt), which every build ships beside them; [`src/fonts/README.md`](src/fonts/README.md) says which release they come from.

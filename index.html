@@ -1,9 +1,10 @@
 <!doctype html>
 <!--
-  The page `make serve` shows: a shell with the mount element. lab.js draws
-  the whole Lab into #lab (src/markup.ts holds its markup); without
-  JavaScript the page says it needs it. shell.css stands in for the blog's
-  site.css (its custom properties, .btn and the prose column). Everything is
+  The page `make serve` shows: a shell with the mount element, filling the
+  window. lab.js draws the whole Lab into #lab (src/markup.ts holds its
+  markup); without JavaScript the page says it needs it, in the Lab's own
+  style since #lab already carries the class lab. shell.css only lets #lab
+  fill the window: lab.css brings the colours, fonts and column. Everything is
   referenced by relative URL, so a build works under any path. No inline
   script or style: the blog serves the Lab under a CSP without them, and
   `make check` checks the built page for both (tools/check-dist.mjs).
@@ -18,9 +19,8 @@
 <link rel="stylesheet" href="lab.css">
 </head>
 <body>
-<main class="column lab-page">
+<main id="lab" class="lab">
 <noscript><p class="lab-bad">The Lab runs in JavaScript, which is off in this browser.</p></noscript>
-<div id="lab"></div>
 </main>
 <script type="module" src="lab.js"></script>
 </body>

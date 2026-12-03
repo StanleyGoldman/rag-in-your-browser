@@ -6,6 +6,7 @@
 // dist/
 //   lab.js     src/index.ts bundled with Transformers.js (esbuild, ESM, minified)
 //   lab.css    src/lab.css
+//   fonts/     the IBM Plex faces lab.css names (src/fonts/), with their OFL licence
 //   index.html the page for `make serve`, with shell.css (the blog's site.css, in part)
 //   ort/       ONNX Runtime's WebAssembly: the .asyncify factory and its .wasm
 //
@@ -21,6 +22,7 @@
 // for .mjs, and a module served with the wrong type fails to import.
 
 import { copyFile, mkdir, rm } from "node:fs/promises";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
 import { labVersion } from "./release.mjs";
@@ -34,6 +36,8 @@ const OUT = at("./dist/");
 const COPIES = [
   [at("./index.html"), "index.html"],
   [at("./src/shell.css"), "shell.css"],
+  // The OFL asks for the licence beside the fonts; esbuild copies the fonts themselves.
+  [at("./src/fonts/LICENSE.txt"), "fonts/LICENSE.txt"],
   [`${ORT_DIST}ort-wasm-simd-threaded.asyncify.mjs`, "ort/ort-wasm-simd-threaded.asyncify.js"],
   [`${ORT_DIST}ort-wasm-simd-threaded.asyncify.wasm`, "ort/ort-wasm-simd-threaded.asyncify.wasm"],
 ];
@@ -49,8 +53,10 @@ const copies = {
   name: "copies",
   setup(build) {
     build.onEnd(async () => {
-      await mkdir(`${OUT}ort`, { recursive: true });
-      for (const [from, to] of COPIES) await copyFile(from, `${OUT}${to}`);
+      for (const [from, to] of COPIES) {
+        await mkdir(dirname(`${OUT}${to}`), { recursive: true });
+        await copyFile(from, `${OUT}${to}`);
+      }
     });
   },
 };
@@ -65,6 +71,9 @@ const options = {
   format: "esm",
   target: "es2022",
   minify: true,
+  // lab.css's fonts, copied to fonts/ under their own names: lab.css names them by relative URL.
+  loader: { ".woff2": "file" },
+  assetNames: "fonts/[name]",
   logLevel: "info",
   // src/version.ts reads it: "1.2.3" in a build of tag v1.2.3 (release.mjs says the rest).
   define: { __LAB_VERSION__: JSON.stringify(labVersion(at("."), process.env)) },

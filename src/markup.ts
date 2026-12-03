@@ -12,7 +12,7 @@ function model(id: string, spec: ModelSpec, name: string, does: string, hf: stri
   return `<h3>${spec.step}. ${name}, ${does}</h3>
 <div class="lab-hub">
 <p class="lab-or"><strong>Recommended: download it from Hugging Face.</strong> <span id="lab-${id}-hub-about"></span></p>
-<p><button type="button" id="lab-${id}-download" class="btn" disabled>Download from Hugging Face</button> <button type="button" id="lab-${id}-cancel" class="btn" hidden>Cancel the download</button> <button type="button" id="lab-${id}-remove" class="btn" hidden>Remove model</button></p>
+<p><button type="button" id="lab-${id}-download" class="lab-btn" disabled>Download from Hugging Face</button> <button type="button" id="lab-${id}-cancel" class="lab-btn" hidden>Cancel the download</button> <button type="button" id="lab-${id}-remove" class="lab-btn" hidden>Remove model</button></p>
 <p id="lab-${id}-hub-status" class="lab-status" aria-live="polite">Waiting for WebGPU (step 1).</p>
 <p><progress id="lab-${id}-hub-progress" class="lab-progress" max="1" value="0" hidden></progress></p>
 </div>
@@ -44,7 +44,7 @@ const EMBEDDER_TREE = `all-minilm-l6-v2/
 └── onnx/
     └── model.onnx    about 90 MB`;
 
-export const LAB_HTML = `<h1 class="post-title">RAG in your browser: the Lab</h1>
+export const LAB_HTML = `<h1 class="lab-title">RAG in your browser: the Lab</h1>
 <p class="lab-desktop">Best on a desktop. The Lab needs a GPU with WebGPU. On a phone, use the Hugging Face downloads in step 2 (about 670 MB in all, Wi-Fi recommended), since picking a folder doesn't work there, and expect the model to need a GPU with shader-f16 and about 1 GB of free memory, which many phones lack.</p>
 <p>Every stage of retrieval-augmented generation (RAG) runs here, in this tab: cutting your text into chunks, finding the chunks closest in meaning to your question with a small embedding model (all-MiniLM-L6-v2), putting them into a prompt, and a small language model (Qwen3 0.6B) writing the answer on your GPU. Nothing you paste leaves your browser.</p>
 <section class="lab-step">
@@ -87,7 +87,7 @@ ${model(
 </section>
 <section class="lab-step">
 <h2>3. Your text</h2>
-<p><button type="button" id="lab-sample" class="btn">Use the sample</button> or <label for="lab-file" class="lab-label">open a .txt or .md file</label> <input type="file" id="lab-file" accept=".txt,.md,.markdown,text/plain,text/markdown"> or paste below.</p>
+<p><button type="button" id="lab-sample" class="lab-btn">Use the sample</button> or <label for="lab-file" class="lab-label">open a .txt or .md file</label> <input type="file" id="lab-file" accept=".txt,.md,.markdown,text/plain,text/markdown"> or paste below.</p>
 <p id="lab-file-status" class="lab-hint" aria-live="polite"></p>
 <p><label for="lab-text">The text to ask about. Blank lines separate paragraphs.</label></p>
 <textarea id="lab-text" rows="12"></textarea>
@@ -96,19 +96,19 @@ ${model(
 <p class="lab-slider"><label for="lab-overlap" class="lab-label">Overlap</label> <input type="range" id="lab-overlap" min="0" max="60" step="5" value="30" aria-describedby="lab-slider-hint"> <output id="lab-overlap-out" for="lab-overlap">30 words</output></p>
 <p id="lab-slider-hint" class="lab-hint" aria-live="polite">A paragraph longer than the size is cut into windows that share the overlap's words. The overlap is at most half the size.</p>
 <p id="lab-chunks" class="lab-hint" aria-live="polite">No text yet.</p>
-<p id="lab-embed-text" class="mono" aria-live="polite"></p>
+<p id="lab-embed-text" class="lab-mono" aria-live="polite"></p>
 </section>
 <section class="lab-step">
 <h2>4. Ask</h2>
 <p><label for="lab-question">Your question</label></p>
-<p><input type="text" id="lab-question"> <button type="button" id="lab-ask" class="btn btn-primary" disabled>Ask</button></p>
+<p><input type="text" id="lab-question"> <button type="button" id="lab-ask" class="lab-btn lab-btn-primary" disabled>Ask</button></p>
 <p id="lab-ask-hint" class="lab-hint" aria-live="polite">Load both models first (step 2).</p>
-<p id="lab-embed-status" class="mono" aria-live="polite"></p>
+<p id="lab-embed-status" class="lab-mono" aria-live="polite"></p>
 <h3>Retrieved: the 3 chunks closest in meaning to the question</h3>
 <p class="lab-hint">The score is the cosine similarity of the chunk's embedding and the question's: 1 is the same meaning, 0 unrelated.</p>
 <ol id="lab-retrieved" class="lab-log"></ol>
 <h3>The map: every chunk, placed by meaning</h3>
-<p id="lab-map-status" class="mono" aria-live="polite">The map appears once the embedder is loaded (step 2b) and there's text (step 3).</p>
+<p id="lab-map-status" class="lab-mono" aria-live="polite">The map appears once the embedder is loaded (step 2b) and there's text (step 3).</p>
 <figure class="lab-map">
 <svg id="lab-map" viewBox="0 0 400 300" role="img" aria-labelledby="lab-map-caption"></svg>
 <figcaption id="lab-map-caption" class="lab-hint">Each dot is a chunk, numbered as in the list below. The embedder turns every chunk into 384 numbers; this map keeps only the two directions along which the chunks differ most (PCA), so it shows a rough sketch: chunks about similar things tend to sit close. <strong>Distance on the map isn't the score.</strong> The score is measured in all 384 numbers, so the closest dot to the question here isn't always the best match. The question is the ◆ Q, joined by lines to the 3 chunks retrieved, which are marked with their scores. Hover over a dot for its text.</figcaption>
@@ -127,7 +127,7 @@ ${model(
 <p id="lab-rag-status" class="lab-status" aria-live="polite">Not asked yet.</p>
 <p class="lab-sub">The answer</p>
 <pre id="lab-answer" class="lab-out" aria-live="polite"></pre>
-<p id="lab-speed" class="mono"></p>
+<p id="lab-speed" class="lab-mono"></p>
 <p class="lab-sub">The prompt it sees</p>
 <pre id="lab-prompt" class="lab-out lab-prompt-out"></pre>
 </section>
@@ -137,7 +137,7 @@ ${model(
 <p id="lab-alone-status" class="lab-status" aria-live="polite">Not asked yet.</p>
 <p class="lab-sub">The answer</p>
 <pre id="lab-alone-answer" class="lab-out" aria-live="polite"></pre>
-<p id="lab-alone-speed" class="mono"></p>
+<p id="lab-alone-speed" class="lab-mono"></p>
 <p id="lab-alone-saved" class="lab-hint"></p>
 <p class="lab-sub">The prompt it sees</p>
 <pre id="lab-alone-prompt" class="lab-out lab-prompt-out"></pre>

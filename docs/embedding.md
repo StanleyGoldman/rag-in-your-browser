@@ -9,6 +9,7 @@ Copy these from `dist/` into one folder on your site, keeping their layout:
 ```
 lab.js       the Lab and Transformers.js, one ES module
 lab.css      the Lab's styles
+fonts/       IBM Plex, which lab.css loads, and its licence (LICENSE.txt)
 ort/         ONNX Runtime's WebAssembly and its factory, which lab.js loads at run time
 ```
 
@@ -29,7 +30,15 @@ Every URL the Lab uses is relative to `lab.js`, so the folder can sit under any 
 - **The mount element.** `lab.js` looks for the element with id `lab` when it runs and draws the whole Lab into it: the steps, the WebGPU help with the Linux flags, the note for phones and the model instructions. Anything already inside the element is replaced. The Lab adds the class `lab` to it. A page without `#lab` gets nothing.
 - **`type="module"`.** `lab.js` is an ES module. As a classic script it fails to parse.
 - **No JavaScript.** The Lab can't draw anything without JavaScript, so the `<noscript>` line is the host's to write.
-- **Styles.** `lab.css` styles the Lab's own classes (`lab-*`). It reads the host's CSS custom properties for colours and fonts (`--rule`, `--accent`, `--font-mono` and the rest, as in `src/shell.css`) and the host's `.btn`, `.btn-primary`, `.mono`, `.post-title` and `.prose` classes. `src/shell.css` is a complete set to copy.
+- **Styles.** `lab.css` is complete on its own: the Lab needs none of the host's classes or custom properties. It styles only the mount element (`.lab`) and the Lab's own classes (`lab-*`), and draws the Lab on its own paper, in its own fonts, in a reading column centred in the element's width. It loads IBM Plex Sans and Mono from `fonts/` beside it, so a CSP with `font-src 'self'` is enough; `fonts/LICENSE.txt` is the fonts' SIL Open Font License, which must ship with them. The Lab is light only.
+- **Re-theming.** Every colour comes from a `--lab-*` custom property. Set them on the mount element to re-theme the Lab, in a stylesheet of your own loaded after `lab.css`:
+
+  ```css
+  #lab { --lab-accent: #0f766e; --lab-accent-deep: #115e59; --lab-accent-wash: #ccfbf1; --lab-accent-border: #99f6e4; }
+  ```
+
+  The defaults sit in `:where(.lab)`, so any rule of yours on the element wins. Set on `:root` or `body` they don't reach the Lab, since the element sets its own. The properties, with what each one colours, are at the top of `src/lab.css`: `--lab-paper`, `--lab-surface`, `--lab-ink`, `--lab-ink-soft`, `--lab-muted`, `--lab-rule`, `--lab-accent`, `--lab-accent-deep`, `--lab-accent-border`, `--lab-accent-wash`, `--lab-link-hover`, `--lab-question`, `--lab-good`, `--lab-bad` and `--lab-code-wash`, plus the fonts, `--lab-font-sans` and `--lab-font-mono`.
+- **Filling the window.** The Lab is as tall as its content. To have its paper fill the window, give the element `min-height: 100vh`, as `src/shell.css` does.
 
 ## The CSP
 

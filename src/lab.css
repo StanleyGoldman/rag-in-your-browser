@@ -1,51 +1,128 @@
-/* The Lab's own styles. They use the host page's custom properties and .btn (shell.css stands in for the blog's site.css). */
+/*
+  The Lab's own styles, complete: they need none of the host page's classes or
+  custom properties. Every colour comes from a --lab-* custom property set on
+  .lab below: the blog's colours, copied once from its site.css (stanprogram,
+  assets/css/site.css). A host re-themes the Lab by setting them on the mount
+  element, e.g. `#lab { --lab-accent: #0f766e; }`; the defaults sit in
+  :where(.lab), which any host rule outranks. Light only, like the blog.
+  `make check` fails a build whose lab.css has a colour from anywhere else
+  (tools/check-dist.mjs).
+
+  The fonts are IBM Plex, bundled in src/fonts/ (its README.md says where they
+  come from); the build copies them into dist/fonts/ with their licence.
+*/
+
+/* Each face has the same unicode-range: the Latin1 subset's. */
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/IBMPlexSans-Regular-Latin1.woff2") format("woff2"); unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02; }
+@font-face { font-family: "IBM Plex Sans"; font-style: italic; font-weight: 400; font-display: swap; src: url("./fonts/IBMPlexSans-Italic-Latin1.woff2") format("woff2"); unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02; }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("./fonts/IBMPlexSans-SemiBold-Latin1.woff2") format("woff2"); unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02; }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/IBMPlexMono-Regular-Latin1.woff2") format("woff2"); unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02; }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("./fonts/IBMPlexMono-Medium-Latin1.woff2") format("woff2"); unicode-range: U+0000, U+000D, U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+FB01-FB02; }
+
+/* The theme. Every name a host may set. */
+:where(.lab) {
+  --lab-paper: #F6F4EF;          /* the page behind the Lab */
+  --lab-surface: #FFFFFF;        /* buttons, inputs, the map, the boxes */
+  --lab-ink: #111418;            /* text */
+  --lab-ink-soft: #3A3F45;       /* hints, the map's dots and labels */
+  --lab-muted: #5A5F66;          /* axis text, the model alone's side */
+  --lab-rule: #DCDCD7;           /* borders and rules */
+  --lab-accent: #C2410C;         /* the primary button, the retrieved chunks, retrieval's side */
+  --lab-accent-deep: #9A3412;    /* hovered buttons, the top chunks' labels */
+  --lab-accent-border: #E7C3AA;  /* button borders, retrieval's chip */
+  --lab-accent-wash: #FCEBDF;    /* hovered buttons, retrieval's chip */
+  --lab-link-hover: #B4440E;     /* hovered links */
+  --lab-question: #1D4ED8;       /* the question on the map */
+  --lab-good: #2F7D3B;           /* a check that passed */
+  --lab-bad: #B3261E;            /* a check that failed, an error */
+  --lab-code-wash: #ECEAE3;      /* behind inline code */
+  --lab-font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --lab-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* The Lab's page: its paper, type and a reading column, centred in whatever width the host gives it. */
+.lab {
+  box-sizing: border-box;
+  padding: 56px max(20px, calc((100% - 720px) / 2)) 96px;
+  background: var(--lab-paper);
+  color: var(--lab-ink);
+  font-family: var(--lab-font-sans);
+  font-size: 17px;
+  line-height: 1.65;
+  overflow-wrap: break-word;
+}
+.lab strong, .lab b, .lab summary, .lab h1, .lab h2, .lab h3, .lab h4 { font-weight: 600; }
+.lab h2 { font-size: 24px; line-height: 1.25; margin: 40px 0 8px; }
+.lab h3 { font-size: 19px; line-height: 1.3; margin: 32px 0 8px; }
+.lab p, .lab ul, .lab ol { margin: 0 0 18px; }
+.lab a { color: var(--lab-ink); }
+.lab a:hover { color: var(--lab-link-hover); }
+.lab code, .lab pre, .lab-mono { font-family: var(--lab-font-mono); }
+.lab code { font-size: 0.88em; background: var(--lab-code-wash); padding: 1px 5px; border-radius: 4px; }
+.lab pre code { background: none; padding: 0; font-size: inherit; }
+.lab-title { margin: 10px 0 24px; font-size: 46px; line-height: 1.1; letter-spacing: -0.02em; }
+.lab-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--lab-accent-border);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  background: var(--lab-surface);
+  color: var(--lab-ink);
+  cursor: pointer;
+}
+.lab-btn:hover:enabled { border-color: var(--lab-accent); background: var(--lab-accent-wash); color: var(--lab-accent-deep); }
+.lab-btn-primary { background: var(--lab-accent); border-color: var(--lab-accent); color: var(--lab-surface); }
+.lab-btn-primary:hover:enabled { background: var(--lab-accent-deep); border-color: var(--lab-accent-deep); color: var(--lab-surface); }
+.lab-btn:disabled { cursor: default; opacity: 0.5; }
+/* .lab-btn and the like set display, which would beat the hidden attribute. */
+.lab [hidden] { display: none; }
+
 .lab-help, .lab-folder { margin: 0.5rem 0 1rem; }
-.lab-help summary, .lab-folder summary { cursor: pointer; font-weight: 600; }
-.lab-hub { margin-top: 1rem; padding: 0.5rem 0.75rem; border: 1px dashed var(--rule); }
-.lab-hub .btn { margin: 0 0.5rem 0.5rem 0; }
-/* .btn sets display, which would beat the hidden attribute. */
-.lab-hub [hidden] { display: none; }
+.lab-help summary, .lab-folder summary { cursor: pointer; }
+.lab-hub { margin-top: 1rem; padding: 0.5rem 0.75rem; border: 1px dashed var(--lab-rule); }
+.lab-hub .lab-btn { margin: 0 0.5rem 0.5rem 0; }
 .lab-cmd { white-space: pre-wrap; overflow-wrap: anywhere; }
-.lab-desktop { border-left: 3px solid var(--rule); padding-left: 0.75rem; }
+.lab-desktop { border-left: 3px solid var(--lab-rule); padding-left: 0.75rem; }
 .lab-step { margin-top: 2rem; }
 .lab-status { font-weight: 600; }
-.lab-good { color: #2f7d3b; }
-.lab-bad { color: #b3261e; }
+.lab-good { color: var(--lab-good); }
+.lab-bad { color: var(--lab-bad); }
 .lab-stopped .lab-step + .lab-step { opacity: 0.45; }
-.lab-log { font-family: var(--font-mono); font-size: 0.8rem; overflow-wrap: anywhere; }
-.lab-log .lab-miss { color: #b3261e; }
+.lab-log { font-family: var(--lab-font-mono); font-size: 0.8rem; overflow-wrap: anywhere; }
+.lab-log .lab-miss { color: var(--lab-bad); }
 .lab-log .lab-net { opacity: 0.7; }
-.lab textarea, .lab input[type="text"] { width: 100%; box-sizing: border-box; font: inherit; }
+.lab textarea, .lab input[type="text"] { width: 100%; box-sizing: border-box; font: inherit; color: var(--lab-ink); background: var(--lab-surface); border: 1px solid var(--lab-rule); border-radius: 4px; padding: 0.4rem 0.6rem; }
 .lab input[type="text"] { width: calc(100% - 6rem); }
-.lab-tree, .lab-cmd { font-size: 0.85rem; line-height: 1.4; padding: 0.75rem; border: 1px solid var(--rule); overflow-x: auto; }
+.lab-tree, .lab-cmd { font-size: 0.85rem; line-height: 1.4; padding: 0.75rem; border: 1px solid var(--lab-rule); background: var(--lab-surface); overflow-x: auto; }
 .lab-label { font-weight: 600; margin-right: 0.5rem; }
 .lab-check { list-style: none; padding-left: 0; }
 .lab-check .lab-hit::before { content: "✓ "; }
 .lab-check .lab-miss::before { content: "✗ "; }
-.lab-check .lab-hit { color: #2f7d3b; }
-.lab-hint { color: var(--ink-soft); font-size: 0.9rem; }
-.lab-version { color: var(--ink-soft); font-family: var(--font-mono); font-size: 0.75rem; margin-top: 2rem; }
-.lab-progress { width: 100%; }
+.lab-check .lab-hit { color: var(--lab-good); }
+.lab-hint { color: var(--lab-ink-soft); font-size: 0.9rem; }
+.lab-version { color: var(--lab-ink-soft); font-family: var(--lab-font-mono); font-size: 0.75rem; margin-top: 2rem; }
+.lab-progress { width: 100%; accent-color: var(--lab-accent); }
+.lab input[type="range"] { accent-color: var(--lab-accent); }
 .lab-top { font-weight: 600; }
-.lab-out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 2.5rem; border: 1px solid var(--rule); padding: 0.75rem; }
-@media (prefers-color-scheme: dark) {
-  .lab-good, .lab-check .lab-hit { color: #7fd38b; }
-  .lab-bad, .lab-log .lab-miss { color: #ff8a80; }
-}
+.lab-out { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 2.5rem; border: 1px solid var(--lab-rule); background: var(--lab-surface); padding: 0.75rem; }
 .lab-slider input[type="range"] { width: min(16rem, 55%); vertical-align: middle; }
-.lab-slider output { font-family: var(--font-mono); font-size: 0.9rem; }
+.lab-slider output { font-family: var(--lab-font-mono); font-size: 0.9rem; }
 .lab-map { margin: 0.5rem 0 1rem; }
-.lab-map svg { display: block; width: 100%; height: auto; border: 1px solid var(--rule); background: var(--surface); }
-.lab-map-frame { fill: none; stroke: var(--rule); }
-.lab-map-axis { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); }
-.lab-pt circle { fill: var(--surface); stroke: var(--ink-soft); stroke-width: 1.5; }
-.lab-pt-top circle { fill: var(--accent); stroke: var(--accent-deep); }
+.lab-map svg { display: block; width: 100%; height: auto; border: 1px solid var(--lab-rule); background: var(--lab-surface); }
+.lab-map-frame { fill: none; stroke: var(--lab-rule); }
+.lab-map-axis { font-family: var(--lab-font-mono); font-size: 11px; fill: var(--lab-muted); }
+.lab-pt circle { fill: var(--lab-surface); stroke: var(--lab-ink-soft); stroke-width: 1.5; }
+.lab-pt-top circle { fill: var(--lab-accent); stroke: var(--lab-accent-deep); }
 /* Label sizes match lab.ts, which places them by an estimate of their width. */
-.lab-map-label { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-soft); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
-.lab-map-label-top { fill: var(--accent-deep); font-weight: 700; font-size: 12px; }
-.lab-map-q { fill: var(--blue-agent); stroke: var(--surface); stroke-width: 1.5; }
-.lab-map-qlabel { font-family: var(--font-mono); font-size: 12px; font-weight: 700; fill: var(--blue-agent); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
-.lab-map-link { stroke: var(--blue-agent); stroke-width: 1; stroke-dasharray: 3 3; }
+.lab-map-label { font-family: var(--lab-font-mono); font-size: 11px; fill: var(--lab-ink-soft); paint-order: stroke; stroke: var(--lab-surface); stroke-width: 3px; }
+.lab-map-label-top { fill: var(--lab-accent-deep); font-weight: 500; font-size: 12px; }
+.lab-map-q { fill: var(--lab-question); stroke: var(--lab-surface); stroke-width: 1.5; }
+.lab-map-qlabel { font-family: var(--lab-font-mono); font-size: 12px; font-weight: 500; fill: var(--lab-question); paint-order: stroke; stroke: var(--lab-surface); stroke-width: 3px; }
+.lab-map-link { stroke: var(--lab-question); stroke-width: 1; stroke-dasharray: 3 3; }
 .lab-stale { opacity: 0.5; }
 .lab-stale-note { font-weight: 600; }
 .lab-busy { opacity: 0.6; }
@@ -54,16 +131,16 @@
 @media (min-width: 900px) {
   .lab-compare { grid-template-columns: 1fr 1fr; width: min(1100px, calc(100vw - 40px)); margin-left: 50%; transform: translateX(-50%); }
 }
-.lab-side { min-width: 0; border-top: 4px solid var(--rule); padding-top: 0.5rem; }
-.lab-side-rag { border-top-color: var(--accent); }
-.lab-side-alone { border-top-color: var(--muted); }
-.lab-chip { display: inline-block; margin: 0.25rem 0 0.5rem; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.95rem; font-weight: 700; }
-.lab-chip-rag { background: var(--accent-wash); color: var(--accent-deep); border: 1px solid var(--accent-border); }
-.lab-chip-alone { background: var(--surface); color: var(--ink-soft); border: 1px solid var(--muted); }
+.lab-side { min-width: 0; border-top: 4px solid var(--lab-rule); padding-top: 0.5rem; }
+.lab-side-rag { border-top-color: var(--lab-accent); }
+.lab-side-alone { border-top-color: var(--lab-muted); }
+.lab-chip { display: inline-block; margin: 0.25rem 0 0.5rem; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.95rem; }
+.lab-chip-rag { background: var(--lab-accent-wash); color: var(--lab-accent-deep); border: 1px solid var(--lab-accent-border); }
+.lab-chip-alone { background: var(--lab-surface); color: var(--lab-ink-soft); border: 1px solid var(--lab-muted); }
 .lab-sub { font-weight: 600; margin: 0.75rem 0 0.25rem; }
 .lab-side .lab-out { margin-top: 0; }
 /* Stacked, a long prompt would push the model alone's answer far down: it scrolls in its own box. */
 @media (max-width: 899px) {
   .lab-prompt-out { max-height: 14rem; overflow-y: auto; }
 }
-.lab-waiting { color: var(--muted); font-weight: 400; }
+.lab-waiting { color: var(--lab-muted); font-weight: 400; }

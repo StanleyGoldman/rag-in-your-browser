@@ -95,6 +95,14 @@ test("the drawn Lab has no inline styles and loads nothing by URL", async () => 
   expect(r.querySelectorAll("[src], [srcset], link")).toHaveLength(0);
 });
 
+test("the drawn Lab uses only its own classes, none of the host page's", async () => {
+  // lab.css styles lab-* classes only, so a host needs no .btn, .mono or the like.
+  const r = await mounted(fakeRuntime().runtime);
+  const classes = new Set([r, ...r.querySelectorAll("*")].flatMap((e) => [...e.classList]));
+  expect(classes.size).toBeGreaterThan(10);
+  expect([...classes].filter((c) => c !== "lab" && !c.startsWith("lab-"))).toEqual([]);
+});
+
 test("each model step offers the Hugging Face download first and picking a folder second, collapsed", async () => {
   const r = await mounted(fakeRuntime().runtime);
   await vi.waitFor(() => expect(button(r, /^Download from Hugging Face \(huggingface\.co, /)).toHaveLength(2));
