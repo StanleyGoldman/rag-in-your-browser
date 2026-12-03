@@ -166,10 +166,26 @@ export type SampleGist = { id: string; revision: string; title: string };
 
 /**
  * The samples in stage 2's menu, in its order. Each is a public gist under
- * StanleyGoldman of Wikipedia text the default generator doesn't know, with
- * flat .md files and its sample questions in its description (gistQuestions).
+ * StanleyGoldman: 6 or 7 flat .md files, each a section of a Wikipedia
+ * article on a subject the default generator doesn't know (mostly from 2025
+ * and 2026), summarized, with a CC BY-SA 4.0 credit line. Its description
+ * gives the sample questions (gistQuestions). To bump a pin, take the newest
+ * revision from https://api.github.com/gists/<id> ("history"[0].version).
  */
-export const SAMPLE_GISTS: readonly SampleGist[] = [];
+export const SAMPLE_GISTS: readonly SampleGist[] = [
+  { id: "9965a80c00dd927b6ccd567d13d65023", revision: "e5b2057bf6ef04a2a7068bff3a3e266b16516f87", title: "Artemis II" },
+  { id: "6f3a716c466e346fbce6ba83345e3baf", revision: "1ab30fe2acfed1b952b31efa33a5aca226264dce", title: "2026 FIFA World Cup" },
+  { id: "95713764baab59cf21adecf08f91fd2b", revision: "55172ca4f032983dfabd6da1eebb0c0067db9107", title: "2026 Winter Olympics" },
+  { id: "209e763c1bc860efea8cbe6af4fa4fab", revision: "b70519e91a76f5e2e976157d9f85e52a3b3eb9fc", title: "2026 Formula One World Championship" },
+  { id: "0a45909671cc9882d937e3d4c3db1671", revision: "d03204320e293d95be6919d1ebafcc69da829c46", title: "The Odyssey (2026 film)" },
+  { id: "e019f17415d750d77f5511d61f6b1cad", revision: "c0b13fcef67e0517a15ebe27f9f8d7519cf754fe", title: "Project Hail Mary (film)" },
+  { id: "8907cd8b38abf133e268d6c3096a9ff7", revision: "781e7b433184d620e7ad4ca4438abe2666b288ba", title: "Spider-Man: Brand New Day" },
+  { id: "60a54dddf81ea8a9d42f287b4503467d", revision: "c21269c0494345ab1949679a95e214676698c299", title: "Toy Story 5" },
+  { id: "370b892bbc4227b370433443d6ddf7d7", revision: "56efbadcdf385abc907c312d7dd0e63a004c3743", title: "Grand Theft Auto VI" },
+  { id: "a5eacd940fb956ca21f40dc87395a680", revision: "24996226ad6b5e3e5e4530c934014e207d2766e1", title: "Dolly Parton" },
+  { id: "a16c4fb6de828d3654dce3556742f850", revision: "22e6bb2a004dbed89a349654c0f47cddc43a4c78", title: "Cleopatra" },
+  { id: "7e16a2baac8f0a6414576077daf31139", revision: "53e63a49da1264e833cddfde914fe6a8a4c7b857", title: "Wordle" },
+];
 
 /** A sample's folder in the file list: its title, lower case, with a dash for each run of other characters. */
 export function sampleFolder(title: string): string {

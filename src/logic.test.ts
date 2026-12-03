@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapHeight, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, gistFiles, gistId, gistProblem, gistQuestions, sampleFolder, gistApiUrl, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
+import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapHeight, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, gistFiles, gistId, gistProblem, gistQuestions, sampleFolder, gistApiUrl, SAMPLE_GISTS, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
 import { GARDEN, SAMPLE } from "./test-gists";
 
 test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs", () => {
@@ -723,4 +723,16 @@ test("sampleFolder and gistApiUrl", () => {
   expect(sampleFolder("!!!")).toBe("sample");
   expect(gistApiUrl("abc123")).toBe("https://api.github.com/gists/abc123");
   expect(gistApiUrl("abc123", "def456")).toBe("https://api.github.com/gists/abc123/def456");
+});
+
+test("each sample gist is pinned to a full revision, and their folders are distinct and clean", () => {
+  expect(SAMPLE_GISTS.length).toBeGreaterThan(0);
+  for (const g of SAMPLE_GISTS) {
+    expect(g.id).toMatch(/^[0-9a-f]{32}$/);
+    expect(g.revision).toMatch(/^[0-9a-f]{40}$/);
+    expect(sampleFolder(g.title)).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  }
+  expect(new Set(SAMPLE_GISTS.map((g) => sampleFolder(g.title))).size).toBe(SAMPLE_GISTS.length);
+  expect(sampleFolder("Spider-Man: Brand New Day")).toBe("spider-man-brand-new-day");
+  expect(sampleFolder("The Odyssey (2026 film)")).toBe("the-odyssey-2026-film");
 });

@@ -108,7 +108,7 @@ export const TEST_GIST_API: ReadonlyMap<string, object> = new Map([
     {
       id: TEST_GISTS[0].id,
       owner: { login: "StanleyGoldman" },
-      description: "A made-up lighthouse. Try: When did the storm wreck the boat shed? | Who was the first keeper of the Harbor Point lighthouse?",
+      description: "Harbor Point lighthouse — A made-up lighthouse. Try: When did the storm wreck the boat shed? | Who was the first keeper of the Harbor Point lighthouse?",
       files: files([{ name: "harbor-point-lighthouse.md", text: SAMPLE }]),
     },
   ],

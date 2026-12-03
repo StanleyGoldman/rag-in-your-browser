@@ -1281,7 +1281,9 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
       const read = sample
         ? `Using the sample "${sample.title}", ${got.readable.length === 1 ? "one file" : `${got.readable.length} files`}.`
         : `Read ${what}, ${formatBytes(bytes)}, from gist ${id}.` + (skipped > 0 ? ` Skipped ${skipped} that ${skipped === 1 ? "isn't" : "aren't"} .txt or .md.` : "");
-      const lead = [read, summary, questions.length > 0 ? "Questions to try:" : ""].filter((x) => x !== "").join(" ");
+      // A sample's description starts with its title, already said in `read`.
+      const about = sample && summary.startsWith(`${sample.title} — `) ? summary.slice(sample.title.length + 3) : summary;
+      const lead = [read, about, questions.length > 0 ? "Questions to try:" : ""].filter((x) => x !== "").join(" ");
       showSamplePrompts(lead, questions);
       if (!sample) gistInput.value = "";
       docsChanged();
