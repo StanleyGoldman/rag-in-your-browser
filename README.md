@@ -157,7 +157,7 @@ To put the Lab on a page of your own, see [`docs/embedding.md`](docs/embedding.m
 
 ## Making a change
 
-Changes reach `main` through pull requests. A ruleset on `main` blocks direct pushes, force pushes and deleting the branch. It also requires the `check` workflow (`.github/workflows/check.yml`, which runs `make check`) to pass on the pull request. No approving review is needed, so you can merge once `check` is green.
+Changes reach `main` through pull requests. A ruleset on `main` blocks direct pushes, force pushes and deleting the branch. It also requires the `check` workflow (`.github/workflows/check.yml`, which runs `make check`) to pass on the pull request. No approving review is needed, so you can merge once `check` is green, or turn on auto-merge to have GitHub merge it then. GitHub deletes the pull request's branch once it merges.
 
 ## Releasing
 
