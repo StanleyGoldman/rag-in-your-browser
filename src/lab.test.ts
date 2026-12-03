@@ -96,6 +96,10 @@ test("stage 1 holds both models in one panel: the download first, said once, the
   const [section] = details;
   expect(section!.open).toBe(false);
   expect(text(section!.querySelector("summary")!)).toMatch(/already have/i);
+  // The summary asks once; the text under it doesn't ask again, and names the split weights' second file.
+  const body = text(section!).replace(text(section!.querySelector("summary")!), "");
+  expect(body).not.toMatch(/already/i);
+  expect(body).toContain(".onnx_data");
   for (const d of downloads) expect(d.compareDocumentPosition(section!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   // The hf commands are behind the folder path too.
   for (const code of [...r.querySelectorAll("code")].filter((c) => text(c).startsWith("hf download"))) expect(code.closest("details")?.open).toBe(false);

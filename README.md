@@ -96,7 +96,7 @@ The question is the sample's hard one: it shares no word but "the" with its answ
 
 **Download them in the Lab.** This is the recommended way. Stage 1, Models, holds both models in one panel, a row each with a menu and a Download button that shows the chosen model's size. Pressing it fetches the model's files from Hugging Face, at its pinned commit, into the browser's private storage for the site, in a folder of its own (`models/<name>@<commit>/`), so each model you download is kept apart and switching back loads it without the network. Nothing downloads until you press a button. A download can be cancelled and resumed later, and Remove deletes the chosen model only. The menus remember your choice in the browser's local storage.
 
-**Or pick folders you already have.** If you use the Hugging Face CLI, the panel has one collapsed "Already have the files?" section with a folder picker for each model, and the hf command for the model chosen in each menu. For the defaults:
+**Or pick folders you already have.** If you use the Hugging Face CLI, the panel has one collapsed "Already have the files?" section with a folder picker for each model, and the hf command for the model chosen in each menu, which changes when the menu does. For the default models:
 
 ```sh
 hf download onnx-community/Qwen3-0.6B-ONNX --revision 79346d370dfae34801d26993fda9ae2372900fd0 --include "*.json" --include "onnx/model_q4f16.onnx*" --local-dir ~/Downloads/qwen3-0.6b
