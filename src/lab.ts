@@ -21,7 +21,16 @@ import {
   buildAloneMessages,
   buildMessages,
   checkFolder,
-  chunkText,
+  chunkDocs,
+  chunkPlace,
+  clampView,
+  MAP_HOME,
+  MAP_MAX_ZOOM,
+  panBy,
+  zoomAt,
+  type MapView,
+  commonFolder,
+  freeName,
   clampOverlap,
   EMBEDDER,
   folderFiles,
@@ -48,13 +57,14 @@ import {
   TOP_K,
   tokensPerSecond,
   type Chunk,
+  type Doc,
   type ModelSpec,
   type Picked,
   type Ranked,
 } from "./logic";
 import { LAB_HTML } from "./markup";
 import type { Embedder, Generator, LoadProgress, Runtime } from "./runtime";
-import { SAMPLE, SAMPLE_NAME } from "./sample";
+import { GARDEN, GARDEN_NAME, SAMPLE, SAMPLE_FILE, SAMPLE_NAME } from "./sample";
 import { showVersion, VERSION } from "./version";
 
 const LOCAL_MODEL_PATH = "/models/";
@@ -112,12 +122,39 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   const gpuTried = el<HTMLElement>(root, "lab-gpu-tried");
   const requests = el<HTMLOListElement>(root, "lab-requests");
   const sample = el<HTMLButtonElement>(root, "lab-sample");
+  const sampleMany = el<HTMLButtonElement>(root, "lab-sample-many");
   const file = el<HTMLInputElement>(root, "lab-file");
+  const folder = el<HTMLInputElement>(root, "lab-folder");
+  const newDoc = el<HTMLButtonElement>(root, "lab-new");
+  const addFiles = el<HTMLButtonElement>(root, "lab-add-files");
+  const addFolder = el<HTMLButtonElement>(root, "lab-add-folder");
+  const clearDocs = el<HTMLButtonElement>(root, "lab-clear");
+  const docList = el<HTMLUListElement>(root, "lab-docs");
+  const docName = el<HTMLInputElement>(root, "lab-doc-name");
+  const legend = el<HTMLUListElement>(root, "lab-map-legend");
+  const zoomIn = el<HTMLButtonElement>(root, "lab-zoom-in");
+  const zoomOut = el<HTMLButtonElement>(root, "lab-zoom-out");
+  const zoomReset = el<HTMLButtonElement>(root, "lab-zoom-reset");
+  const zoomLevel = el<HTMLElement>(root, "lab-zoom-level");
+  const docsRoot = el<HTMLElement>(root, "lab-docs-root");
+  /** The reader's files, by name, and the one open in the editor. */
+  let docs: Doc[] = [];
+  let openDoc: Doc | null = null;
+  /** A file's colour class (lab.css): its place in the list, 1 to 8, then round again. */
+  const fileClass = (name: string) => `lab-file-${(Math.max(0, docs.findIndex((d) => d.name === name)) % 8) + 1}`;
+  /** A coloured dot for a file, as in the list and the map's key. */
+  const swatch = (name: string) => {
+    const s = document.createElement("span");
+    s.className = `lab-swatch ${fileClass(name)}`;
+    s.setAttribute("aria-hidden", "true");
+    return s;
+  };
   const fileStatus = el<HTMLElement>(root, "lab-file-status");
   const text = el<HTMLTextAreaElement>(root, "lab-text");
   const chunksLine = el<HTMLElement>(root, "lab-chunks");
   const question = el<HTMLInputElement>(root, "lab-question");
   const ask = el<HTMLButtonElement>(root, "lab-ask");
+  const clearQuestion = el<HTMLButtonElement>(root, "lab-clear-question");
   const askHint = el<HTMLElement>(root, "lab-ask-hint");
   const embedStatus = el<HTMLElement>(root, "lab-embed-status");
   const retrieved = el<HTMLOListElement>(root, "lab-retrieved");
@@ -233,6 +270,8 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   let embedder: Embedder | null = null;
   const loading = new Set<ModelSpec>();
   let busy = false;
+  /** The last question asked and its embedding: the Q on the map, and what the lists in step 4 rank against. */
+  let lastQuestion: { text: string; vector: Float32Array } | null = null;
   /** Stage 1's checklist: each model's item, ticked while the model is loaded. */
   const checklist = [
     [el<HTMLElement>(root, "lab-gen-status").closest(".lab-item"), GENERATOR, () => generator],
@@ -254,12 +293,14 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
           ? `Load ${missing.map((s) => `${s.role} (step ${s.step})`).join(" and ")} first.`
           : busy
             ? "Answering: Ask waits until both answers are written."
-            : text.value.trim() === ""
-              ? "Add some text to ask about (step 2)."
+            : !docs.some((d) => d.text.trim() !== "")
+              ? "Add a file with some text to ask about (step 2)."
               : question.value.trim() === ""
                 ? "Type a question."
                 : "";
     ask.disabled = why !== "";
+    // Clear waits for the answers, since the Q on the map and the lists belong to the question being answered.
+    clearQuestion.disabled = busy || (question.value === "" && lastQuestion === null);
     for (const [item, spec, model] of checklist) item?.classList.toggle("lab-item-done", model() !== null && !loading.has(spec));
     const both = generator !== null && embedder !== null && loading.size === 0;
     root.classList.toggle("lab-ready", both);
@@ -537,7 +578,6 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   /** The embedding run for the current chunks, shared by the map and Ask; null until one starts. */
   let embedding: { cs: Chunk[]; done: Promise<Float32Array[] | null> } | null = null;
   /** The last question asked, kept so a change to the chunks can re-rank against it. */
-  let lastQuestion: { text: string; vector: Float32Array } | null = null;
   /** The embedder runs one call at a time: the map's run and Ask's question take turns. */
   let embedQueue: Promise<unknown> = Promise.resolve();
   let mapTimer = 0;
@@ -545,17 +585,18 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
 
   const describeChunks = () => {
     const { size: n, overlap: o } = options();
-    const paragraphs = new Set(chunks.map((c) => c.paragraph)).size;
+    const paragraphs = new Set(chunks.map((c) => `${c.source}\n${c.paragraph}`)).size;
+    const files = new Set(chunks.map((c) => c.source)).size;
     const cut = chunks.length - paragraphs;
     chunksLine.textContent =
       chunks.length === 0
         ? "No text yet."
-        : `${chunks.length} chunk${chunks.length === 1 ? "" : "s"} from ${paragraphs} paragraph${paragraphs === 1 ? "" : "s"}: a paragraph of up to ${n} words is one chunk, a longer one is cut into ${n}-word chunks overlapping by ${o}` +
+        : `${chunks.length} chunk${chunks.length === 1 ? "" : "s"} from ${paragraphs} paragraph${paragraphs === 1 ? "" : "s"} in ${files} file${files === 1 ? "" : "s"}: a paragraph of up to ${n} words is one chunk, a longer one is cut into ${n}-word chunks overlapping by ${o}` +
           (cut > 0 ? ` (${cut} more chunk${cut === 1 ? "" : "s"} than paragraphs).` : `. Every paragraph here fits in one chunk; lower the size to cut them.`);
   };
 
   const rechunk = () => {
-    chunks = chunkText(text.value, options());
+    chunks = chunkDocs(docs, options());
     embedding = null;
     describeChunks();
     ready();
@@ -656,9 +697,98 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     if (width !== lastDraw.width) drawMap(lastDraw.cs, lastDraw.vectors, lastDraw.all, lastDraw.q, true);
   }).observe(map);
 
+  // ---- zooming and panning the map: each change draws it again, so dots and labels keep their size ----
+  let view: MapView = MAP_HOME;
+  /** The map's size in its own units, and how many of them a CSS pixel is. */
+  const mapBox = () => {
+    const rect = map.getBoundingClientRect();
+    const width = lastDraw?.width ?? 400;
+    return { width, height: Math.round(width * 0.7), perPx: rect.width > 0 ? width / rect.width : 1, rect };
+  };
+  /** A pointer's place on the map, in the map's units. */
+  const mapPoint = (e: { clientX: number; clientY: number }): [number, number] => {
+    const { perPx, rect } = mapBox();
+    return [(e.clientX - rect.left) * perPx, (e.clientY - rect.top) * perPx];
+  };
+  /** The chunks the view was set for: new ones start again from the whole map. */
+  let viewFor: Chunk[] | null = null;
+  /** A map's principal components, kept for the last vectors, so a drag doesn't redo them each frame. */
+  let fitFor: { vectors: Float32Array[]; fit: ReturnType<typeof pca> } | null = null;
+  function setView(next: MapView) {
+    view = clampView(next);
+    showView();
+    if (lastDraw) drawMap(lastDraw.cs, lastDraw.vectors, lastDraw.all, lastDraw.q, true);
+  }
+  /** The zoom buttons and level, in line with the view. */
+  function showView() {
+    zoomOut.disabled = view.k <= 1;
+    zoomIn.disabled = view.k >= MAP_MAX_ZOOM;
+    zoomReset.disabled = view.k === 1;
+    zoomLevel.textContent = `${view.k < 10 ? view.k.toFixed(1).replace(/\.0$/, "") : Math.round(view.k)}×`;
+    map.classList.toggle("lab-map-zoomed", view.k > 1);
+  }
+  /** Zooms by `factor` around the map's centre, as the buttons do. */
+  const zoomCentre = (factor: number) => {
+    const { width, height } = mapBox();
+    setView(zoomAt(view, factor, [width / 2, height / 2], { width, height }));
+  };
+  zoomIn.addEventListener("click", () => zoomCentre(2));
+  zoomOut.addEventListener("click", () => zoomCentre(0.5));
+  zoomReset.addEventListener("click", () => setView(MAP_HOME));
+  map.addEventListener(
+    "wheel",
+    (e) => {
+      if (!lastDraw) return;
+      e.preventDefault();
+      // A trackpad pinch arrives as a wheel with ctrlKey and small steps; a mouse wheel's are about 100.
+      const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002));
+      const { width, height } = mapBox();
+      setView(zoomAt(view, factor, mapPoint(e), { width, height }));
+    },
+    { passive: false },
+  );
+  // One pointer drags the map; two pinch it.
+  const pointers = new Map<number, [number, number]>();
+  let pinchFrom = 0;
+  const spread = () => {
+    const [a, b] = [...pointers.values()];
+    return Math.hypot(a[0] - b[0], a[1] - b[1]);
+  };
+  map.addEventListener("pointerdown", (e) => {
+    if (!lastDraw) return;
+    pointers.set(e.pointerId, mapPoint(e));
+    map.setPointerCapture?.(e.pointerId);
+    map.classList.add("lab-map-dragging");
+    if (pointers.size === 2) pinchFrom = spread();
+  });
+  map.addEventListener("pointermove", (e) => {
+    const last = pointers.get(e.pointerId);
+    if (!last) return;
+    const now = mapPoint(e);
+    const box = mapBox();
+    if (pointers.size === 1) {
+      pointers.set(e.pointerId, now);
+      setView(panBy(view, now[0] - last[0], now[1] - last[1], box));
+    } else if (pointers.size === 2) {
+      pointers.set(e.pointerId, now);
+      const d = spread();
+      const [a, b] = [...pointers.values()];
+      if (pinchFrom > 0) setView(zoomAt(view, d / pinchFrom, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], box));
+      pinchFrom = d;
+    }
+  });
+  const release = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    pinchFrom = pointers.size === 2 ? spread() : 0;
+    if (pointers.size === 0) map.classList.remove("lab-map-dragging");
+  };
+  map.addEventListener("pointerup", release);
+  map.addEventListener("pointercancel", release);
+
   function clearMap(why: string) {
     lastDraw = null;
     map.replaceChildren();
+    legend.replaceChildren();
     mapStatus.textContent = why;
   }
 
@@ -668,14 +798,27 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       return;
     }
     const started = performance.now();
-    const fit = pca(vectors);
+    if (fitFor?.vectors !== vectors) fitFor = { vectors, fit: pca(vectors) };
+    const fit = fitFor.fit;
     const qPoint = q ? project(fit, q) : null;
     const ms = performance.now() - started;
     // One user unit per CSS pixel, so the labels keep their size from a phone to a desktop.
     const W = Math.max(280, Math.round(map.getBoundingClientRect().width || 400));
     const H = Math.round(W * 0.7);
     map.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    const to = plotScale(qPoint ? [...fit.points, qPoint] : fit.points, { width: W, height: H, pad: 22 });
+    // New chunks start from the whole map; a new question or width keeps the view.
+    if (viewFor !== cs) {
+      viewFor = cs;
+      view = MAP_HOME;
+      showView();
+    }
+    const home = plotScale(qPoint ? [...fit.points, qPoint] : fit.points, { width: W, height: H, pad: 22 });
+    const to = (p: [number, number]): [number, number] => {
+      const [x, y] = home(p);
+      return [x * view.k + view.x * W, y * view.k + view.y * H];
+    };
+    /** Whether a spot is on the map as zoomed: only those get a label. */
+    const inView = ([x, y]: [number, number]) => x >= 0 && x <= W && y >= 0 && y <= H;
     const scores = new Map(all?.map((r) => [r.index, r.score]));
     const top = new Set(all?.slice(0, TOP_K).map((r) => r.index));
     map.replaceChildren();
@@ -691,25 +834,38 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     }
     // Dots first, the top 3 last so they sit on the rest; then every label, placed so none overlaps an earlier one.
     const order = cs.map((c) => c.index).sort((a, b) => Number(top.has(a)) - Number(top.has(b)));
+    // With more than one file, each dot takes its file's colour, with a key under the map.
+    const sources = [...new Set(cs.map((c) => c.source))];
+    const byFile = sources.length > 1;
+    map.classList.toggle("lab-map-files", byFile);
+    legend.replaceChildren();
+    const shared = commonFolder(sources);
+    if (byFile)
+      for (const name of sources) {
+        const item = document.createElement("li");
+        item.title = name;
+        item.append(swatch(name), name.slice(shared.length));
+        legend.append(item);
+      }
     for (const i of order) {
       const c = cs[i];
       const [x, y] = to(fit.points[i]);
-      const g = svg("g", {}, map, top.has(i) ? "lab-pt lab-pt-top" : "lab-pt");
+      const g = svg("g", {}, map, `${top.has(i) ? "lab-pt lab-pt-top" : "lab-pt"}${byFile ? ` ${fileClass(c.source)}` : ""}`);
       const score = scores.get(i);
-      svg("title", {}, g).textContent = `chunk ${i + 1} (¶${c.paragraph + 1})${score === undefined ? "" : `, score ${formatScore(score)}`}: ${snippet(c.text)}`;
+      svg("title", {}, g).textContent = `chunk ${i + 1} (${chunkPlace(c)})${score === undefined ? "" : `, score ${formatScore(score)}`}: ${snippet(c.text)}`;
       svg("circle", { cx: x, cy: y, r: top.has(i) ? 6 : 4 }, g);
     }
     // Font sizes match style.css; a monospace glyph is about 0.62 of its size wide.
     const labels: { at: [number, number]; text: string; cls: string; size: number }[] = [];
-    for (const r of all?.slice(0, TOP_K) ?? []) labels.push({ at: to(fit.points[r.index]), text: `${r.index + 1} · ${formatScore(r.score)}`, cls: "lab-map-label lab-map-label-top", size: 12 });
+    for (const r of all?.slice(0, TOP_K) ?? []) if (inView(to(fit.points[r.index]))) labels.push({ at: to(fit.points[r.index]), text: `${r.index + 1} · ${formatScore(r.score)}`, cls: "lab-map-label lab-map-label-top", size: 12 });
     if (qPoint) {
       const [qx, qy] = to(qPoint);
       const g = svg("g", {}, map);
       svg("title", {}, g).textContent = `the question: ${lastQuestion?.text ?? ""}`;
       svg("path", { d: `M${qx} ${qy - 8}l8 8l-8 8l-8 -8z` }, g, "lab-map-q");
-      labels.push({ at: [qx, qy], text: "Q", cls: "lab-map-qlabel", size: 12 });
+      if (inView([qx, qy])) labels.push({ at: [qx, qy], text: "Q", cls: "lab-map-qlabel", size: 12 });
     }
-    if (cs.length <= LABEL_ALL) for (const i of order) if (!top.has(i)) labels.push({ at: to(fit.points[i]), text: String(i + 1), cls: "lab-map-label", size: 11 });
+    if (cs.length <= LABEL_ALL) for (const i of order) if (!top.has(i) && inView(to(fit.points[i]))) labels.push({ at: to(fit.points[i]), text: String(i + 1), cls: "lab-map-label", size: 11 });
     const spots = placeLabels(
       labels.map(({ at: [x, y], text, size }) => ({ x, y, width: text.length * size * 0.62, height: size })),
       { width: W, height: H },
@@ -757,47 +913,230 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     });
   }
 
+  // ---- stage 2: the reader's files, a list to open them from, and one editor ----
+  const wordCount = (t: string) => (t.trim() === "" ? 0 : t.trim().split(/\s+/).length);
+  /** The word count shown beside each file, so typing updates one line, not the list. */
+  const wordsShown = new Map<Doc, HTMLElement>();
+  const sortDocs = () => docs.sort((a, b) => a.name.localeCompare(b.name));
+  /** Redraws the list of files, the open one marked. */
+  function drawDocs() {
+    docList.replaceChildren();
+    wordsShown.clear();
+    // The folder every file shares is said once, above the list, so each row shows what tells it apart.
+    const shared = docs.length > 1 ? commonFolder(docs.map((d) => d.name)) : "";
+    docsRoot.textContent = shared;
+    docsRoot.hidden = shared === "";
+    for (const d of docs) {
+      const item = document.createElement("li");
+      item.className = d === openDoc ? "lab-doc lab-doc-open" : "lab-doc";
+      const pick = document.createElement("button");
+      pick.type = "button";
+      pick.className = "lab-doc-pick";
+      pick.title = d.name;
+      if (d === openDoc) pick.setAttribute("aria-current", "true");
+      const shown = d.name.slice(shared.length);
+      const slash = shown.lastIndexOf("/");
+      if (slash >= 0) {
+        const dir = document.createElement("span");
+        dir.className = "lab-doc-dir";
+        dir.textContent = shown.slice(0, slash + 1);
+        pick.append(dir);
+      }
+      const base = document.createElement("span");
+      base.className = "lab-doc-name";
+      base.textContent = shown.slice(slash + 1);
+      const words = document.createElement("span");
+      words.className = "lab-doc-words";
+      words.textContent = `${wordCount(d.text)} words`;
+      wordsShown.set(d, words);
+      pick.append(base, words);
+      pick.prepend(swatch(d.name));
+      pick.addEventListener("click", () => showDoc(d));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "lab-doc-remove";
+      remove.textContent = "✕";
+      remove.title = `Remove ${d.name}`;
+      remove.setAttribute("aria-label", remove.title);
+      remove.addEventListener("click", () => removeDoc(d));
+      item.append(pick, remove);
+      docList.append(item);
+    }
+    docList.classList.toggle("lab-docs-one", docs.length < 2);
+    clearDocs.disabled = docs.length === 0;
+    docName.disabled = openDoc === null;
+    if (openDoc === null) docName.value = "";
+  }
+  /** Opens `d` in the editor, or empties the editor for null. */
+  function showDoc(d: Doc | null) {
+    openDoc = d;
+    docName.value = d?.name ?? "";
+    text.value = d?.text ?? "";
+    drawDocs();
+  }
+  /** The files changed: chunk them again and, after `delay` ms, embed and map them. */
+  function docsChanged(delay = 0) {
+    window.clearTimeout(pasteTimer);
+    rechunk();
+    scheduleMap(delay);
+  }
+  function removeDoc(d: Doc) {
+    const at = docs.indexOf(d);
+    docs = docs.filter((x) => x !== d);
+    if (openDoc === d) showDoc(docs[Math.min(at, docs.length - 1)] ?? null);
+    else drawDocs();
+    fileStatus.textContent = `Removed "${d.name}".`;
+    docsChanged();
+  }
+  clearDocs.addEventListener("click", () => {
+    docs = [];
+    showDoc(null);
+    fileStatus.textContent = "Removed every file.";
+    docsChanged();
+  });
+  /** Adds an empty file under a name no other file has, opens it, and puts the cursor in its name. */
+  function createDoc(name = "untitled.md"): Doc {
+    const d = { name: freeName(name, docs.map((x) => x.name)), text: "" };
+    docs.push(d);
+    sortDocs();
+    return d;
+  }
+  newDoc.addEventListener("click", () => {
+    showDoc(createDoc());
+    fileStatus.textContent = "A new, empty file. Name it, then write or paste its text.";
+    docName.focus();
+    docName.select();
+    docsChanged();
+  });
+  // A rename lands when the reader leaves the name or presses Enter, so the list doesn't reorder under each key.
+  docName.addEventListener("change", () => {
+    const d = openDoc;
+    if (!d) return;
+    const wanted = docName.value.trim().replace(/^\/+/, "");
+    if (wanted === "" || wanted === d.name) {
+      docName.value = d.name;
+      return;
+    }
+    d.name = freeName(wanted, docs.filter((x) => x !== d).map((x) => x.name));
+    docName.value = d.name;
+    sortDocs();
+    drawDocs();
+    docsChanged();
+  });
+  docName.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing) text.focus();
+  });
+
   /** Text pasted or typed counts as a document once the reader stops for a second, as the map waits. */
   let pasteTimer = 0;
   text.addEventListener("input", () => {
     fileStatus.textContent = "";
+    // Typing with no file open starts one, so pasting still just works.
+    if (!openDoc) {
+      openDoc = createDoc();
+      docName.value = openDoc.name;
+      drawDocs();
+    }
+    openDoc.text = text.value;
+    const shown = wordsShown.get(openDoc);
+    if (shown) shown.textContent = `${wordCount(openDoc.text)} words`;
     rechunk();
     if (embedder && chunks.length > 0) embedText.textContent = "Embedding when you stop typing…";
     scheduleMap(1000);
     window.clearTimeout(pasteTimer);
     pasteTimer = window.setTimeout(() => {
-      if (chunks.length > 0) usage("document", { source: "paste", chunks: chunks.length });
+      if (chunks.length > 0) usage("document", { source: "paste", files: docs.length, chunks: chunks.length });
     }, 1000);
   });
   question.addEventListener("input", ready);
+  // Clear empties the question and takes it off the map and the lists in step 4. The answers stay until the next Ask.
+  clearQuestion.addEventListener("click", () => {
+    question.value = "";
+    lastQuestion = null;
+    retrieved.replaceChildren();
+    ranked.replaceChildren();
+    embedStatus.textContent = "";
+    if (lastDraw) drawMap(lastDraw.cs, lastDraw.vectors, null, null);
+    ready();
+    question.focus();
+  });
   // Enter in the question asks, as a form would; not a <form>, since the CSP has form-action 'none'.
   question.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.isComposing) return;
     e.preventDefault();
     if (!ask.disabled) ask.click();
   });
-  sample.addEventListener("click", () => {
-    text.value = SAMPLE;
-    window.clearTimeout(pasteTimer);
-    fileStatus.textContent = `Using the ${SAMPLE_NAME}. Try "Who was the first keeper of the Harbor Point lighthouse, and how long did she keep the light?" Name the lighthouse: the model alone has no other way to know which one you mean. For retrieval by meaning, try "When did the storm wreck the boat shed?"`;
-    rechunk();
-    usage("document", { source: "sample", chunks: chunks.length });
-    scheduleMap(0);
-  });
-  file.addEventListener("change", async () => {
-    const f = file.files?.[0];
-    if (!f) return;
-    if (!isTextFile(f.name)) {
-      fileStatus.textContent = `"${f.name}" isn't a .txt or .md file, so the Lab didn't read it.`;
+
+  /** Replaces every file with a sample's, opening its first. */
+  function useSample(files: readonly Doc[], hint: string) {
+    docs = files.map((d) => ({ ...d }));
+    const first = docs[0];
+    sortDocs();
+    showDoc(first);
+    fileStatus.textContent = hint;
+    docsChanged();
+    usage("document", { source: "sample", files: docs.length, chunks: chunks.length });
+  }
+  sample.addEventListener("click", () =>
+    useSample(
+      [{ name: SAMPLE_FILE, text: SAMPLE }],
+      `Using the ${SAMPLE_NAME}, one file. Try "Who was the first keeper of the Harbor Point lighthouse, and how long did she keep the light?" Name the lighthouse: the model alone has no other way to know which one you mean. For retrieval by meaning, try "When did the storm wreck the boat shed?"`,
+    ),
+  );
+  sampleMany.addEventListener("click", () =>
+    useSample(
+      GARDEN,
+      `Using the ${GARDEN_NAME}, ${GARDEN.length} files in a folder. Try "When is the water shut off at the Alder Street garden?" or "What happens to my Alder Street plot if I stop looking after it?" Step 4 shows which file each chunk came from.`,
+    ),
+  );
+
+  /** Reads the .txt and .md files among `picked` into the list. A file whose name is already there replaces it. */
+  async function readFiles(picked: File[], source: "file" | "folder") {
+    // A folder's own hidden files and folders (.git, .obsidian) aren't the reader's text.
+    const path = (f: File) => f.webkitRelativePath || f.name;
+    const readable = picked.filter((f) => isTextFile(f.name) && !path(f).split("/").some((part) => part.startsWith(".")));
+    const skipped = picked.length - readable.length;
+    if (readable.length === 0) {
+      fileStatus.textContent =
+        picked.length === 1 ? `"${picked[0].name}" isn't a .txt or .md file, so the Lab didn't read it.` : `None of those ${picked.length} files is a .txt or .md file, so the Lab read none.`;
       return;
     }
-    text.value = await f.text();
-    window.clearTimeout(pasteTimer);
-    fileStatus.textContent = `Read "${f.name}", ${formatBytes(f.size)}, from your disk.`;
-    rechunk();
-    usage("document", { source: "file", chunks: chunks.length });
-    scheduleMap(0);
-  });
+    let bytes = 0;
+    let first: Doc | null = null;
+    for (const f of readable) {
+      const name = path(f);
+      const t = await f.text();
+      bytes += f.size;
+      let d = docs.find((x) => x.name === name);
+      if (d) d.text = t;
+      else docs.push((d = { name, text: t }));
+      first ??= d;
+    }
+    sortDocs();
+    showDoc(first);
+    const what = readable.length === 1 ? `"${path(readable[0])}"` : `${readable.length} files`;
+    fileStatus.textContent = `Read ${what}, ${formatBytes(bytes)}, from your disk.` + (skipped > 0 ? ` Skipped ${skipped} that ${skipped === 1 ? "isn't" : "aren't"} .txt or .md.` : "");
+    docsChanged();
+    usage("document", { source, files: docs.length, chunks: chunks.length });
+  }
+  addFiles.addEventListener("click", () => file.click());
+  addFolder.addEventListener("click", () => folder.click());
+  for (const [input, source] of [
+    [file, "file"],
+    [folder, "folder"],
+  ] as const) {
+    input.addEventListener("change", async () => {
+      const picked = [...(input.files ?? [])];
+      if (picked.length === 0) return;
+      await readFiles(picked, source);
+      // So picking the same file again reads it again.
+      try {
+        input.value = "";
+      } catch {
+        // A test's stand-in files can't be cleared.
+      }
+    });
+  }
 
   /** Embeddings of texts (at most one batch), mean-pooled and normalized, one embedder call at a time. */
   function embed(texts: string[]): Promise<Float32Array[]> {
@@ -810,8 +1149,8 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     const top = all.slice(0, TOP_K);
     retrieved.replaceChildren();
     ranked.replaceChildren();
-    for (const r of top) line(retrieved, `${formatScore(r.score)}  chunk ${r.index + 1} (¶${r.paragraph + 1}): ${r.text}`);
-    for (const r of all) line(ranked, `${formatScore(r.score)}  chunk ${r.index + 1} (¶${r.paragraph + 1}): ${r.text}`, top.includes(r) ? "lab-top" : undefined);
+    for (const r of top) line(retrieved, `${formatScore(r.score)}  chunk ${r.index + 1} (${chunkPlace(r)}): ${r.text}`);
+    for (const r of all) line(ranked, `${formatScore(r.score)}  chunk ${r.index + 1} (${chunkPlace(r)}): ${r.text}`, top.includes(r) ? "lab-top" : undefined);
   };
 
   let firstAnswer = true;
@@ -944,8 +1283,9 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       ready();
     }
   });
-  // A reload can bring back the sliders' and the text's last values: start from what's on the page.
+  // A reload can bring back the sliders' last values: start from what's on the page.
   updateSliders("overlap");
+  drawDocs();
   rechunk();
   ready();
 }

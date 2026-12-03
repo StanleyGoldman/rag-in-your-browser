@@ -172,6 +172,17 @@ function pickEmbedderFolder(r: HTMLElement, folderName: string): void {
   Object.defineProperty(input, "files", { value: files });
   input.dispatchEvent(new Event("change"));
 }
+/** Adds a folder named `folderName` holding `files` (name to text) through the Add a folder input. */
+function pickTextFolder(r: HTMLElement, folderName: string, files: Record<string, string>): void {
+  const input = r.querySelector<HTMLInputElement>("#lab-folder")!;
+  const picked = Object.entries(files).map(([name, body]) => {
+    const file = new File([body], name);
+    Object.defineProperty(file, "webkitRelativePath", { value: `${folderName}/${name}` });
+    return file;
+  });
+  Object.defineProperty(input, "files", { value: picked });
+  input.dispatchEvent(new Event("change"));
+}
 /** Types a question. */
 function typeQuestion(r: HTMLElement, q: string): void {
   const box = r.querySelector<HTMLInputElement>("#lab-question")!;
@@ -180,11 +191,15 @@ function typeQuestion(r: HTMLElement, q: string): void {
 }
 const THREE_PARAGRAPHS = "The first paragraph.\n\nThe second paragraph.\n\nThe third paragraph.";
 
-test("document: the sample, with its chunk count", async () => {
+test("document: each sample, with its file and chunk counts", async () => {
   const r = await mounted(fakeRuntime().runtime);
-  await press(r, /^Use the sample$/);
-  expect(named("document")).toEqual([{ name: "document", data: { source: "sample", chunks: expect.any(Number), version: "dev" } }]);
-  expect(named("document")[0].data.chunks).toBeGreaterThan(3);
+  await press(r, /^One file$/);
+  await press(r, /^Several files$/);
+  expect(named("document")).toEqual([
+    { name: "document", data: { source: "sample", files: 1, chunks: expect.any(Number), version: "dev" } },
+    { name: "document", data: { source: "sample", files: 5, chunks: expect.any(Number), version: "dev" } },
+  ]);
+  for (const e of named("document")) expect(e.data.chunks).toBeGreaterThan(3);
 });
 
 test("document: pasted text, once the reader stops typing", async () => {
@@ -192,7 +207,7 @@ test("document: pasted text, once the reader stops typing", async () => {
   paste(r, "The first");
   paste(r, THREE_PARAGRAPHS);
   await vi.waitFor(() => expect(named("document")).toHaveLength(1), { timeout: 3000 });
-  expect(named("document")).toEqual([{ name: "document", data: { source: "paste", chunks: 3, version: "dev" } }]);
+  expect(named("document")).toEqual([{ name: "document", data: { source: "paste", files: 1, chunks: 3, version: "dev" } }]);
 });
 
 test("document: a file the reader opens", async () => {
@@ -201,7 +216,14 @@ test("document: a file the reader opens", async () => {
   Object.defineProperty(input, "files", { value: [new File([THREE_PARAGRAPHS], "notes.md")] });
   input.dispatchEvent(new Event("change"));
   await vi.waitFor(() => expect(named("document")).toHaveLength(1));
-  expect(named("document")).toEqual([{ name: "document", data: { source: "file", chunks: 3, version: "dev" } }]);
+  expect(named("document")).toEqual([{ name: "document", data: { source: "file", files: 1, chunks: 3, version: "dev" } }]);
+});
+
+test("document: a folder the reader adds, counting only its .txt and .md files", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  pickTextFolder(r, "notes", { "a.md": THREE_PARAGRAPHS, "b.txt": "One more.", "c.png": "not text" });
+  await vi.waitFor(() => expect(named("document")).toHaveLength(1));
+  expect(named("document")).toEqual([{ name: "document", data: { source: "folder", files: 2, chunks: 4, version: "dev" } }]);
 });
 
 test("chunking: a slider released, with both values", async () => {
@@ -276,12 +298,14 @@ async function wholeRun(r: HTMLElement): Promise<void> {
   Object.defineProperty(file, "files", { value: [new File(["File text, MARKER-FILE-TEXT."], "MARKER-FILE-NAME.md")] });
   file.dispatchEvent(new Event("change"));
   await vi.waitFor(() => expect(named("document")).toHaveLength(1));
+  pickTextFolder(r, "MARKER-TEXT-FOLDER", { "MARKER-FOLDER-FILE.md": "Folder text, MARKER-FOLDER-TEXT." });
+  await vi.waitFor(() => expect(named("document")).toHaveLength(2));
   // The embedder from a folder whose name the reader chose.
   pickEmbedderFolder(r, "MARKER-FOLDER");
   await press(r, DOWNLOAD_GEN);
   await vi.waitFor(() => expect(named("model-load")).toHaveLength(2));
   paste(r, `The keeper's log.\n\nIt says MARKER-DOCUMENT in the second paragraph.\n\nThe third.`);
-  await vi.waitFor(() => expect(named("document")).toHaveLength(2), { timeout: 3000 });
+  await vi.waitFor(() => expect(named("document")).toHaveLength(3), { timeout: 3000 });
   typeQuestion(r, "What does MARKER-QUESTION mean?");
   await press(r, /^Ask$/);
   await vi.waitFor(() => expect(answers()).toHaveLength(2));
@@ -295,7 +319,7 @@ test("privacy: nothing the reader typed or picked reaches an event", async () =>
   // The Lab drew the reader's text and names, so the markers are on the page; none is in an event.
   expect(text(r)).toContain("MARKER-QUESTION");
   const sent = JSON.stringify(events);
-  for (const marker of ["MARKER-FILE-TEXT", "MARKER-FILE-NAME", "MARKER-FOLDER", "MARKER-DOCUMENT", "MARKER-QUESTION"]) expect(sent).not.toContain(marker);
+  for (const marker of ["MARKER-FILE-TEXT", "MARKER-FILE-NAME", "MARKER-TEXT-FOLDER", "MARKER-FOLDER-FILE", "MARKER-FOLDER-TEXT", "MARKER-FOLDER", "MARKER-DOCUMENT", "MARKER-QUESTION"]) expect(sent).not.toContain(marker);
 });
 
 test("the Lab sends no analytics itself: across a whole run, the only requests go to Hugging Face", async () => {

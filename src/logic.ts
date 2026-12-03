@@ -29,33 +29,64 @@ export type ChunkOptions = { size: number; overlap: number };
  */
 export const CHUNK_DEFAULTS: ChunkOptions = { size: 120, overlap: 30 };
 
-/** A chunk: its place in the list, the paragraph it came from (0-based), its text and its length in words. */
-export type Chunk = { index: number; paragraph: number; text: string; words: number };
+/** A chunk: its place in the list, the file it came from, the paragraph of that file (0-based), its text and its length in words. */
+export type Chunk = { index: number; source: string; paragraph: number; text: string; words: number };
+
+/** One of the reader's files: its name (a path, for a file from a folder) and its text. */
+export type Doc = { name: string; text: string };
 
 /**
  * The text's chunks. A chunk never crosses a blank line: a paragraph of up
  * to `size` words is one chunk, kept as written. A longer one becomes
  * windows of `size` words, each starting `size - overlap` words after the
  * last, and the last ending on the paragraph's last word. `size` is at
- * least 1 and `overlap` from 0 to `size - 1`.
+ * least 1 and `overlap` from 0 to `size - 1`. Each chunk names `source`.
  */
-export function chunkText(text: string, { size, overlap }: ChunkOptions): Chunk[] {
+export function chunkText(text: string, { size, overlap }: ChunkOptions, source = ""): Chunk[] {
   const n = Math.max(1, Math.floor(size));
   const step = n - Math.min(Math.max(0, Math.floor(overlap)), n - 1);
   const chunks: Chunk[] = [];
   splitParagraphs(text).forEach((p, paragraph) => {
     const words = p.split(/\s+/);
     if (words.length <= n) {
-      chunks.push({ index: chunks.length, paragraph, text: p, words: words.length });
+      chunks.push({ index: chunks.length, source, paragraph, text: p, words: words.length });
       return;
     }
     for (let start = 0; ; start += step) {
       const window = words.slice(start, start + n);
-      chunks.push({ index: chunks.length, paragraph, text: window.join(" "), words: window.length });
+      chunks.push({ index: chunks.length, source, paragraph, text: window.join(" "), words: window.length });
       if (start + n >= words.length) break;
     }
   });
   return chunks;
+}
+
+/** Every file's chunks, one file after another, numbered across them all. A chunk never crosses from one file into the next. */
+export function chunkDocs(docs: readonly Doc[], options: ChunkOptions): Chunk[] {
+  return docs.flatMap((d) => chunkText(d.text, options, d.name)).map((c, index) => ({ ...c, index }));
+}
+
+/** Where a chunk came from, for people: "notes.md ¶2". */
+export function chunkPlace(c: Pick<Chunk, "source" | "paragraph">): string {
+  return `${c.source ? `${c.source} ` : ""}¶${c.paragraph + 1}`;
+}
+
+/** The folder every name sits in, with its trailing slash: "docs/" for docs/a.md and docs/b/c.md; "" when they share none. */
+export function commonFolder(names: readonly string[]): string {
+  if (names.length === 0) return "";
+  let prefix = names[0].slice(0, names[0].lastIndexOf("/") + 1);
+  for (const n of names) while (prefix !== "" && !n.startsWith(prefix)) prefix = prefix.slice(0, prefix.slice(0, -1).lastIndexOf("/") + 1);
+  return prefix;
+}
+
+/** `name`, or the first of name-2, name-3… (before its extension) that isn't in `taken`. */
+export function freeName(name: string, taken: Iterable<string>): string {
+  const used = new Set(taken);
+  if (!used.has(name)) return name;
+  // The extension is from the last dot of the last path part, unless that part starts with it (".env").
+  const dot = name.lastIndexOf(".");
+  const [stem, ext] = dot > name.lastIndexOf("/") + 1 ? [name.slice(0, dot), name.slice(dot)] : [name, ""];
+  for (let k = 2; ; k++) if (!used.has(`${stem}-${k}${ext}`)) return `${stem}-${k}${ext}`;
 }
 
 /** Cosine similarity: from -1 to 1, 1 for the same direction; 0 when either vector is all zeros. */
@@ -382,6 +413,35 @@ export function clampOverlap(size: number, overlap: number): { overlap: number; 
 }
 
 export type LabelSpot = { x: number; y: number; anchor: "start" | "end" };
+
+/**
+ * How far the map is zoomed and panned: a point the default view puts at
+ * (px, py) is drawn at (px * k + x * width, py * k + y * height). `k` runs
+ * from 1 (every chunk in sight) to MAP_MAX_ZOOM; the offsets are fractions
+ * of the map's size, so a view keeps when the map is drawn at a new width.
+ */
+export type MapView = { k: number; x: number; y: number };
+export const MAP_HOME: MapView = { k: 1, x: 0, y: 0 };
+export const MAP_MAX_ZOOM = 16;
+
+/** `view` kept in bounds: zoom from 1 to MAP_MAX_ZOOM, and panned no further than the default view's edges. */
+export function clampView({ k, x, y }: MapView): MapView {
+  const kk = Math.min(MAP_MAX_ZOOM, Math.max(1, k));
+  const fit = (v: number) => Math.min(0, Math.max(1 - kk, v));
+  return { k: kk, x: fit(x), y: fit(y) };
+}
+
+/** `view` zoomed by `factor`, keeping the spot under (mx, my) in place, as a map zooms around the pointer. */
+export function zoomAt(view: MapView, factor: number, [mx, my]: [number, number], { width, height }: { width: number; height: number }): MapView {
+  const k = Math.min(MAP_MAX_ZOOM, Math.max(1, view.k * factor));
+  const keep = (m: number, off: number, size: number) => (m - ((m - off * size) / view.k) * k) / size;
+  return clampView({ k, x: keep(mx, view.x, width), y: keep(my, view.y, height) });
+}
+
+/** `view` moved by (dx, dy) in the map's units. */
+export function panBy(view: MapView, dx: number, dy: number, { width, height }: { width: number; height: number }): MapView {
+  return clampView({ k: view.k, x: view.x + dx / width, y: view.y + dy / height });
+}
 
 /**
  * Where to put each dot's label (text baseline and anchor), in order: up and

@@ -26,7 +26,7 @@ const button = (r: HTMLElement, label: RegExp) => {
 test("the Lab draws every stage and the help that lived in the blog's page", async () => {
   const r = await mounted(fakeRuntime().runtime);
   // Six numbered stages on one sideways strip, the models first; a pill in the header for each.
-  const stages = ["1 Models", "2 Your text", "3 Chunks", "4 Ask and retrieve", "5 With retrieval", "6 The model alone"];
+  const stages = ["1 Models", "2 Your files", "3 Chunks", "4 Ask and retrieve", "5 With retrieval", "6 The model alone"];
   expect([...r.querySelectorAll(".lab-strip > .lab-step > h2")].map(text)).toEqual(stages);
   expect([...r.querySelectorAll("nav .lab-pill")].map(text)).toEqual(stages);
   const all = text(r);
@@ -46,7 +46,8 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   expect(all).toContain('hf download onnx-community/Qwen3-0.6B-ONNX --include "*.json" --include "onnx/model_q4f16*" --local-dir ~/Downloads/qwen3-0.6b');
   expect(all).toContain('hf download Xenova/all-MiniLM-L6-v2 --include "*.json" --include "onnx/model.onnx" --local-dir ~/Downloads/all-minilm-l6-v2');
   // The rest of the stages: input, chunking, the map, the ranked chunks and both answers.
-  button(r, /^Use the sample$/);
+  button(r, /^One file$/);
+  button(r, /^Several files$/);
   expect(r.querySelector("textarea")).not.toBeNull();
   expect([...r.querySelectorAll("input[type=range]")]).toHaveLength(2);
   expect(r.querySelector("svg")).not.toBeNull();
@@ -85,7 +86,7 @@ test("stage 1 holds both models in one panel: the download first, said once, the
   expect(text(panel).match(/sees your IP address/g)).toHaveLength(1);
   expect(text(panel)).toMatch(/recommended/i);
   // One folder section for both pickers, after the downloads, closed.
-  const folders = [...r.querySelectorAll<HTMLInputElement>("input[type=file][webkitdirectory]")];
+  const folders = [...r.querySelectorAll<HTMLInputElement>("#lab-stage-1 input[type=file][webkitdirectory]")];
   expect(folders).toHaveLength(2);
   const details = new Set(folders.map((f) => f.closest("details")));
   expect(details.size).toBe(1);
@@ -151,7 +152,7 @@ test("once both models load, stage 1 is marked done and the strip moves on to st
   button(r, /^Download · 91/)[0].click();
   await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
   expect(moves).toHaveLength(1);
-  expect(text(r.querySelector("#lab-ask-hint")!)).toBe("Add some text to ask about (step 2).");
+  expect(text(r.querySelector("#lab-ask-hint")!)).toBe("Add a file with some text to ask about (step 2).");
 });
 
 test("a stage's pill scrolls the strip to it, leaving the page's URL alone", async () => {
@@ -164,4 +165,167 @@ test("a stage's pill scrolls the strip to it, leaving the page's URL alone", asy
   pill.dispatchEvent(click);
   expect(click.defaultPrevented).toBe(true);
   expect(moves).toHaveLength(1);
+});
+
+/** The files in stage 2's list, as shown: folder, name and word count. */
+const listed = (r: HTMLElement) => [...r.querySelectorAll<HTMLElement>(".lab-doc-pick")].map((b) => b.title + text(b.querySelector(".lab-doc-words")!));
+const typeInto = (box: HTMLInputElement | HTMLTextAreaElement, value: string, event = "input") => {
+  box.value = value;
+  box.dispatchEvent(new Event(event));
+};
+
+test("files: make one, name it, write in it, open another, and remove them", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const name = r.querySelector<HTMLInputElement>("#lab-doc-name")!;
+  const box = r.querySelector<HTMLTextAreaElement>("#lab-text")!;
+  const chunks = r.querySelector("#lab-chunks")!;
+  expect(listed(r)).toEqual([]);
+  expect(name.disabled).toBe(true);
+
+  button(r, /^New file$/)[0].click();
+  expect(listed(r)).toEqual(["untitled.md0 words"]);
+  expect(name.value).toBe("untitled.md");
+  typeInto(name, "notes/keepers.md", "change");
+  typeInto(box, "Abigail Thorne kept the light.\n\nSamuel Pike came next.");
+  expect(listed(r)).toEqual(["notes/keepers.md9 words"]);
+  expect(text(chunks)).toContain("2 chunks from 2 paragraphs in 1 file");
+
+  // A second file under a name already taken gets a free one; the list stays in name order.
+  button(r, /^New file$/)[0].click();
+  typeInto(name, "notes/keepers.md", "change");
+  expect(name.value).toBe("notes/keepers-2.md");
+  typeInto(box, "The tower is 54 feet tall.");
+  expect(listed(r)).toEqual(["notes/keepers-2.md6 words", "notes/keepers.md9 words"]);
+  expect(text(chunks)).toContain("3 chunks from 3 paragraphs in 2 files");
+
+  // Clicking a file opens it in the editor.
+  (r.querySelectorAll<HTMLButtonElement>(".lab-doc-pick")[1]).click();
+  expect(name.value).toBe("notes/keepers.md");
+  expect(box.value).toContain("Samuel Pike");
+  expect(r.querySelector(".lab-doc-open")!.textContent).toContain("keepers.md");
+
+  // Removing the open file opens the one left.
+  r.querySelector<HTMLButtonElement>('[aria-label="Remove notes/keepers.md"]')!.click();
+  expect(listed(r)).toEqual(["notes/keepers-2.md6 words"]);
+  expect(box.value).toBe("The tower is 54 feet tall.");
+  button(r, /^Remove all$/)[0].click();
+  expect(listed(r)).toEqual([]);
+  expect(box.value).toBe("");
+  expect(text(chunks)).toBe("No text yet.");
+
+  // Typing with no file open starts one.
+  typeInto(box, "Pasted text.");
+  expect(listed(r)).toEqual(["untitled.md2 words"]);
+});
+
+test("files: the one-file sample, then the several-file one, which replaces it", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  button(r, /^One file$/)[0].click();
+  expect(listed(r)).toHaveLength(1);
+  button(r, /^Several files$/)[0].click();
+  expect(listed(r).map((l) => l.replace(/\d+ words$/, ""))).toEqual([
+    "alder-street-garden/notes/calendar.md",
+    "alder-street-garden/notes/compost.md",
+    "alder-street-garden/plots.md",
+    "alder-street-garden/README.md",
+    "alder-street-garden/rules.md",
+  ]);
+  // The folder they share is said once, above the list.
+  expect(text(r.querySelector("#lab-docs-root")!)).toBe("alder-street-garden/");
+  expect(text(r.querySelectorAll(".lab-doc-pick")[0])).toBe("notes/calendar.md76 words");
+  // The README opens first, as a reader would start.
+  expect(r.querySelector<HTMLInputElement>("#lab-doc-name")!.value).toBe("alder-street-garden/README.md");
+  expect(text(r.querySelector("#lab-chunks")!)).toContain("in 5 files");
+});
+
+test("files: a folder adds its .txt and .md files under their paths, skipping hidden ones, and a file of the same name replaces one", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const input = r.querySelector<HTMLInputElement>("#lab-folder")!;
+  const files = Object.entries({ "a.md": "One.", ".git/HEAD.txt": "ref", "pic.png": "x", "sub/b.txt": "Two words." }).map(([path, body]) => {
+    const f = new File([body], path.split("/").pop()!);
+    Object.defineProperty(f, "webkitRelativePath", { value: `docs/${path}` });
+    return f;
+  });
+  Object.defineProperty(input, "files", { value: files });
+  input.dispatchEvent(new Event("change"));
+  await vi.waitFor(() => expect(listed(r)).toEqual(["docs/a.md1 words", "docs/sub/b.txt2 words"]));
+  expect(text(r.querySelector("#lab-file-status")!)).toContain("Skipped 2");
+
+  const one = r.querySelector<HTMLInputElement>("#lab-file")!;
+  const again = new File(["One, again, longer."], "a.md");
+  Object.defineProperty(again, "webkitRelativePath", { value: "docs/a.md" });
+  Object.defineProperty(one, "files", { value: [again] });
+  one.dispatchEvent(new Event("change"));
+  await vi.waitFor(() => expect(listed(r)).toEqual(["docs/a.md3 words", "docs/sub/b.txt2 words"]));
+});
+
+test("the map colours each dot by its file, with a key, once there's more than one file", async () => {
+  const { runtime } = fakeRuntime();
+  // Vectors that differ, so the map has spread to draw.
+  runtime.loadEmbedder = async () => ({ embed: async (ts) => ts.map((t) => new Float32Array([t.length % 7, t.length % 5, t.length % 3])), dispose: async () => {} });
+  const r = await mounted(runtime);
+  await vi.waitFor(() => expect(button(r, /^Download · 91/)).toHaveLength(1));
+  button(r, /^Download · 91/)[0].click();
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded the embedder"));
+
+  button(r, /^One file$/)[0].click();
+  await vi.waitFor(() => expect(r.querySelectorAll("#lab-map .lab-pt").length).toBeGreaterThan(3));
+  expect(r.querySelector("#lab-map")!.classList.contains("lab-map-files")).toBe(false);
+  expect(r.querySelectorAll("#lab-map-legend li")).toHaveLength(0);
+
+  button(r, /^Several files$/)[0].click();
+  await vi.waitFor(() => expect(r.querySelectorAll("#lab-map-legend li")).toHaveLength(5));
+  expect(r.querySelector("#lab-map")!.classList.contains("lab-map-files")).toBe(true);
+  // Each dot's colour class is its file's, the same as that file's swatch in the list.
+  const listClass = new Map(
+    [...r.querySelectorAll<HTMLElement>(".lab-doc-pick")].map((b) => [b.title.split("/").pop(), b.querySelector(".lab-swatch")!.classList[1]]),
+  );
+  expect(new Set(listClass.values()).size).toBe(5);
+  for (const g of r.querySelectorAll("#lab-map .lab-pt")) {
+    const file = g.querySelector("title")!.textContent!.match(/\/([\w.]+) ¶/)![1];
+    expect(g.classList).toContain(listClass.get(file));
+  }
+});
+
+test("Clear empties the question and takes it off the lists, and waits while there's nothing to clear", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const q = r.querySelector<HTMLInputElement>("#lab-question")!;
+  const clear = r.querySelector<HTMLButtonElement>("#lab-clear-question")!;
+  expect(clear.disabled).toBe(true);
+  typeInto(q, "Who kept the light?");
+  expect(clear.disabled).toBe(false);
+  r.querySelector<HTMLElement>("#lab-ranked")!.append(document.createElement("li"));
+  clear.click();
+  expect(q.value).toBe("");
+  expect(r.querySelectorAll("#lab-ranked li")).toHaveLength(0);
+  expect(clear.disabled).toBe(true);
+});
+
+test("the map's zoom buttons: in, out, and Reset view back to every chunk", async () => {
+  const { runtime } = fakeRuntime();
+  runtime.loadEmbedder = async () => ({ embed: async (ts) => ts.map((t) => new Float32Array([t.length % 7, t.length % 5, t.length % 3])), dispose: async () => {} });
+  const r = await mounted(runtime);
+  await vi.waitFor(() => expect(button(r, /^Download · 91/)).toHaveLength(1));
+  button(r, /^Download · 91/)[0].click();
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded the embedder"));
+  button(r, /^Several files$/)[0].click();
+  await vi.waitFor(() => expect(r.querySelectorAll("#lab-map .lab-pt").length).toBeGreaterThan(3));
+  const [zin, zout, reset] = ["#lab-zoom-in", "#lab-zoom-out", "#lab-zoom-reset"].map((id) => r.querySelector<HTMLButtonElement>(id)!);
+  const level = () => text(r.querySelector("#lab-zoom-level")!);
+  const firstDot = () => r.querySelector("#lab-map .lab-pt circle")!.getAttribute("cx");
+  expect([zout.disabled, reset.disabled, level()]).toEqual([true, true, "1×"]);
+  const home = firstDot();
+  zin.click();
+  zin.click();
+  expect([zout.disabled, reset.disabled, level()]).toEqual([false, false, "4×"]);
+  expect(firstDot()).not.toBe(home);
+  zout.click();
+  expect(level()).toBe("2×");
+  reset.click();
+  expect([zout.disabled, reset.disabled, level()]).toEqual([true, true, "1×"]);
+  expect(firstDot()).toBe(home);
+  // New chunks start from the whole map again.
+  zin.click();
+  button(r, /^One file$/)[0].click();
+  await vi.waitFor(() => expect(level()).toBe("1×"));
 });

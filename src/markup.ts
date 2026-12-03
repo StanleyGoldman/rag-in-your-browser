@@ -52,7 +52,7 @@ const EMBEDDER_TREE = `all-minilm-l6-v2/
     └── model.onnx    about 90 MB`;
 
 /** The stages, in order: each is a column of the strip and a pill in the header. */
-const STAGES = ["Models", "Your text", "Chunks", "Ask and retrieve", "With retrieval", "The model alone"];
+const STAGES = ["Models", "Your files", "Chunks", "Ask and retrieve", "With retrieval", "The model alone"];
 /** A stage's number, in a badge. */
 const badge = (k: number) => `<span class="lab-n">${k}</span>`;
 /** Stage `k`'s column: its numbered heading, then its body. */
@@ -113,19 +113,35 @@ ${folder("emb", EMBEDDER, "The embedder", `hf download Xenova/all-MiniLM-L6-v2 -
 )}
 ${stage(
   2,
-  `<p>Every stage of retrieval-augmented generation (RAG) runs in this tab. Your text is cut into chunks. A small embedding model (all-MiniLM-L6-v2) finds the chunks closest in meaning to your question. Those go into a prompt, and a small language model (Qwen3 0.6B) writes the answer on your GPU. Nothing you paste leaves your browser.</p>
-<p><button type="button" id="lab-sample" class="lab-btn">Use the sample</button> or <label for="lab-file" class="lab-label">open a .txt or .md file</label> <input type="file" id="lab-file" accept=".txt,.md,.markdown,text/plain,text/markdown"> or paste below.</p>
-<p id="lab-file-status" class="lab-hint" aria-live="polite"></p>
-<p><label for="lab-text">The text to ask about. Blank lines separate paragraphs.</label></p>
-<textarea id="lab-text" rows="12"></textarea>`,
+  `<p>Every stage of retrieval-augmented generation (RAG) runs in this tab. Your files are cut into chunks. A small embedding model (all-MiniLM-L6-v2) finds the chunks closest in meaning to your question. Those go into a prompt, and a small language model (Qwen3 0.6B) writes the answer on your GPU. Nothing you paste leaves your browser.</p>
+<div class="lab-well lab-samples">
+<p class="lab-row"><span class="lab-label">Start from a sample</span> <button type="button" id="lab-sample" class="lab-btn">One file</button> <button type="button" id="lab-sample-many" class="lab-btn">Several files</button></p>
+<p class="lab-hint">A sample replaces the files below.</p>
+</div>
+<div class="lab-well lab-files">
+<p class="lab-row"><button type="button" id="lab-new" class="lab-btn">New file</button> <button type="button" id="lab-add-files" class="lab-btn">Add files</button> <button type="button" id="lab-add-folder" class="lab-btn">Add a folder</button> <button type="button" id="lab-clear" class="lab-btn" disabled>Remove all</button></p>
+<input type="file" id="lab-file" accept=".txt,.md,.markdown,text/plain,text/markdown" multiple hidden>
+<input type="file" id="lab-folder" webkitdirectory multiple hidden>
+<p id="lab-file-status" class="lab-hint" aria-live="polite">Add .txt or .md files, or a folder of them. A file with a name already here replaces it. The Lab reads them in this tab and sends nothing anywhere.</p>
+<p id="lab-docs-root" class="lab-docs-root" hidden></p>
+<ul id="lab-docs" class="lab-docs" aria-label="Your files"></ul>
+</div>
+<div class="lab-editor">
+<p><label for="lab-doc-name" class="lab-label">File name</label></p>
+<p><input type="text" id="lab-doc-name" autocomplete="off" spellcheck="false"></p>
+<p><label for="lab-text">Its text. Blank lines separate paragraphs. Typing here with no file open starts a new one.</label></p>
+<textarea id="lab-text" rows="12" autocomplete="off"></textarea>
+</div>`,
 )}
 ${stage(
   3,
   `<h3 class="lab-first">The map: every chunk, placed by meaning</h3>
 <p id="lab-map-status" class="lab-mono" aria-live="polite">The map appears once the embedder is loaded (step 1b) and there's text (step 2).</p>
 <figure class="lab-map lab-well">
+<div class="lab-map-tools" role="group" aria-label="Zoom the map"><button type="button" id="lab-zoom-in" class="lab-btn lab-btn-icon" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="lab-zoom-out" class="lab-btn lab-btn-icon" aria-label="Zoom out" title="Zoom out" disabled>−</button><button type="button" id="lab-zoom-reset" class="lab-btn" disabled>Reset view</button><span id="lab-zoom-level" class="lab-mono" aria-live="polite">1×</span></div>
 <svg id="lab-map" viewBox="0 0 400 300" role="img" aria-labelledby="lab-map-caption"></svg>
-<figcaption id="lab-map-caption" class="lab-hint">Each dot is a chunk, numbered as in step 4. The embedder turns each chunk into 384 numbers. The map keeps only the two directions where the chunks differ most (PCA), so it's a rough sketch: similar chunks tend to sit close. <strong>Distance on the map isn't the score.</strong> The score uses all 384 numbers, so the nearest dot isn't always the best match. The ◆ Q is your question, with lines to the 3 retrieved chunks and their scores. Hover over a dot to read it.</figcaption>
+<ul id="lab-map-legend" class="lab-map-legend" aria-label="Files on the map"></ul>
+<figcaption id="lab-map-caption" class="lab-hint">Each dot is a chunk, numbered as in step 4. The embedder turns each chunk into 384 numbers. The map keeps only the two directions where the chunks differ most (PCA), so it's a rough sketch: similar chunks tend to sit close. <strong>Distance on the map isn't the score.</strong> The score uses all 384 numbers, so the nearest dot isn't always the best match. The ◆ Q is your question, with lines to the 3 retrieved chunks and their scores. With more than one file, a dot's colour is its file, as in the key above and the list in step 2. Hover over a dot to read it. Zoom with the buttons, the mouse wheel or a pinch, and drag to move around; Reset view shows every chunk again.</figcaption>
 </figure>
 <div class="lab-chunking lab-well">
 <h3>How the text is cut into chunks</h3>
@@ -140,7 +156,7 @@ ${stage(
 ${stage(
   4,
   `<p><label for="lab-question">Your question</label></p>
-<p class="lab-ask-row"><input type="text" id="lab-question"> <button type="button" id="lab-ask" class="lab-btn lab-btn-primary" disabled>Ask</button></p>
+<p class="lab-ask-row"><input type="text" id="lab-question"> <button type="button" id="lab-ask" class="lab-btn lab-btn-primary" disabled>Ask</button> <button type="button" id="lab-clear-question" class="lab-btn" disabled>Clear</button></p>
 <p id="lab-ask-hint" class="lab-hint" aria-live="polite">Load both models first (step 1).</p>
 <p id="lab-embed-status" class="lab-mono" aria-live="polite"></p>
 <h3>Retrieved: the 3 chunks closest in meaning to the question</h3>

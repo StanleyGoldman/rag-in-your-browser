@@ -1,6 +1,12 @@
 # RAG in your browser
 
-Retrieval-augmented generation (RAG), run end to end in a browser tab. The Lab cuts your text into chunks, embeds them with a small embedding model ([all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2)), finds the chunks closest in meaning to your question, puts them into a prompt, and a small language model ([Qwen3 0.6B](https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX)) writes the answer on your GPU. It then asks the same model the same question with no retrieval, so the two answers sit side by side. Nothing you paste leaves your browser.
+Retrieval-augmented generation (RAG), run end to end in a browser tab. The Lab cuts your files into chunks, embeds them with a small embedding model ([all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2)), finds the chunks closest in meaning to your question, puts them into a prompt, and a small language model ([Qwen3 0.6B](https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX)) writes the answer on your GPU. It then asks the same model the same question with no retrieval, so the two answers sit side by side. Nothing you paste leaves your browser.
+
+## Your files
+
+Stage 2 holds a list of named files, and the Lab chunks and searches all of them together. Add `.txt` and `.md` files or a whole folder from your disk, make a new file and write in it, or start from a sample: **One file** (a made-up lighthouse) or **Several files** (a made-up community garden's notes, in a folder). Click a file to open it in the editor, where you can rename it or change its text; ✕ removes it. A file you add under a name already in the list replaces it; a folder keeps its paths (`notes/calendar.md`), and its hidden files and folders (`.git`) are skipped. Step 4 says which file each chunk came from, and with more than one file the map in stage 3 colours each dot by its file, with a key. The files live only in the tab: a reload starts empty.
+
+The map zooms with its + and − buttons, the mouse wheel or a pinch, and a drag moves around it; **Reset view** goes back to every chunk. The dots and labels keep their size as you zoom, so close dots spread apart.
 
 It is the companion to the Post _RAG in your browser_ on [stanprogram.com](https://stanprogram.com/), which explains each stage. The Lab runs the models with [Transformers.js](https://github.com/huggingface/transformers.js) and ONNX Runtime Web, on WebGPU only: a browser without WebGPU gets a message saying so, and no slower fallback.
 
@@ -93,7 +99,8 @@ To put the Lab on a page of your own, see [`docs/embedding.md`](docs/embedding.m
 - `src/index.ts`: the entry point. It mounts the Lab into `#lab` on the real browser.
 - `src/lab.ts`: `mount(element, runtime)`, which draws the Lab (`src/markup.ts`) and runs every stage.
 - `src/runtime.ts`: everything that needs a GPU, the network or storage, behind one interface. Tests mount the Lab with a fake one (`src/fake-runtime.ts`), so the UI and its events are tested without a GPU.
-- `src/logic.ts`: the pure logic: chunking, ranking, the prompts, the map and the storage layout.
+- `src/logic.ts`: the pure logic: chunking files, ranking, the prompts, the map and its zoom, and the storage layout.
+- `src/sample.ts`: the two samples, one file and several.
 - `src/gpu.ts` picks the GPU, `src/store.ts` stores the downloaded models, `src/version.ts` shows the release the build was stamped with.
 - `src/events.ts`: the usage events the Lab fires for its host page. [`docs/events.md`](docs/events.md) lists them and their fields.
 

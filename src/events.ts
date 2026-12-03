@@ -28,7 +28,7 @@ export type Usage = {
   "download-cancel": { model: Model; mb: number };
   "download-done": { model: Model; mb: number };
   "model-remove": { model: Model };
-  document: { source: "sample" | "paste" | "file"; chunks: number };
+  document: { source: "sample" | "paste" | "file" | "folder"; files: number; chunks: number };
   chunking: { size: number; overlap: number };
   ask: { chunks: number; size: number; overlap: number };
   answer: { mode: "rag" | "alone"; firstTokenMs: number; tokPerSec: number };

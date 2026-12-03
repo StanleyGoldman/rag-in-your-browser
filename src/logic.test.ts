@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkText, cosine, EMBEDDER, folderFiles, formatBytes, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
-import { SAMPLE } from "./sample";
+import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, clampView, MAP_HOME, MAP_MAX_ZOOM, panBy, zoomAt, commonFolder, cosine, freeName, EMBEDDER, folderFiles, formatBytes, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
+import { GARDEN, SAMPLE } from "./sample";
 
 test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs", () => {
   expect(splitParagraphs("one\nstill one\n\ntwo\r\n  \r\nthree\n\n\n\n")).toEqual(["one\nstill one", "two", "three"]);
@@ -9,8 +9,8 @@ test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs",
 
 test("chunkText keeps a short paragraph whole, as written", () => {
   expect(chunkText("one two\nthree\n\nfour", { size: 3, overlap: 1 })).toEqual([
-    { index: 0, paragraph: 0, text: "one two\nthree", words: 3 },
-    { index: 1, paragraph: 1, text: "four", words: 1 },
+    { index: 0, source: "", paragraph: 0, text: "one two\nthree", words: 3 },
+    { index: 1, source: "", paragraph: 1, text: "four", words: 1 },
   ]);
 });
 
@@ -375,4 +375,61 @@ test("joinParts gives each file's size from its parts in a row, stops at a gap, 
 test("resumePlan on joined parts resumes at a part boundary", () => {
   const { sizes } = joinParts(new Map([["onnx/model.onnx.part000", PART_SIZE]]));
   expect(resumePlan(EMBEDDER, sizes).at(-1)).toEqual({ path: "onnx/model.onnx", from: PART_SIZE, size: 90_387_606 });
+});
+
+test("chunkDocs numbers chunks across files, each naming its file, with paragraphs counted per file", () => {
+  const got = chunkDocs(
+    [
+      { name: "a.md", text: "one\n\ntwo" },
+      { name: "b/c.txt", text: "three" },
+    ],
+    CHUNK_DEFAULTS,
+  );
+  expect(got.map((c) => [c.index, c.source, c.paragraph, c.text])).toEqual([
+    [0, "a.md", 0, "one"],
+    [1, "a.md", 1, "two"],
+    [2, "b/c.txt", 0, "three"],
+  ]);
+  expect(chunkPlace(got[2])).toBe("b/c.txt ¶1");
+});
+
+test("freeName keeps a free name and numbers a taken one before its extension", () => {
+  expect(freeName("a.md", ["b.md"])).toBe("a.md");
+  expect(freeName("a.md", ["a.md", "a-2.md"])).toBe("a-3.md");
+  expect(freeName("notes.v2/readme", ["notes.v2/readme"])).toBe("notes.v2/readme-2");
+  expect(freeName("dir/.env", ["dir/.env"])).toBe("dir/.env-2");
+});
+
+test("the several-file sample keeps the water shut-off in one file and the untended-plot rule in another", () => {
+  const where = (re: RegExp) => chunkDocs(GARDEN, CHUNK_DEFAULTS).filter((c) => re.test(c.text)).map((c) => c.source);
+  expect(where(/November 1/)).toEqual(["alder-street-garden/notes/calendar.md"]);
+  expect(where(/untended/)).toEqual(["alder-street-garden/rules.md"]);
+});
+
+test("commonFolder is the folder every name shares, or none", () => {
+  expect(commonFolder(["docs/a.md", "docs/b/c.md"])).toBe("docs/");
+  expect(commonFolder(["docs/b/a.md", "docs/b/c.md"])).toBe("docs/b/");
+  expect(commonFolder(["docs/a.md", "doc/b.md"])).toBe("");
+  expect(commonFolder(["a.md", "b.md"])).toBe("");
+  expect(commonFolder([])).toBe("");
+});
+
+test("zoomAt keeps the spot under the pointer in place, and the view in bounds", () => {
+  const box = { width: 400, height: 280 };
+  const v = zoomAt(MAP_HOME, 2, [100, 70], box);
+  expect(v.k).toBe(2);
+  // The default view's (100, 70) is still drawn at (100, 70).
+  expect(100 * v.k + v.x * box.width).toBeCloseTo(100);
+  expect(70 * v.k + v.y * box.height).toBeCloseTo(70);
+  // Zooming out past the whole map stops at it; in past the limit stops there.
+  expect(zoomAt(v, 0.1, [0, 0], box)).toEqual(MAP_HOME);
+  expect(zoomAt(MAP_HOME, 1000, [200, 140], box).k).toBe(MAP_MAX_ZOOM);
+});
+
+test("panBy moves the view but never past the whole map's edges", () => {
+  const box = { width: 400, height: 280 };
+  expect(panBy(MAP_HOME, 50, 50, box)).toEqual(MAP_HOME);
+  const v = panBy({ k: 2, x: -0.5, y: -0.5 }, 40, -28, box);
+  expect(v).toEqual({ k: 2, x: -0.4, y: -0.6 });
+  expect(clampView({ k: 2, x: -3, y: 1 })).toEqual({ k: 2, x: -1, y: 0 });
 });

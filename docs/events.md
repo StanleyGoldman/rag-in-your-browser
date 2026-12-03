@@ -39,7 +39,7 @@ Every event's data also has `version`, the Lab release that fired it (`0.2.0`; `
 | `download-cancel` | the reader cancels a download | `model`, `mb` |
 | `download-done` | a download finishes | `model`, `mb` |
 | `model-remove` | the reader removes a stored model | `model` |
-| `document` | text is ready to chunk | `source`, `chunks` |
+| `document` | text is ready to chunk | `source`, `files`, `chunks` |
 | `chunking` | the reader releases a chunking slider | `size`, `overlap` |
 | `ask` | the reader asks a question | `chunks`, `size`, `overlap` |
 | `answer` | one answer is written | `mode`, `firstTokenMs`, `tokPerSec` |
@@ -57,9 +57,13 @@ Every event's data also has `version`, the Lab release that fired it (`0.2.0`; `
 - `ms` (number): how long the load took, from reading the files until the model is ready on the GPU.
 - `mb` (number): how many megabytes (10⁶ bytes, rounded down) of the model the browser has so far. On `download-start` this is what an earlier, unfinished download left (0 for a fresh one). On `download-cancel` it is what had arrived when the reader cancelled; a resume may keep slightly less, since the part being written is dropped. On `download-done` it is the model's whole size.
 - `source` on `document`:
-  - `sample`: the reader pressed Use the sample
-  - `file`: the reader opened a file
-  - `paste`: the reader pasted or typed text. This fires once the reader stops typing for a second, not on each key, and not when the box is emptied.
+  - `sample`: the reader pressed One file or Several files, the two samples
+  - `file`: the reader added one or more files
+  - `folder`: the reader added a folder (new after 0.1.0, as is `files`; a host that lists the sources should expect it)
+  - `paste`: the reader pasted or typed text into a file. This fires once the reader stops typing for a second, not on each key, and not when the file is emptied.
+
+  Removing or renaming a file fires nothing.
+- `files` (number): how many files the Lab holds after the change, counting empty ones.
 - `chunks` (number): how many chunks the text makes with the current sliders.
 - `size`, `overlap` (numbers): the chunking sliders' values, in words.
 - `mode` on `answer`: `rag` (the answer with retrieval) or `alone` (the model alone, no retrieval). When the reader asks the same question again, the Lab reuses the model alone's last answer and fires no `alone` event for it.
