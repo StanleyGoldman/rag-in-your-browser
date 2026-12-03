@@ -119,6 +119,14 @@ function makeCtx(svg: SVGSVGElement): Ctx {
 let ctx: Ctx;
 let live: Attached;
 let lastPrompts: Part[] | null = null;
+// True while a variant writes stage 2's hint, so the watcher below doesn't take that for the Lab's.
+let mine = false;
+function showPrompts() {
+  if (!lastPrompts) return;
+  mine = true;
+  live.prompts($("lab-file-status")!, lastPrompts);
+  queueMicrotask(() => (mine = false));
+}
 
 function attach() {
   for (const el of owned) el.remove();
@@ -127,7 +135,7 @@ function attach() {
   document.documentElement.dataset.variant = VARIANTS[current].key;
   live = VARIANTS[current].attach(ctx);
   live.mapChanged?.();
-  if (lastPrompts) live.prompts($("lab-file-status")!, lastPrompts);
+  showPrompts();
 }
 
 /** Splits the sample's hint at its quoted questions. */
@@ -189,15 +197,12 @@ function wire(svg: SVGSVGElement) {
 
   // Stage 2's hint: re-rendered by the variant whenever the Lab writes quoted questions into it.
   const status = $("lab-file-status")!;
-  let mine = false;
   new MutationObserver(() => {
     if (mine) return;
     const text = status.textContent ?? "";
     if (!text.includes('"')) return void (lastPrompts = null);
     lastPrompts = parts(text);
-    mine = true;
-    live.prompts(status, lastPrompts);
-    queueMicrotask(() => (mine = false));
+    showPrompts();
   }).observe(status, { childList: true, characterData: true, subtree: true });
 }
 
