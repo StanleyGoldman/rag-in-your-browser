@@ -257,12 +257,17 @@ test("a stage's pill scrolls the strip to it, leaving the page's URL alone", asy
   const pill = [...r.querySelectorAll<HTMLAnchorElement>(".lab-pill")].find((a) => text(a) === "4 Ask and retrieve")!;
   const click = new MouseEvent("click", { bubbles: true, cancelable: true });
   const lit = () => [...r.querySelectorAll<HTMLElement>(".lab-pill-on")].map((a) => [text(a), a.getAttribute("aria-current")]);
-  // The stage you're on starts as 1; a click lights the stage it goes to.
+  // The stage you're on starts as 1; a click lights the stage it goes to and every one before it, with only its own the current step.
   expect(lit()).toEqual([["1 Models", "step"]]);
   pill.dispatchEvent(click);
   expect(click.defaultPrevented).toBe(true);
   expect(moves).toHaveLength(1);
-  expect(lit()).toEqual([["4 Ask and retrieve", "step"]]);
+  expect(lit()).toEqual([
+    ["1 Models", null],
+    ["2 Your files", null],
+    ["3 Chunks", null],
+    ["4 Ask and retrieve", "step"],
+  ]);
   expect(r.querySelectorAll("[aria-current]")).toHaveLength(1);
 });
 

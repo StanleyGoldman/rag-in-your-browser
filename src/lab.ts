@@ -216,13 +216,13 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     const first = root.querySelector<HTMLElement>("#lab-stage-1");
     if (target && first) strip.scrollTo({ left: target.offsetLeft - first.offsetLeft, behavior: "smooth" });
   };
-  // The pill of the stage you're on is lit (green, lab.css): the one clicked, or, as the strip scrolls, the stage that shows most.
+  // The pills up to the stage you're on are lit (green, lab.css), so the chain fills as you go: the stage is the one clicked, or, as the strip scrolls, the one that shows most. Only its own pill is the current step.
   const pills = [...root.querySelectorAll<HTMLAnchorElement>("a.lab-pill")];
   const lightPill = (k: number) => {
     for (const p of pills) {
-      const on = Number(p.dataset.stage) === k;
-      p.classList.toggle("lab-pill-on", on);
-      if (on) p.setAttribute("aria-current", "step");
+      const n = Number(p.dataset.stage);
+      p.classList.toggle("lab-pill-on", n <= k);
+      if (n === k) p.setAttribute("aria-current", "step");
       else p.removeAttribute("aria-current");
     }
   };

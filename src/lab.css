@@ -115,7 +115,7 @@
 .lab-pill { display: inline-flex; gap: 6px; align-items: center; padding: 3px 10px 3px 3px; border: 1px solid var(--lab-rule); border-radius: 999px; background: var(--lab-paper); font-size: var(--lab-size-small); text-decoration: none; }
 .lab-n { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 999px; background: var(--lab-ink); color: var(--lab-surface); font-family: var(--lab-font-mono); font-size: 13px; font-weight: 500; }
 .lab-ready .lab-pill:first-child .lab-n, .lab-ready #lab-stage-1 .lab-n { background: var(--lab-good); }
-/* The stage you're on (lab.ts lights it as the strip scrolls, or when its pill is clicked): the whole pill turns green, not just its number as stage 1's does once the models load. */
+/* The stage you're on and every stage before it (lab.ts lights them as the strip scrolls, or when a pill is clicked): the whole pill turns green, not just its number as stage 1's does once the models load. */
 .lab-pill { transition: background-color 150ms, border-color 150ms; }
 .lab-pill.lab-pill-on { border-color: var(--lab-good); background: var(--lab-good-wash); }
 .lab-pill.lab-pill-on .lab-n { background: var(--lab-good); }
