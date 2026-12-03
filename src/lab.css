@@ -140,8 +140,23 @@
 .lab-btn-primary { background: var(--lab-accent); border-color: var(--lab-accent); color: var(--lab-surface); }
 .lab-btn-primary:hover:enabled { background: var(--lab-accent-deep); border-color: var(--lab-accent-deep); color: var(--lab-surface); }
 .lab-btn:disabled { cursor: default; opacity: 0.5; }
+/* A file picker's own button (Browse…, Choose file) looks like .lab-btn. */
+.lab input[type="file"] { font: inherit; font-size: 14px; color: var(--lab-ink-soft); }
+.lab input[type="file"]::file-selector-button {
+  min-height: 36px;
+  margin-right: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--lab-accent-border);
+  border-radius: 999px;
+  font: inherit;
+  background: var(--lab-surface);
+  color: var(--lab-ink);
+  cursor: pointer;
+}
+.lab input[type="file"]:hover:enabled::file-selector-button { border-color: var(--lab-accent); background: var(--lab-accent-wash); color: var(--lab-accent-deep); }
+.lab input[type="file"]:disabled::file-selector-button { cursor: default; opacity: 0.5; }
 /* A finger needs a bigger target than a mouse. */
-@media (pointer: coarse) { .lab-btn { min-height: 44px; } }
+@media (pointer: coarse) { .lab-btn, .lab input[type="file"]::file-selector-button { min-height: 44px; } }
 /* .lab-btn and the like set display, which would beat the hidden attribute. */
 .lab [hidden] { display: none; }
 
