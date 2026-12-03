@@ -57,4 +57,4 @@ const ctx = await esbuild.context({
 });
 await ctx.watch();
 const { port } = await ctx.serve({ servedir: OUT, port: PORT, host: "127.0.0.1" });
-console.log(`Map-hints prototype: http://localhost:${port}/  (?variant=A|B|C, ?sample=one, ?ask=1)`);
+console.log(`Map-hints prototype: http://localhost:${port}/  (?variant=A|B|C, ?sample=N, ?ask=1)`);

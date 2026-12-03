@@ -6,9 +6,9 @@
 // The legend hover is one behaviour in all three.
 //
 // Runs on the tests' fake runtime with a real embedder (all-MiniLM-L6-v2 on
-// WASM, from ~/Downloads/all-minilm-l6-v2), drives stage 1 and loads the
-// garden sample by itself (?sample=one for the lighthouse; ?ask=1 to ask its
-// first prompt too). Start it with `node prototype/map-hints/build.mjs`.
+// WASM, from ~/Downloads/all-minilm-l6-v2) and the real sample gists from
+// GitHub, drives stage 1 and loads the first sample by itself (?sample=N for
+// another; ?ask=1 to ask its first question too). Start it with `make prototype`.
 import { env, pipeline, type FeatureExtractionPipeline } from "@huggingface/transformers";
 import { mount } from "../../src/lab";
 import { fakeRuntime } from "../../src/fake-runtime";
@@ -39,7 +39,10 @@ async function realEmbedder() {
 }
 
 const root = document.getElementById("lab")!;
-void mount(root, fakeRuntime({ loadEmbedder: async () => realEmbedder() }).runtime);
+// GitHub really answers, for the sample gists; everything else (the model downloads) gets the fake's answer.
+const fake = fakeRuntime({ loadEmbedder: async () => realEmbedder() }).runtime;
+const github = /^https:\/\/(api\.github\.com|gist\.githubusercontent\.com)\//;
+void mount(root, { ...fake, fetch: (input, init) => (github.test(String(input)) ? fetch(input, init) : fake.fetch(input, init)) });
 
 const until = async <T>(get: () => T | null | undefined | false, what: string): Promise<T> => {
   for (let k = 0; k < 1200; k++) {
@@ -124,6 +127,8 @@ let mine = false;
 function showPrompts() {
   if (!lastPrompts) return;
   mine = true;
+  // The variant draws the questions into the hint; the Lab's own list hides while it does.
+  $("lab-sample-prompts")!.hidden = true;
   live.prompts($("lab-file-status")!, lastPrompts);
   queueMicrotask(() => (mine = false));
 }
@@ -138,9 +143,14 @@ function attach() {
   showPrompts();
 }
 
-/** Splits the sample's hint at its quoted questions. */
-function parts(text: string): Part[] {
-  return text.split(/"([^"]+)"/).map((t, k) => ({ text: t, prompt: k % 2 === 1 }));
+/** The hint (it ends "Questions to try:"), then its questions: "lead q1, q2 or q3." */
+function parts(lead: string, questions: string[]): Part[] {
+  const out: Part[] = [{ text: `${lead.trim()} `, prompt: false }];
+  questions.forEach((q, k) => {
+    if (k) out.push({ text: k === questions.length - 1 ? " or " : ", ", prompt: false });
+    out.push({ text: q, prompt: true });
+  });
+  return out;
 }
 
 function wire(svg: SVGSVGElement) {
@@ -195,15 +205,18 @@ function wire(svg: SVGSVGElement) {
     legend.classList.toggle("proto-legend-any", cls !== null);
   });
 
-  // Stage 2's hint: re-rendered by the variant whenever the Lab writes quoted questions into it.
+  // Stage 2's hint: re-drawn by the variant whenever the Lab lists a sample's questions (showSamplePrompts).
   const status = $("lab-file-status")!;
-  new MutationObserver(() => {
+  const list = $("lab-sample-prompts")!;
+  const watch = new MutationObserver(() => {
     if (mine) return;
-    const text = status.textContent ?? "";
-    if (!text.includes('"')) return void (lastPrompts = null);
-    lastPrompts = parts(text);
+    const questions = [...list.children].map((li) => li.textContent ?? "");
+    if (!questions.length) return void (lastPrompts = null);
+    lastPrompts = parts(status.textContent ?? "", questions);
     showPrompts();
-  }).observe(status, { childList: true, characterData: true, subtree: true });
+  });
+  watch.observe(status, { childList: true, characterData: true, subtree: true });
+  watch.observe(list, { childList: true });
 }
 
 function switcher() {
@@ -246,9 +259,12 @@ function switcher() {
   emb.dispatchEvent(new Event("change", { bubbles: true }));
   (await until(() => !$<HTMLButtonElement>("lab-gen-download")?.disabled && $<HTMLButtonElement>("lab-gen-download"), "generator download")).click();
   (await until(() => !$<HTMLButtonElement>("lab-emb-download")?.disabled && $<HTMLButtonElement>("lab-emb-download"), "embedder download")).click();
-  (await until(() => $<HTMLButtonElement>(params.get("sample") === "one" ? "lab-sample" : "lab-sample-many"), "the sample button")).click();
+  const choice = await until(() => ($<HTMLSelectElement>("lab-sample-choice")?.options.length ?? 0) > 0 && $<HTMLSelectElement>("lab-sample-choice"), "the sample menu");
+  choice.value = params.get("sample") ?? "0";
+  choice.dispatchEvent(new Event("change", { bubbles: true }));
+  (await until(() => !$<HTMLButtonElement>("lab-sample-load")?.disabled && $<HTMLButtonElement>("lab-sample-load"), "the sample button")).click();
   if (params.get("ask") === "1") {
     await until(() => root.querySelector("#lab-panels [data-i]"), "the chunk panels");
-    root.querySelector<HTMLButtonElement>("#lab-file-status button")?.click();
+    (await until(() => root.querySelector<HTMLButtonElement>("#lab-file-status button"), "an Ask button")).click();
   }
 })();
