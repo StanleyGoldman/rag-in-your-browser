@@ -6,7 +6,7 @@
 //   C Named terrain: no axes at all; the crowded areas carry place names; a region fills an info strip under the map listing its chunks; prompts become cards.
 //   D The picks so far: C's place names; B's name in place on hover, standing in for the place name under it; A's dot card; B's numbered rows.
 // The file legend's hover is the same in all three (main.ts).
-import { chunks, density, dots, explained, inside, peaks, poles, qPoint, regionAt, ringPath, type Region } from "./read";
+import { chunks, density, dots, explained, inside, peaks, places, poles, qPoint, regionAt, ringPath, type Region } from "./read";
 
 export type Part = { text: string; prompt: boolean };
 export type Ctx = {
@@ -141,14 +141,14 @@ const Captions: Variant = {
 };
 
 /** B's hover: the region outlined, its words and facts written in the middle of it. */
-function nameInPlace(ctx: Ctx, glow: SVGGElement, name: SVGGElement, r: Region | null) {
+function nameInPlace(ctx: Ctx, glow: SVGGElement, name: SVGGElement, r: Region | null, words = r?.words ?? []) {
   glow.replaceChildren();
   name.replaceChildren();
   ctx.dim(r?.members ?? null);
   if (!r) return;
   glow.append(s("path", { d: ringPath(r.ring), class: "proto-region-ring proto-b-glow" }));
   const t = s("text", { class: "proto-b-place", x: r.cx, y: r.cy - 14, "text-anchor": "middle" });
-  t.append(s("tspan", { x: r.cx, dy: 0 }, r.words.length ? r.words.join(" · ") : "(no shared words)"));
+  t.append(s("tspan", { x: r.cx, dy: 0 }, words.length ? words.join(" · ") : "(no shared words)"));
   t.append(s("tspan", { x: r.cx, dy: 13, class: "proto-b-sub" }, `${chunkWord(r.members.length)} · ${density(r.level, r.levels).toLowerCase()}${r.hasQ ? " · Q is here" : ""}`));
   name.append(t);
 }
@@ -166,14 +166,16 @@ function numberedRows(ctx: Ctx, el: HTMLElement, parts: Part[]) {
   el.replaceChildren(lead.join(""), list);
 }
 
-/** C's place names: the top 2 words of each crowded area, written on it. */
-function placeNames(ctx: Ctx, names: SVGGElement) {
+/** C's place names: the top 2 words of each crowded area, written on it. D names them from their home rings. */
+function placeNames(ctx: Ctx, names: SVGGElement, from = peaks): Region[] {
   names.replaceChildren();
-  for (const r of peaks(ctx.root, ctx.svg)) {
+  const found = from(ctx.root, ctx.svg);
+  for (const r of found) {
     const t = s("text", { class: "proto-c-name", x: r.cx, y: r.cy - 10, "text-anchor": "middle" }, r.words.slice(0, 2).join(" & "));
     t.dataset.at = `${r.cx},${r.cy}`;
     names.append(t);
   }
+  return found;
 }
 
 /** B: each edge carries the words its chunks share; a region names itself in place; prompts become chips. */
@@ -219,7 +221,7 @@ const Terrain: Variant = {
     };
     idle();
     return {
-      mapChanged: () => placeNames(ctx, names),
+      mapChanged: () => void placeNames(ctx, names),
       region(r) {
         outline.replaceChildren();
         ctx.dim(r?.members ?? null);
@@ -263,6 +265,7 @@ const Picks: Variant = {
     const glow = ctx.layer("proto-region");
     const name = ctx.layer("proto-b-name", true);
     let hovered: Region | null = null;
+    let named: Region[] = [];
     // The hover's label stands in for the place names inside the hovered ring.
     const giveWay = () => {
       for (const t of names.querySelectorAll<SVGTextElement>("text")) {
@@ -273,10 +276,16 @@ const Picks: Variant = {
     return {
       mapChanged() {
         a.mapChanged?.();
-        placeNames(ctx, names);
+        named = placeNames(ctx, names, places);
         giveWay();
       },
-      region(r) {
+      region(r, at) {
+        // Inside a named place's home ring, the hover is that ring: the same words the name is made of.
+        // Home rings never overlap. Elsewhere, the ring under the pointer as usual.
+        if (r && at) {
+          const p = new DOMPoint(at.x, at.y).matrixTransform(ctx.svg.getScreenCTM()!.inverse());
+          r = named.find((n) => inside([p.x, p.y], n.ring)) ?? r;
+        }
         hovered = r;
         nameInPlace(ctx, glow, name, r);
         giveWay();

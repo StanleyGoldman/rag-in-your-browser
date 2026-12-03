@@ -82,11 +82,33 @@ export function chunks(root: HTMLElement): Map<number, { text: string; file: str
   return out;
 }
 
-const tokens = (s: string) => new Set((s.toLowerCase().match(/[a-z][a-z']{2,}/g) ?? []).filter((w) => !STOP.has(w)));
+// Possessives count as the word: "series'" and "city's" as "series" and "city".
+const tokens = (s: string) => new Set((s.toLowerCase().match(/[a-z][a-z']{2,}/g) ?? []).map((w) => w.replace(/'s?$/, "")).filter((w) => w.length > 2 && !STOP.has(w)));
+
+/**
+ * Words in nearly every file say nothing about one part of the map: a gist's topic ("artemis") or
+ * the licence line each Wikipedia file ends with ("adapted", "wikipedia"). With 3 or more files, a
+ * word in 70% of them or more is left out.
+ */
+function everywhere(texts: Map<number, { text: string; file?: string }>): Set<string> {
+  const byFile = new Map<string, Set<string>>();
+  for (const { text, file } of texts.values()) {
+    const words = byFile.get(file ?? "") ?? new Set<string>();
+    for (const w of tokens(text)) words.add(w);
+    byFile.set(file ?? "", words);
+  }
+  const out = new Set<string>();
+  if (byFile.size < 3) return out;
+  const count = new Map<string, number>();
+  for (const words of byFile.values()) for (const w of words) count.set(w, (count.get(w) ?? 0) + 1);
+  for (const [w, c] of count) if (c >= byFile.size * 0.7) out.add(w);
+  return out;
+}
 
 /** The words found in many of `members` and few of the other chunks. */
-export function distinctive(texts: Map<number, { text: string }>, members: number[], n = 3): string[] {
+export function distinctive(texts: Map<number, { text: string; file?: string }>, members: number[], n = 3): string[] {
   const all = [...texts.keys()];
+  const skip = everywhere(texts);
   const inSet = new Set(members);
   const dfIn = new Map<string, number>();
   const dfOut = new Map<string, number>();
@@ -94,7 +116,7 @@ export function distinctive(texts: Map<number, { text: string }>, members: numbe
   const need = members.length >= 3 ? 2 : 1;
   const outN = Math.max(1, all.length - members.length);
   return [...dfIn]
-    .filter(([, c]) => c >= need)
+    .filter(([w, c]) => c >= need && !skip.has(w))
     .map(([w, c]) => [w, c / members.length - (dfOut.get(w) ?? 0) / outN, c] as const)
     .sort((a, b) => b[1] - a[1] || b[2] - a[2])
     .slice(0, n)
@@ -155,6 +177,42 @@ export function peaks(root: HTMLElement, svg: SVGSVGElement, max = 5): Region[] 
       chosen.push(r);
     }
   return chosen;
+}
+
+/**
+ * The named places: each peak, named from its home ring, the widest ring that holds it and no
+ * other peak. Hovering anywhere in that ring shows the same words the name is made of.
+ */
+export function places(root: HTMLElement, svg: SVGSVGElement, max = 5): Region[] {
+  const ls = levels(svg);
+  const all = dots(svg);
+  const at = (r: Region): Pt => [r.cx, r.cy];
+  // Peaks can nest: a wide ring around others. Around one other, it's that one's wider name: keep
+  // the outer. Around two or more, it's a region of regions: it gets no name. Until none nest.
+  let tops = peaks(root, svg, max + 4);
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const t of tops) {
+      const inner = tops.filter((o) => o !== t && inside(at(o), t.ring));
+      if (!inner.length) continue;
+      tops = tops.filter((o) => (inner.length === 1 ? o !== inner[0] : o !== t));
+      changed = true;
+      break;
+    }
+  }
+  tops = tops.slice(0, max);
+  return tops.map((top) => {
+    for (let k = 0; k < ls.length; k++) {
+      // A level's rings that hold this peak; holes don't count, so take the largest.
+      const ring = ls[k].filter((r) => inside(at(top), r)).sort((a, b) => area(b) - area(a))[0];
+      if (!ring || tops.some((o) => o !== top && inside(at(o), ring))) continue;
+      const home = describe(root, svg, k, ls.length, ring, all);
+      if (home.members.length > all.length * 0.6 || home.words.length === 0) continue;
+      // Keep the peak's place on the map, so the name sits on the crowd, not a wide ring's middle.
+      return { ...home, cx: top.cx, cy: top.cy };
+    }
+    return top;
+  });
 }
 
 /** The words that set each side of the map apart: its left, right, top and bottom quarters of the chunks. */

@@ -7,13 +7,13 @@
 //
 // Runs on the tests' fake runtime with a real embedder (all-MiniLM-L6-v2 on
 // WASM, from ~/Downloads/all-minilm-l6-v2) and the real sample gists from
-// GitHub, drives stage 1 and loads the first sample by itself (?sample=N for
+// GitHub, drives stage 1 and loads the GTA VI sample by itself (?sample=N for
 // another; ?ask=1 to ask its first question too). Start it with `make prototype`.
 import { env, pipeline, type FeatureExtractionPipeline } from "@huggingface/transformers";
 import { mount } from "../../src/lab";
 import { fakeRuntime } from "../../src/fake-runtime";
 import { rows } from "../../src/logic";
-import { regionAt, svgOf, toSvg } from "./read";
+import { inside, places, regionAt, svgOf, toSvg } from "./read";
 import { VARIANTS, type Attached, type Ctx, type Part } from "./variants";
 
 const params = new URLSearchParams(location.search);
@@ -260,7 +260,8 @@ function switcher() {
   (await until(() => !$<HTMLButtonElement>("lab-gen-download")?.disabled && $<HTMLButtonElement>("lab-gen-download"), "generator download")).click();
   (await until(() => !$<HTMLButtonElement>("lab-emb-download")?.disabled && $<HTMLButtonElement>("lab-emb-download"), "embedder download")).click();
   const choice = await until(() => ($<HTMLSelectElement>("lab-sample-choice")?.options.length ?? 0) > 0 && $<HTMLSelectElement>("lab-sample-choice"), "the sample menu");
-  choice.value = params.get("sample") ?? "0";
+  // Grand Theft Auto VI unless ?sample=N picks another.
+  choice.value = params.get("sample") ?? [...choice.options].find((o) => o.text === "Grand Theft Auto VI")?.value ?? "0";
   choice.dispatchEvent(new Event("change", { bubbles: true }));
   (await until(() => !$<HTMLButtonElement>("lab-sample-load")?.disabled && $<HTMLButtonElement>("lab-sample-load"), "the sample button")).click();
   if (params.get("ask") === "1") {
@@ -268,3 +269,6 @@ function switcher() {
     (await until(() => root.querySelector<HTMLButtonElement>("#lab-file-status button"), "an Ask button")).click();
   }
 })();
+
+// For poking at from the console.
+Object.assign(globalThis, { proto: { places: () => places(root, svgOf(root)!), inside } });
