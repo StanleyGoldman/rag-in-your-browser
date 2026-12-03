@@ -21,6 +21,7 @@ import {
   buildAloneMessages,
   buildMessages,
   checkFolder,
+  embedderSettings,
   chunkDocs,
   chunkPlace,
   clampView,
@@ -525,7 +526,8 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       const list = Array.from(input.files ?? []).map((f): Picked<File> => ({ path: f.webkitRelativePath || f.name, file: f }));
       const got = folderFiles(list);
       if (!got) return;
-      const found = folderModel(chosen[kind], got.folder, got.files, await readTexts(got.files));
+      const texts = await readTexts(got.files);
+      const found = folderModel(chosen[kind], got.folder, got.files, texts);
       // Not a model folder: say what was picked instead, against the chosen model's files.
       const result = checkFolder(found.spec ?? chosen[kind], got.folder, got.files, matchCurated(got.files, others) ?? undefined);
       check.replaceChildren();
@@ -538,6 +540,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         status.className = "lab-status lab-bad";
         return;
       }
+      for (const s of embedderSettings(found.spec, texts)) line(check, s);
       loadedFromStore = null;
       const from = found.spec.id === "other" ? "your disk" : `your disk ("${got.folder}")`;
       await loadFiles(found.spec, got.folder, got.files, from, "folder");

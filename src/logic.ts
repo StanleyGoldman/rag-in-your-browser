@@ -529,6 +529,32 @@ export function folderModel(chosen: ModelSpec, folder: string, files: Map<string
   };
 }
 
+/**
+ * An embedder's pooling and labels, as lines for the folder's list, each
+ * saying where it came from: the list, the folder's sentence-transformers
+ * file, or the Lab's guess when the folder has no such file. A wrong guess
+ * still loads and answers, only with worse retrieval, so the reader needs
+ * to see it. Empty for a generator.
+ */
+export function embedderSettings(spec: ModelSpec, texts: FolderTexts): string[] {
+  if (!spec.pooling) return [];
+  const listed = spec.id !== "other";
+  const pooling = spec.pooling === "cls" ? "the first token (CLS)" : "the mean of every token";
+  const poolFrom = listed ? "as listed" : texts.pooling !== undefined ? `from ${FOLDER_TEXTS.pooling}` : `a guess: the folder has no ${FOLDER_TEXTS.pooling}`;
+  const { query = "", passage = "" } = spec.prefix ?? {};
+  const label = (l: string) => (l ? `"${l}"` : "none");
+  const labels = query || passage ? `${label(query)} before the question, ${label(passage)} before each chunk` : "none";
+  const st = FOLDER_TEXTS.sentenceTransformers;
+  const labelsFrom = listed
+    ? "as listed"
+    : query || passage
+      ? `from ${st}`
+      : texts.sentenceTransformers === undefined
+        ? `a guess: the folder has no ${st}`
+        : `a guess: ${st} lists no prompts`;
+  return [`Pooling: ${pooling}, ${poolFrom}.`, `Labels: ${labels}, ${labelsFrom}.`];
+}
+
 export type FileCheck = { path: string; what: string; size: number | null };
 
 const weightsOf = (spec: ModelSpec) => spec.files.find((f) => f.path.endsWith(".onnx"))!.path;

@@ -421,6 +421,23 @@ test("any model folder from disk loads, not only the listed ones, at the dtype i
   expect(text(r.querySelector("#lab-gen-check")!)).toContain("onnx/model_q4f16.onnx_data");
 });
 
+test("an embedder folder's list says which pooling and labels it loads with, and where they came from", async () => {
+  const { runtime } = fakeRuntime();
+  const r = await mounted(runtime);
+  pickModelFolder(r, "emb", "bge-old", { "config.json": "{}", "tokenizer.json": "{}", "tokenizer_config.json": "{}", "onnx/model.onnx": 10 });
+  await vi.waitFor(() => expect(text(r)).toContain('Loaded "bge-old" from your disk'));
+  const check = text(r.querySelector("#lab-emb-check")!);
+  expect(check).toContain("Pooling: the mean of every token, a guess: the folder has no 1_Pooling/config.json.");
+  expect(check).toContain("Labels: none, a guess: the folder has no config_sentence_transformers.json.");
+});
+
+test("the folder section says what an embedder folder without its sentence-transformers files gets", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const section = r.querySelector("#lab-stage-1 details.lab-folder")!;
+  expect(text(section)).toContain("1_Pooling/config.json");
+  expect(text(section)).toContain("config_sentence_transformers.json");
+});
+
 test("a generator folder without a chat template says why it can't load", async () => {
   const { runtime, loaded } = fakeRuntime();
   const r = await mounted(runtime);

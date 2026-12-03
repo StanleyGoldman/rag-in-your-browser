@@ -435,7 +435,7 @@ test("panBy moves the view but never past the whole map's edges", () => {
 });
 
 // ---- the model menus: a curated list of each, and any model folder from disk ----
-import { aboutSize, DTYPE_SUFFIX, explainLoadError, EMBEDDERS, embedInputs, folderModel, folderTree, GENERATORS, hfCommand, matchCurated, memoryNeed, weightsBytes } from "./logic";
+import { aboutSize, DTYPE_SUFFIX, embedderSettings, explainLoadError, EMBEDDERS, embedInputs, folderModel, folderTree, GENERATORS, hfCommand, matchCurated, memoryNeed, weightsBytes } from "./logic";
 
 test("the curated lists: today's two models first, each entry pinned to a commit, with its weights at its dtype", () => {
   expect(GENERATORS[0]).toBe(GENERATOR);
@@ -532,6 +532,40 @@ test("folderModel: an embedder folder takes its pooling and its labels from the 
     sentenceTransformers: JSON.stringify({ prompts: { query: "Represent: ", document: "" } }),
   });
   expect(tagged.spec).toMatchObject({ pooling: "cls", prefix: { query: "Represent: ", passage: "" } });
+});
+
+test("embedderSettings: a listed embedder's pooling and labels, as listed", () => {
+  const bge = EMBEDDERS.find((s) => s.id === "bge-small-en-v1.5")!;
+  expect(embedderSettings(bge, {})).toEqual([
+    "Pooling: the first token (CLS), as listed.",
+    'Labels: "Represent this sentence for searching relevant passages: " before the question, none before each chunk, as listed.',
+  ]);
+  const e5 = EMBEDDERS.find((s) => s.id === "multilingual-e5-small")!;
+  expect(embedderSettings(e5, {})[1]).toBe('Labels: "query: " before the question, "passage: " before each chunk, as listed.');
+  expect(embedderSettings(EMBEDDER, {})).toEqual(["Pooling: the mean of every token, as listed.", "Labels: none, as listed."]);
+  expect(embedderSettings(GENERATOR, {})).toEqual([]);
+});
+
+test("embedderSettings: any other embedder folder says which file each setting came from, or that it's the Lab's guess", () => {
+  const files = disk({ "config.json": 1, "tokenizer.json": 2, "tokenizer_config.json": 3, "onnx/model.onnx": 80 });
+  const bare = folderModel(EMBEDDER, "bge-old", files, {}).spec!;
+  expect(embedderSettings(bare, {})).toEqual([
+    "Pooling: the mean of every token, a guess: the folder has no 1_Pooling/config.json.",
+    "Labels: none, a guess: the folder has no config_sentence_transformers.json.",
+  ]);
+  const texts = {
+    pooling: JSON.stringify({ pooling_mode_cls_token: true }),
+    sentenceTransformers: JSON.stringify({ prompts: { query: "Represent: " } }),
+  };
+  expect(embedderSettings(folderModel(EMBEDDER, "arctic", files, texts).spec!, texts)).toEqual([
+    "Pooling: the first token (CLS), from 1_Pooling/config.json.",
+    'Labels: "Represent: " before the question, none before each chunk, from config_sentence_transformers.json.',
+  ]);
+  const noPrompts = { pooling: JSON.stringify({ pooling_mode_mean_tokens: true }), sentenceTransformers: "{}" };
+  expect(embedderSettings(folderModel(EMBEDDER, "nomic", files, noPrompts).spec!, noPrompts)).toEqual([
+    "Pooling: the mean of every token, from 1_Pooling/config.json.",
+    "Labels: none, a guess: config_sentence_transformers.json lists no prompts.",
+  ]);
 });
 
 test("folderModel: a folder with no model files in it is no model, and checkFolder gives the hint", () => {
