@@ -4,7 +4,8 @@
 // best score), its file and paragraph, its words, how its place on the map
 // compares with its score's, and its text with the question's words marked.
 // Hovering a panel calls onHover with its chunk; light() lights a panel from
-// outside (a hovered dot on the map). Nothing scrolls.
+// outside (a hovered dot on the map); pin() marks one as picked on the map,
+// with a badge, until it's unpinned. Nothing scrolls.
 import { formatScore, mapAgreement, markWords, ordinal, questionWords, TOP_K } from "./logic";
 
 export type PanelItem = {
@@ -35,13 +36,27 @@ export function createPanels(box: HTMLElement, onHover: (i: number | null) => vo
     lit?.classList.add("lab-lit");
     box.classList.toggle("lab-panels-has-lit", lit !== null);
   }
+  let pinned: number | null = null;
+  /** After a pin, until the pointer really moves: a panel that scrolls under a still pointer doesn't take the light. */
+  let still = false;
+  function markPin() {
+    for (const p of box.querySelectorAll(".lab-pinned")) p.classList.remove("lab-pinned");
+    for (const b of box.querySelectorAll(".lab-panel-pin")) b.remove();
+    const p = pinned === null ? null : (byIndex.get(pinned) ?? null);
+    box.classList.toggle("lab-panels-has-pin", p !== null);
+    if (!p) return;
+    p.classList.add("lab-pinned");
+    p.prepend(el("span", "lab-panel-pin", "Picked on the map"));
+  }
   /** A hovered panel lights itself and tells the map. */
   const hovered = (i: number | null) => {
     if ((lit ? Number(lit.dataset.i) : null) === i) return;
     light(i);
     onHover(i);
   };
+  box.addEventListener("pointermove", () => (still = false));
   box.addEventListener("pointerover", (e) => {
+    if (still) return;
     const el = (e.target as Element).closest<HTMLElement>("[data-i]");
     hovered(el ? Number(el.dataset.i) : null);
   });
@@ -113,14 +128,23 @@ export function createPanels(box: HTMLElement, onHover: (i: number | null) => vo
         for (const it of rest) grid.append(panel(it, words, best, false));
         box.append(grid);
       }
+      // A new question draws the panels again: the pinned chunk keeps its mark.
+      markPin();
     },
     clear() {
       byIndex.clear();
       lit = null;
+      pinned = null;
       box.replaceChildren();
     },
     /** Lights chunk `i`'s panel (from its dot), or none. */
     light,
+    /** Marks chunk `i`'s panel as picked on the map, or none. */
+    pin(i: number | null) {
+      pinned = i;
+      still = i !== null;
+      markPin();
+    },
   };
 }
 

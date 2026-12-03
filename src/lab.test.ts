@@ -583,40 +583,66 @@ test("hovering a dot lights its panel, and hovering a panel lights its dot", asy
   expect(litPanels()).toEqual([]);
 });
 
-test("clicking a dot brings its panel into view: stage 4 jumps to it, then the strip glides to stage 4", async () => {
+test("clicking a dot pins it and its panel: the strip stays put, and stage 4's list scrolls to the panel only when it's out of sight", async () => {
   const r = await withSample();
   await askIt(r, "When did the storm wreck the boat shed?");
   const strip = r.querySelector<HTMLElement>(".lab-strip")!;
   const stage = r.querySelector<HTMLElement>("#lab-stage-4")!;
-  const panel = r.querySelector<HTMLElement>('.lab-panel[data-i="5"]')!;
-  // happy-dom lays nothing out: put the panel 600px down a stage scrolled 100px, and stage 4 400px along the strip.
-  panel.getBoundingClientRect = () => ({ top: 600 }) as DOMRect;
-  stage.getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
+  const panelOf = (i: number) => r.querySelector<HTMLElement>(`.lab-panel[data-i="${i}"]`)!;
+  // happy-dom lays nothing out: the stage shows 100px to 500px; chunk 5's panel is 600px down it, chunk 2's in sight.
+  stage.getBoundingClientRect = () => ({ top: 100, bottom: 500 }) as DOMRect;
+  panelOf(5).getBoundingClientRect = () => ({ top: 600, bottom: 700 }) as DOMRect;
+  panelOf(2).getBoundingClientRect = () => ({ top: 200, bottom: 300 }) as DOMRect;
   stage.scrollTop = 100;
   // The stage's heading sticks to its top: the panel goes 12px under it.
   Object.defineProperty(stage.querySelector("h2")!, "offsetHeight", { value: 50 });
-  Object.defineProperty(stage, "offsetLeft", { value: 414 });
-  Object.defineProperty(r.querySelector("#lab-stage-1")!, "offsetLeft", { value: 14 });
   const stageScroll = vi.spyOn(stage, "scrollTo").mockImplementation(() => {});
   const stripScroll = vi.spyOn(strip, "scrollTo").mockImplementation(() => {});
-  const dot = r.querySelector('#lab-map .lab-pt[data-i="5"] .lab-map-hit')!;
-  const press = (x: number) => dot.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: x, clientY: 50 }));
-  const click = (x: number) => dot.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x, clientY: 50 }));
+  const hit = (i: number) => r.querySelector(`#lab-map .lab-pt[data-i="${i}"] .lab-map-hit`)!;
+  const press = (on: Element, x: number) => on.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: x, clientY: 50 }));
+  const click = (on: Element, x: number) => on.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x, clientY: 50 }));
+  const pinnedDots = () => [...r.querySelectorAll("#lab-map .lab-pt.lab-pinned")].map((g) => g.getAttribute("data-i"));
+  const pinnedPanels = () => [...r.querySelectorAll<HTMLElement>(".lab-panel.lab-pinned")].map((p) => p.dataset.i);
 
   // A press that moved before it lifted panned the map: it isn't a click on the dot.
-  press(100);
-  click(130);
+  press(hit(5), 100);
+  click(hit(5), 130);
+  expect(pinnedDots()).toEqual([]);
   expect(stageScroll).not.toHaveBeenCalled();
-  expect(stripScroll).not.toHaveBeenCalled();
 
-  press(100);
-  click(101);
-  // The stage jumps (a smooth scroll there would cancel the strip's in Chrome); only the strip glides.
-  expect(stageScroll).toHaveBeenCalledWith({ top: 600 - 100 + 100 - 50 - 12, behavior: "instant" });
-  expect(stripScroll).toHaveBeenCalledWith({ left: 400, behavior: "smooth" });
-  expect(stageScroll.mock.invocationCallOrder[0]).toBeLessThan(stripScroll.mock.invocationCallOrder[0]);
-  expect(r.querySelector('nav .lab-pill[aria-current="step"]')!.getAttribute("data-stage")).toBe("4");
-  expect([...r.querySelectorAll<HTMLElement>(".lab-panel.lab-lit")].map((p) => p.dataset.i)).toEqual(["5"]);
+  press(hit(5), 100);
+  click(hit(5), 101);
+  expect(pinnedDots()).toEqual(["5"]);
+  expect(pinnedPanels()).toEqual(["5"]);
+  expect(text(panelOf(5).querySelector(".lab-panel-pin")!)).toBe("Picked on the map");
+  expect(stageScroll).toHaveBeenCalledWith({ top: 600 - 100 + 100 - 50 - 12, behavior: "smooth" });
+
+  // A panel that slid under a still pointer doesn't take the light; once the pointer moves, hovering lights as before. The pin stays.
+  const litPanels = () => [...r.querySelectorAll<HTMLElement>(".lab-panel.lab-lit")].map((p) => p.dataset.i);
+  panelOf(2).dispatchEvent(new Event("pointerover", { bubbles: true }));
+  expect(litPanels()).toEqual([]);
+  panelOf(2).dispatchEvent(new Event("pointermove", { bubbles: true }));
+  panelOf(2).dispatchEvent(new Event("pointerover", { bubbles: true }));
+  expect(litPanels()).toEqual(["2"]);
+  expect(pinnedPanels()).toEqual(["5"]);
+
+  // A panel already in sight isn't scrolled to. A second click on the pinned dot unpins, and so do the empty map and Esc.
+  click(hit(2), 0);
+  expect(pinnedDots()).toEqual(["2"]);
+  expect(r.querySelectorAll(".lab-panel-pin")).toHaveLength(1);
+  expect(stageScroll).toHaveBeenCalledTimes(1);
+  click(hit(2), 0);
+  expect(pinnedDots()).toEqual([]);
+  expect(pinnedPanels()).toEqual([]);
+  click(hit(2), 0);
+  click(r.querySelector("#lab-map")!, 0);
+  expect(pinnedDots()).toEqual([]);
+  click(hit(2), 0);
+  document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  expect(pinnedDots()).toEqual([]);
+  expect(r.querySelectorAll(".lab-panel-pin")).toHaveLength(0);
+  // The strip never moves, and the stage you're on doesn't change.
+  expect(stripScroll).not.toHaveBeenCalled();
 });
 
 test("at zoom 1 the map's frame is a margin around the outer contour rings, not the farthest dots", async () => {

@@ -960,7 +960,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
   };
 
   // ---- the map (map.ts: PCA of the chunks' embeddings, drawn with D3) and stage 4's chunk panels (panels.ts) ----
-  // Hovering a dot lights its panel, and a panel its dot. Clicking a dot brings its panel into view.
+  // Hovering a dot lights its panel, and a panel its dot. Clicking a dot pins it and its panel (pinChunk).
   /** Room left between a panel scrolled into view and its stage's sticky heading. */
   const PANEL_ROOM = 12;
   /** Above this many chunks only the top 3 get numbers; the rest have theirs in the tooltip. */
@@ -978,7 +978,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
       panels.light(i);
       lightKey(i === null ? null : (fileOfChunk.get(i) ?? null));
     },
-    showPanel,
+    pinChunk,
   );
   // Hovering a file in the key lights its dots and fades the rest.
   const keyFile = (e: Event) => (e.target as Element).closest?.("li")?.querySelector(".lab-swatch")?.classList[1] ?? null;
@@ -991,21 +991,34 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
     chunkMap.lightFile(null);
     lightKey(null);
   });
+  /** The chunk picked with a click on its dot, marked on the map and in stage 4 until unpinned. */
+  let pinned: number | null = null;
   /**
-   * Brings chunk `i`'s panel into view: stage 4 scrolls to it at once, then the strip glides to stage 4.
-   * Only the strip glides: in Chrome a smooth scroll of the stage (an inner scroller) cancels the strip's.
+   * Pins chunk `i` (a click on its dot), or unpins: null, or a second click on the pinned dot.
+   * The strip stays where it is; only stage 4's own list moves, to bring the panel into sight.
    */
+  function pinChunk(i: number | null) {
+    pinned = i === pinned ? null : i;
+    chunkMap.pin(pinned);
+    panels.pin(pinned);
+    if (pinned !== null) showPanel(pinned);
+  }
+  /** Scrolls stage 4's list to chunk `i`'s panel, unless the stage already shows all of it. */
   function showPanel(i: number) {
     const panel = panelsBox.querySelector<HTMLElement>(`.lab-panel[data-i="${i}"]`);
     const stage = panel?.closest<HTMLElement>(".lab-step");
     if (!panel || !stage) return;
-    panels.light(i);
     // The stage's heading sticks to its top (lab.css), so the panel goes just under it.
     const heading = stage.querySelector<HTMLElement>(":scope > h2")?.offsetHeight ?? 0;
-    const top = panel.getBoundingClientRect().top - stage.getBoundingClientRect().top + stage.scrollTop;
-    stage.scrollTo({ top: Math.max(0, top - heading - PANEL_ROOM), behavior: "instant" });
-    goToStage(Number(stage.id.replace("lab-stage-", "")) || 4);
+    const [p, box] = [panel.getBoundingClientRect(), stage.getBoundingClientRect()];
+    if (p.top >= box.top + heading && p.bottom <= box.bottom) return;
+    const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    stage.scrollTo({ top: Math.max(0, p.top - box.top + stage.scrollTop - heading - PANEL_ROOM), behavior: still ? "instant" : "smooth" });
   }
+  // Esc unpins, wherever the focus is: after a click on a dot it's on the page's body, outside the Lab.
+  root.ownerDocument.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && pinned !== null) pinChunk(null);
+  });
   const panels = createPanels(panelsBox, (i) => chunkMap.light(i));
 
   /** The last chunks drawn, so Clear can draw them again without the question. */
@@ -1017,6 +1030,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
 
   function clearMap(why: string) {
     lastDraw = null;
+    pinned = null;
     chunkMap.clear();
     panels.clear();
     legend.replaceChildren();
@@ -1045,7 +1059,10 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
         rank: ranks.get(c.index)?.rank ?? null,
         mapRank: mapRank?.[c.index] ?? null,
       }));
+    // A pin is for the chunks it was made on.
+    if (viewFor !== cs && pinned !== null) pinChunk(null);
     if (cs.length < 3) {
+      viewFor = null;
       chunkMap.clear();
       legend.replaceChildren();
       mapStatus.textContent = `A map needs at least 3 chunks; this text has ${cs.length}. The scores below still work.`;

@@ -32,7 +32,7 @@
   --lab-accent-border: #E7C3AA;  /* button borders, retrieval's chip */
   --lab-accent-wash: #FCEBDF;    /* hovered buttons, retrieval's chip */
   --lab-link-hover: #B4440E;     /* hovered links */
-  --lab-question: #1D4ED8;       /* the question on the map */
+  --lab-question: #1D4ED8;       /* the question on the map, a pinned chunk */
   --lab-good: #2F7D3B;           /* a check that passed, a loaded model, stage 1 once both are, the pill of the stage you're on */
   --lab-good-wash: #E4F1E6;      /* behind the pill of the stage you're on */
   --lab-bad: #B3261E;            /* a check that failed, an error */
@@ -335,11 +335,14 @@
   place of the place name it holds; a hovered dot's card; a file lit from the
   key under the map.
 */
-.lab-map-name { font-family: var(--lab-font-sans); font-size: 12px; font-style: italic; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; fill: var(--lab-accent-deep); fill-opacity: 0.85; paint-order: stroke; stroke: var(--lab-surface); stroke-width: 4px; }
+.lab-map-name { font-family: var(--lab-font-sans); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; fill: var(--lab-ink); paint-order: stroke; stroke: var(--lab-surface); stroke-width: 6px; stroke-linejoin: round; }
 .lab-map-name-hidden { display: none; }
-.lab-map-area-ring { fill: var(--lab-accent); fill-opacity: 0.12; stroke: var(--lab-accent-deep); stroke-width: 2; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
-.lab-map-area-name { font-family: var(--lab-font-sans); font-size: 13px; font-weight: 700; fill: var(--lab-accent-deep); paint-order: stroke; stroke: var(--lab-surface); stroke-width: 4px; }
-.lab-map-area-sub { font-size: 10px; font-weight: 500; fill: var(--lab-ink-soft); }
+/* The hovered area is washed pale under its name, so the contour lines there don't run through the text. */
+.lab-map-area-ring { fill: var(--lab-surface); fill-opacity: 0.78; stroke: var(--lab-accent-deep); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.lab-map-area-name { font-family: var(--lab-font-sans); font-size: 16px; font-weight: 700; fill: var(--lab-ink); paint-order: stroke; stroke: var(--lab-surface); stroke-width: 7px; stroke-linejoin: round; }
+.lab-map-area-sub { font-size: 12px; font-weight: 600; fill: var(--lab-accent-deep); }
+/* The chunk numbers and the question's lines step back while an area is named. */
+.lab-map-has-area .lab-map-label, .lab-map-has-area .lab-map-links { opacity: 0.25; }
 .lab-map-has-area .lab-pt:not(.lab-in-area) .lab-map-dot { fill-opacity: 0.15; }
 .lab-map-has-file .lab-pt:not(.lab-file-lit) .lab-map-dot { fill-opacity: 0.12; }
 .lab-pt.lab-file-lit .lab-map-dot { r: 5.5px; }
@@ -385,7 +388,10 @@
 .lab-panel-disagree { color: var(--lab-accent-deep); }
 .lab-panel-text { margin: 0; font-size: 13px; line-height: 1.45; color: var(--lab-ink); overflow-wrap: anywhere; }
 .lab-panels-rest .lab-panel-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; color: var(--lab-ink-soft); }
-.lab-panels-rest .lab-panel.lab-lit .lab-panel-text { -webkit-line-clamp: unset; }
+.lab-panels-rest .lab-panel.lab-lit .lab-panel-text, .lab-panels-rest .lab-panel.lab-pinned .lab-panel-text { -webkit-line-clamp: unset; }
+/* The chunk picked with a click on its dot (lab.ts, pinChunk): outlined in the question's blue, with a badge, until unpinned. */
+.lab-panel.lab-pinned { outline: 3px solid var(--lab-question); outline-offset: 2px; }
+.lab-panel-pin { align-self: flex-start; padding: 1px 8px; border-radius: 999px; background: var(--lab-question); color: var(--lab-surface); font-size: 11px; font-weight: 600; }
 .lab-panel-text mark { padding: 0 1px; border-radius: 2px; background: var(--lab-accent-wash); color: inherit; box-shadow: inset 0 -1px 0 var(--lab-accent-border); }
 .lab-panel-fill[data-w="5"] { width: 5%; }
 .lab-panel-fill[data-w="10"] { width: 10%; }
@@ -493,6 +499,20 @@
 .lab-map-legend.lab-key-has-lit li:not(.lab-key-lit) { opacity: 0.45; }
 .lab-map-legend li.lab-key-lit { background: var(--lab-code-wash); color: var(--lab-ink); }
 .lab-map-legend .lab-swatch { margin-right: 6px; }
+
+/*
+  The pinned dot (a click on it, map.ts pin()): blue, larger, ringed, with crosshairs and a pulse, and the other dots
+  faded, until it's unpinned. After the area and file rules above, so a pinned dot outside a hovered area still shows.
+*/
+.lab-map-pulse { fill: none; stroke: var(--lab-question); stroke-width: 2; stroke-opacity: 0; pointer-events: none; }
+.lab-pt.lab-pinned .lab-map-pulse { animation: lab-pin-pulse 1.5s ease-out infinite; }
+@keyframes lab-pin-pulse { from { r: 10px; stroke-opacity: 0.9; } to { r: 30px; stroke-opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lab-pt.lab-pinned .lab-map-pulse { animation: none; r: 16px; stroke-opacity: 0.5; } }
+.lab-map-has-pin .lab-pt:not(.lab-pinned) .lab-map-dot { fill-opacity: 0.35; }
+.lab-map svg .lab-pt.lab-pinned .lab-map-dot { fill: var(--lab-question); fill-opacity: 1; r: 6.5px; stroke: var(--lab-surface); stroke-width: 2; }
+.lab-map svg .lab-pt.lab-pinned .lab-map-ring { stroke: var(--lab-question); stroke-opacity: 1; stroke-width: 2.5; r: 12px; }
+.lab-map svg .lab-pt.lab-pinned .lab-map-cross { stroke: var(--lab-question); stroke-opacity: 0.8; }
+.lab-map-label.lab-pinned { fill: var(--lab-question); font-weight: 700; }
 
 /* Zooming the map: buttons above it. The map's cursor and touch rules are with its look, above. */
 .lab-map-tools { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
