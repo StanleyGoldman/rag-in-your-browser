@@ -84,6 +84,10 @@ test("buildMessages puts the paragraphs, then the question, in one user message"
   ]);
 });
 
+test("buildMessages says so in the context when no paragraph matched, rather than sending an empty Context block", () => {
+  expect(buildMessages([], "Why?")[1]).toEqual({ role: "user", content: "Context:\n\n(no paragraph matched the question)\n\nQuestion: Why?" });
+});
+
 test("buildAloneMessages sends the bare question: no system message, no context", () => {
   expect(buildAloneMessages(" When did the storm wreck the boat shed? ")).toEqual([{ role: "user", content: "When did the storm wreck the boat shed?" }]);
 });
