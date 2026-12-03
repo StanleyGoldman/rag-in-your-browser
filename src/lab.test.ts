@@ -46,11 +46,9 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   const desktop = r.querySelector(".lab-desktop")!;
   expect(desktop.closest("header .lab-intro")).not.toBeNull();
   expect(desktop.closest("details")!.open).toBe(true);
-  // How to turn WebGPU on, with the Linux flags.
-  expect(all).toContain("chrome://flags");
-  expect(all).toContain("#enable-unsafe-webgpu");
-  expect(all).toContain("#enable-vulkan");
-  expect(all).toContain("dom.webgpu.enabled");
+  // WebGPU is ready, so How to turn WebGPU on is gone.
+  expect(all).not.toContain("How to turn WebGPU on");
+  expect(r.querySelector(".lab-help")).toBeNull();
   // The model instructions, with the hf commands for readers who use the CLI.
   expect(all).toContain('hf download onnx-community/Qwen3-0.6B-ONNX --revision 79346d370dfae34801d26993fda9ae2372900fd0 --include "*.json" --include "onnx/model_q4f16.onnx*" --local-dir ~/Downloads/qwen3-0.6b');
   expect(all).toContain('hf download Xenova/all-MiniLM-L6-v2 --revision 751bff37182d3f1213fa05d7196b954e230abad9 --include "*.json" --include "onnx/model.onnx*" --local-dir ~/Downloads/all-minilm-l6-v2');
@@ -140,6 +138,12 @@ test("a browser without WebGPU gets the message, the open help and nothing loade
   const r = await mounted(runtime);
   expect(text(r)).toContain("This browser has no WebGPU, so the Lab can't run here.");
   expect(r.querySelector<HTMLDetailsElement>("details.lab-help")!.open).toBe(true);
+  // How to turn WebGPU on, with the Linux flags.
+  const all = text(r);
+  expect(all).toContain("chrome://flags");
+  expect(all).toContain("#enable-unsafe-webgpu");
+  expect(all).toContain("#enable-vulkan");
+  expect(all).toContain("dom.webgpu.enabled");
   expect(configured).toHaveLength(0);
 });
 
@@ -177,7 +181,7 @@ test("the GPU memory gauge counts each model's buffers, and the working space, a
   expect(gauge.closest("#lab-stage-1")).not.toBeNull();
   expect(gauge.previousElementSibling!.classList.contains("lab-gpu")).toBe(true);
   expect(text(gauge)).toContain("GPU memory the Lab is using 0 B");
-  expect(text(gauge)).toContain("▲ about 1 GB: what Qwen3 0.6B needs");
+  expect(text(gauge)).not.toContain("▲");
   await vi.waitFor(() => expect(button(r, /^Download · /)).toHaveLength(2));
   button(r, /^Download · 578/)[0].click();
   await vi.waitFor(() => expect(text(r)).toContain("Loaded Qwen3 0.6B from the download"));
@@ -197,7 +201,6 @@ test("the GPU memory gauge counts each model's buffers, and the working space, a
   const rect = (p: string) => r.querySelector(`rect.lab-mem-${p}`)!;
   expect([rect("generator").getAttribute("x"), rect("generator").getAttribute("width")]).toEqual(["0.0", "480.0"]);
   expect([rect("embedder").getAttribute("x"), rect("embedder").getAttribute("width")]).toEqual(["480.0", "72.0"]);
-  expect(r.querySelector("#lab-mem-mark")!.getAttribute("x1")).toBe("800.0");
   expect(text(r.querySelector("#lab-mem-max")!)).toBe("1.3 GB");
 });
 

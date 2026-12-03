@@ -262,6 +262,8 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   usage("gpu", { ready: true, f16: true });
   gpuStatus.textContent = `WebGPU is ready, on the ${picked.preference} GPU.`;
   gpuStatus.classList.add("lab-good");
+  // WebGPU works, so the help on turning it on has nothing left to say.
+  root.querySelector("#lab-gpu-help")?.remove();
 
   /** Each loaded model's files, by folder name: Transformers.js asks for /models/<folder>/<file>. */
   const folders = new Map<string, Map<string, Blob>>();
@@ -370,7 +372,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   // ---- stage 1's gauge: the GPU memory the Lab is using (gpu-memory.ts) ----
   const memBox = el<HTMLElement>(root, "lab-mem");
   let memTimer = 0;
-  /** Redraws the gauge: a bar per part, side by side, and a mark at about what the generator needs. */
+  /** Redraws the gauge: a bar per part, side by side, on a scale with room past what the generator needs. */
   const showMemory = () => {
     memTimer = 0;
     const total = meter.total();
@@ -386,11 +388,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       x += meter.bytes[p];
       el<HTMLElement>(root, `lab-mem-row-${p}`).lastElementChild!.textContent = formatBytes(meter.bytes[p]);
     }
-    const mark = el<HTMLElement>(root, "lab-mem-mark");
-    mark.setAttribute("x1", at(need));
-    mark.setAttribute("x2", at(need));
     el<HTMLElement>(root, "lab-mem-total").textContent = formatBytes(total);
-    el<HTMLElement>(root, "lab-mem-need").textContent = `▲ about ${memoryNeed(spec)} GB: what ${spec.name} needs`;
     el<HTMLElement>(root, "lab-mem-max").textContent = formatBytes(Math.round(scale));
     el<HTMLElement>(root, "lab-mem-peak").textContent = formatBytes(meter.peak);
   };

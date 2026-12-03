@@ -108,8 +108,8 @@ ${stage(
 </div>
 <div id="lab-mem" class="lab-mem lab-well" hidden>
 <p class="lab-mem-head"><span id="lab-mem-title" class="lab-label">GPU memory the Lab is using</span> <span id="lab-mem-total" class="lab-status lab-mono">0 B</span></p>
-<div class="lab-mem-bar"><svg id="lab-mem-bar" viewBox="0 0 1000 14" preserveAspectRatio="none" role="img" aria-labelledby="lab-mem-title lab-mem-total">${["generator", "embedder", "working"].map((p) => `<rect class="lab-mem-${p}" y="0" height="14" x="0" width="0"></rect>`).join("")}<line id="lab-mem-mark" class="lab-mem-mark" x1="0" x2="0" y1="0" y2="14" vector-effect="non-scaling-stroke"></line></svg></div>
-<p class="lab-mem-scale"><span>0</span><span id="lab-mem-need"></span><span id="lab-mem-max"></span></p>
+<div class="lab-mem-bar"><svg id="lab-mem-bar" viewBox="0 0 1000 14" preserveAspectRatio="none" role="img" aria-labelledby="lab-mem-title lab-mem-total">${["generator", "embedder", "working"].map((p) => `<rect class="lab-mem-${p}" y="0" height="14" x="0" width="0"></rect>`).join("")}</svg></div>
+<p class="lab-mem-scale"><span>0</span><span id="lab-mem-max"></span></p>
 <ul class="lab-mem-parts">
 <li id="lab-mem-row-generator"><span class="lab-mem-key lab-mem-generator" aria-hidden="true"></span>The generator (step 1a) <span class="lab-mono"></span></li>
 <li id="lab-mem-row-embedder"><span class="lab-mem-key lab-mem-embedder" aria-hidden="true"></span>The embedder (step 1b) <span class="lab-mono"></span></li>
