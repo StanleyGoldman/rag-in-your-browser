@@ -28,3 +28,8 @@ clean: ## Remove dist/
 
 release: node_modules ## Tag vx.y.z, push it and publish a GitHub Release: make release VERSION=x.y.z
 	node release.mjs "$(VERSION)"
+
+# PROTOTYPE, throw away: the map-hints variants on the fake runtime, at http://localhost:8050/?variant=A
+.PHONY: prototype
+prototype: node_modules ## PROTOTYPE: serve the map-hints variants on http://localhost:8050/
+	node prototype/map-hints/build.mjs

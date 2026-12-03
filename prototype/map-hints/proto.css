@@ -1,0 +1,72 @@
+/* PROTOTYPE, throw away: the map-hints variants (variants.ts) over the Lab's own styles. */
+@import "../../src/lab.css";
+
+.lab .lab-map { position: relative; }
+.proto-muted { color: var(--lab-muted); }
+
+/* Every variant: a hovered region's outline, and the dots outside it faded. */
+.proto-layer { pointer-events: none; }
+.proto-region-ring { fill: var(--lab-accent); fill-opacity: 0.08; stroke: var(--lab-accent-deep); stroke-width: 2; stroke-dasharray: 5 3; }
+#lab-map.proto-dim .lab-pt .lab-map-dot { fill-opacity: 0.15; }
+
+/* Every variant: the legend lights its file's dots. */
+.lab-map-legend li { cursor: default; padding: 2px 6px; border-radius: 4px; transition: opacity 120ms, background 120ms; }
+.lab-map-legend.proto-legend-any li:not(.proto-legend-on) { opacity: 0.45; }
+.lab-map-legend li.proto-legend-on { background: var(--lab-code-wash); color: var(--lab-ink); }
+#lab-map[data-proto-file^="lab-file"] .lab-pt .lab-map-dot { fill-opacity: 0.12; }
+#lab-map[data-proto-file="lab-file-1"] .lab-pt.lab-file-1 .lab-map-dot,
+#lab-map[data-proto-file="lab-file-2"] .lab-pt.lab-file-2 .lab-map-dot,
+#lab-map[data-proto-file="lab-file-3"] .lab-pt.lab-file-3 .lab-map-dot,
+#lab-map[data-proto-file="lab-file-4"] .lab-pt.lab-file-4 .lab-map-dot,
+#lab-map[data-proto-file="lab-file-5"] .lab-pt.lab-file-5 .lab-map-dot,
+#lab-map[data-proto-file="lab-file-6"] .lab-pt.lab-file-6 .lab-map-dot,
+#lab-map[data-proto-file="lab-file-7"] .lab-pt.lab-file-7 .lab-map-dot,
+#lab-map[data-proto-file="lab-file-8"] .lab-pt.lab-file-8 .lab-map-dot { fill-opacity: 1; r: 5.5; }
+#lab-map[data-proto-file="lab-file-1"] .lab-pt.lab-file-1 .lab-map-ring,
+#lab-map[data-proto-file="lab-file-2"] .lab-pt.lab-file-2 .lab-map-ring,
+#lab-map[data-proto-file="lab-file-3"] .lab-pt.lab-file-3 .lab-map-ring,
+#lab-map[data-proto-file="lab-file-4"] .lab-pt.lab-file-4 .lab-map-ring,
+#lab-map[data-proto-file="lab-file-5"] .lab-pt.lab-file-5 .lab-map-ring,
+#lab-map[data-proto-file="lab-file-6"] .lab-pt.lab-file-6 .lab-map-ring,
+#lab-map[data-proto-file="lab-file-7"] .lab-pt.lab-file-7 .lab-map-ring,
+#lab-map[data-proto-file="lab-file-8"] .lab-pt.lab-file-8 .lab-map-ring { stroke: var(--lab-dot); stroke-opacity: 0.8; }
+
+/* A: the axes in words under the map; a floating card for a region; prompts marked inline. */
+html[data-variant="A"] .lab-map-axes,
+html[data-variant="B"] .lab-map-axes,
+html[data-variant="C"] .lab-map-axes { display: none; }
+.proto-a-axes { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 8px; font-size: var(--lab-size-small); color: var(--lab-ink-soft); }
+.proto-a-axis { font-weight: 500; }
+.proto-a-note { flex-basis: 100%; color: var(--lab-muted); }
+.proto-a-card { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 2px; width: 240px; padding: 8px 10px; border: 1px solid var(--lab-rule); border-left: 3px solid var(--lab-accent); border-radius: 6px; background: var(--lab-surface); box-shadow: 0 4px 14px color-mix(in srgb, var(--lab-ink) 15%, transparent); font-size: 13px; line-height: 1.35; pointer-events: none; }
+.proto-a-card[hidden] { display: none; }
+.proto-q { color: var(--lab-question); font-weight: 500; }
+.proto-a-prompt { padding: 1px 3px; border-radius: 3px; background: var(--lab-accent-wash); color: var(--lab-ink); box-shadow: inset 0 -1px 0 var(--lab-accent-border); font-weight: 500; }
+.lab .proto-a-ask { margin: 0 4px 0 4px; padding: 0 6px; min-height: 0; height: 20px; font-size: 12px; vertical-align: 1px; }
+
+/* B: words at each edge; a region named in place; prompts as chips. */
+.proto-b-pole { font-family: var(--lab-font-mono); font-size: 11px; font-weight: 600; fill: var(--lab-ink-soft); paint-order: stroke; stroke: var(--lab-surface); stroke-width: 4px; }
+.proto-b-note { margin-top: 8px; font-size: var(--lab-size-small); color: var(--lab-muted); }
+.proto-b-glow { fill-opacity: 0.14; }
+.proto-b-place { font-family: var(--lab-font-sans); font-size: 13px; font-weight: 700; fill: var(--lab-accent-deep); paint-order: stroke; stroke: var(--lab-surface); stroke-width: 4px; }
+.proto-b-sub { font-size: 10px; font-weight: 500; fill: var(--lab-ink-soft); }
+.proto-b-chips { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.proto-b-chip { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border: 1px solid var(--lab-accent-border); border-radius: 999px; background: var(--lab-accent-wash); color: var(--lab-ink); font-weight: 500; }
+.proto-b-chip-n { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--lab-accent); color: var(--lab-surface); font-size: 11px; }
+.proto-b-chip-text { flex: 1; }
+.lab .proto-b-ask { flex: none; height: 24px; min-height: 0; padding: 0 10px; border-radius: 999px; font-size: 12px; }
+
+/* C: place names on the crowded areas; a strip under the map; prompts as cards. */
+.proto-c-name { font-family: var(--lab-font-sans); font-size: 12px; font-style: italic; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; fill: var(--lab-accent-deep); fill-opacity: 0.85; paint-order: stroke; stroke: var(--lab-surface); stroke-width: 4px; }
+.proto-c-strip { height: 9.5em; overflow: hidden; margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--lab-paper); font-size: var(--lab-size-small); }
+.proto-c-head { margin: 0 0 4px; }
+.proto-c-list { margin: 0; padding: 0; list-style: none; color: var(--lab-ink-soft); }
+.proto-c-list li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.proto-c-no { display: inline-block; min-width: 2ch; font-family: var(--lab-font-mono); font-weight: 600; color: var(--lab-accent-deep); }
+.proto-c-card { display: flex; align-items: center; gap: 10px; margin: 6px 0; padding: 6px 6px 6px 10px; border-left: 3px solid var(--lab-accent); border-radius: 0 6px 6px 0; background: var(--lab-surface); box-shadow: 0 0 0 1px var(--lab-rule); color: var(--lab-ink); font-style: italic; }
+.proto-c-card-text { flex: 1; }
+.lab .proto-c-ask { flex: none; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; font-style: normal; }
+
+/* The switcher: a dark pill, plainly not part of the Lab. */
+.proto-bar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 99; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 16px; background: var(--lab-ink); color: var(--lab-surface); font: 13px/1.3 system-ui, sans-serif; box-shadow: 0 4px 16px color-mix(in srgb, var(--lab-ink) 35%, transparent); }
+.proto-bar button { width: 28px; height: 28px; border: 0; border-radius: 999px; background: var(--lab-ink-soft); color: var(--lab-surface); font: inherit; cursor: pointer; }
