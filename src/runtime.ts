@@ -23,7 +23,7 @@ export type Generator = {
   dispose(): Promise<void>;
 };
 
-/** The embedder: one normalized, mean-pooled vector per text. */
+/** The embedder: one normalized vector per text, pooled as its model says. */
 export type Embedder = {
   embed(texts: string[]): Promise<Float32Array[]>;
   dispose(): Promise<void>;
@@ -59,8 +59,9 @@ export type Runtime = {
   deviceMemory: number | undefined;
   storageEstimate(): Promise<{ usage?: number; quota?: number }>;
   configure(settings: Settings): void;
-  loadGenerator(name: string, device: unknown, onProgress: (p: LoadProgress) => void): Promise<Generator>;
-  loadEmbedder(name: string, device: unknown, onProgress: (p: LoadProgress) => void): Promise<Embedder>;
+  /** Load `spec` (its weights at its dtype; an embedder with its pooling) from the files under `name`. */
+  loadGenerator(name: string, spec: ModelSpec, device: unknown, onProgress: (p: LoadProgress) => void): Promise<Generator>;
+  loadEmbedder(name: string, spec: ModelSpec, device: unknown, onProgress: (p: LoadProgress) => void): Promise<Embedder>;
   store: Store;
   /** The network, for what Transformers.js asks for that isn't a model file. */
   fetch(input: string | URL, init?: RequestInit): Promise<Response>;
@@ -83,11 +84,13 @@ function generatorFrom(gen: TextGenerationPipeline): Generator {
   };
 }
 
-function embedderFrom(emb: FeatureExtractionPipeline): Embedder {
+function embedderFrom(emb: FeatureExtractionPipeline, pooling: "mean" | "cls"): Embedder {
   return {
     async embed(texts) {
-      const t = await emb(texts, { pooling: "mean", normalize: true });
-      return rows(t.data as Float32Array, t.dims[t.dims.length - 1]); // the embedder outputs fp32
+      const out = await emb(texts, { pooling, normalize: true });
+      // An fp16 export may give fp16 vectors (a Uint16Array of their bits where the browser lacks Float16Array): the Lab ranks and maps fp32.
+      const t = out.type === "float32" ? out : out.to("float32");
+      return rows(t.data as Float32Array, t.dims[t.dims.length - 1]);
     },
     dispose: () => emb.dispose(),
   };
@@ -111,10 +114,10 @@ export function realRuntime(): Runtime {
       env.localModelPath = s.localModelPath;
       env.fetch = (input, init) => s.fetch(typeof input === "string" ? input : input.href, init);
     },
-    loadGenerator: async (name, device, progress_callback) =>
-      generatorFrom(await pipeline("text-generation", name, { device: "webgpu", dtype: "q4f16", session_options: sessionOptions(device), progress_callback })),
-    loadEmbedder: async (name, device, progress_callback) =>
-      embedderFrom(await pipeline("feature-extraction", name, { device: "webgpu", dtype: "fp32", session_options: sessionOptions(device), progress_callback })),
+    loadGenerator: async (name, spec, device, progress_callback) =>
+      generatorFrom(await pipeline("text-generation", name, { device: "webgpu", dtype: spec.dtype, session_options: sessionOptions(device), progress_callback })),
+    loadEmbedder: async (name, spec, device, progress_callback) =>
+      embedderFrom(await pipeline("feature-extraction", name, { device: "webgpu", dtype: spec.dtype, session_options: sessionOptions(device), progress_callback }), spec.pooling ?? "mean"),
     store: { available: storeAvailable, list: listStored, files: storedFiles, setMarker, remove: removeStored, download },
     fetch: globalThis.fetch.bind(globalThis),
     watchResources(seen) {

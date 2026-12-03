@@ -9,11 +9,14 @@
 // chunk text, and no file or folder names. The types below allow nothing
 // else, and events.test.ts checks it across a whole run.
 
+import type { ModelId, ModelKind } from "./logic";
 import { VERSION } from "./version";
 
 export const USAGE_EVENT = "rag-in-your-browser:usage";
 
-export type Model = "generator" | "embedder";
+export type Model = ModelKind;
+/** Which model: a listed one's short name (docs/events.md lists them), or "other" for a model folder the reader picked that holds none of them. */
+export type Choice = ModelId | "other";
 
 /** Where a loaded model's files came from. */
 export type LoadSource = "folder" | "storage" | "download";
@@ -23,11 +26,11 @@ export type Stage = "gpu" | "load" | "download" | "embed" | "generate";
 /** Each event's name and its fields, as docs/events.md lists them. */
 export type Usage = {
   gpu: { ready: boolean; f16: boolean };
-  "model-load": { model: Model; source: LoadSource; ms: number };
-  "download-start": { model: Model; mb: number };
-  "download-cancel": { model: Model; mb: number };
-  "download-done": { model: Model; mb: number };
-  "model-remove": { model: Model };
+  "model-load": { model: Model; choice: Choice; source: LoadSource; ms: number };
+  "download-start": { model: Model; choice: Choice; mb: number };
+  "download-cancel": { model: Model; choice: Choice; mb: number };
+  "download-done": { model: Model; choice: Choice; mb: number };
+  "model-remove": { model: Model; choice: Choice };
   document: { source: "sample" | "paste" | "file" | "folder"; files: number; chunks: number };
   chunking: { size: number; overlap: number };
   ask: { chunks: number; size: number; overlap: number };

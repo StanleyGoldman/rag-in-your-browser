@@ -433,3 +433,106 @@ test("panBy moves the view but never past the whole map's edges", () => {
   expect(v).toEqual({ k: 2, x: -0.4, y: -0.6 });
   expect(clampView({ k: 2, x: -3, y: 1 })).toEqual({ k: 2, x: -1, y: 0 });
 });
+
+// ---- the model menus: a curated list of each, and any model folder from disk ----
+import { aboutSize, DTYPE_SUFFIX, EMBEDDERS, embedInputs, folderModel, folderTree, GENERATORS, hfCommand, matchCurated, memoryNeed, weightsBytes } from "./logic";
+
+test("the curated lists: today's two models first, each entry pinned to a commit, with its weights at its dtype", () => {
+  expect(GENERATORS[0]).toBe(GENERATOR);
+  expect(EMBEDDERS[0]).toBe(EMBEDDER);
+  expect(GENERATORS.map((s) => s.id)).toEqual(["qwen3-0.6b", "smollm2-360m", "qwen2.5-0.5b", "smollm2-1.7b", "llama3.2-1b", "qwen3-1.7b"]);
+  expect(EMBEDDERS.map((s) => s.id)).toEqual(["all-minilm-l6-v2", "bge-small-en-v1.5", "arctic-embed-xs", "multilingual-e5-small", "all-mpnet-base-v2", "nomic-embed-v1.5"]);
+  const all = [...GENERATORS, ...EMBEDDERS];
+  expect(new Set(all.map((s) => storeFolder(s))).size).toBe(all.length);
+  for (const s of all) {
+    expect(s.hub!.revision, s.id).toMatch(/^[0-9a-f]{40}$/);
+    expect(s.files.map((f) => f.path), s.id).toContain(`onnx/model${DTYPE_SUFFIX[s.dtype]}.onnx`);
+    for (const f of ["config.json", "tokenizer.json", "tokenizer_config.json"]) expect(s.files.map((x) => x.path), s.id).toContain(f);
+  }
+  // The generators are q4f16 (the Lab needs shader-f16 anyway); every embedder says how it pools and what it puts before a text.
+  for (const s of GENERATORS) expect([s.role, s.step, s.dtype]).toEqual(["the generator", "1a", "q4f16"]);
+  for (const s of EMBEDDERS) expect([s.role, s.step, s.pooling !== undefined, s.prefix !== undefined]).toEqual(["the embedder", "1b", true, true]);
+  // Today's folders keep their names, so what a reader already stored still loads.
+  expect([storeFolder(GENERATOR), storeFolder(EMBEDDER)]).toEqual(["qwen3-0.6b@79346d3", "all-minilm-l6-v2@751bff3"]);
+});
+
+test("embedInputs puts the embedder's own label before a question or a chunk", () => {
+  const e5 = EMBEDDERS.find((s) => s.id === "multilingual-e5-small")!;
+  expect(embedInputs(e5, ["Who kept the light?"], "query")).toEqual(["query: Who kept the light?"]);
+  expect(embedInputs(e5, ["A chunk."], "passage")).toEqual(["passage: A chunk."]);
+  const bge = EMBEDDERS.find((s) => s.id === "bge-small-en-v1.5")!;
+  expect(bge.pooling).toBe("cls");
+  expect(embedInputs(bge, ["q"], "query")).toEqual(["Represent this sentence for searching relevant passages: q"]);
+  expect(embedInputs(bge, ["c"], "passage")).toEqual(["c"]);
+  expect(embedInputs(EMBEDDER, ["as is"], "query")).toEqual(["as is"]);
+});
+
+test("hfCommand and folderTree are drawn from the model's files", () => {
+  expect(hfCommand(GENERATOR)).toBe('hf download onnx-community/Qwen3-0.6B-ONNX --revision 79346d370dfae34801d26993fda9ae2372900fd0 --include "*.json" --include "onnx/model_q4f16.onnx*" --local-dir ~/Downloads/qwen3-0.6b');
+  expect(hfCommand(EMBEDDER)).toBe('hf download Xenova/all-MiniLM-L6-v2 --revision 751bff37182d3f1213fa05d7196b954e230abad9 --include "*.json" --include "onnx/model.onnx*" --local-dir ~/Downloads/all-minilm-l6-v2');
+  expect(folderTree(EMBEDDER)).toBe(`all-minilm-l6-v2/
+├── config.json
+├── tokenizer.json
+├── tokenizer_config.json
+└── onnx/
+    └── model.onnx    about 90 MB`);
+});
+
+test("aboutSize, weightsBytes and memoryNeed: a bigger generator needs more memory, and the warning says how much", () => {
+  expect(aboutSize(670_018_573)).toBe("670 MB");
+  expect(aboutSize(1_426_069_098)).toBe("1.4 GB");
+  expect(weightsBytes(GENERATOR)).toBe(569_789_750);
+  const big = GENERATORS.find((s) => s.id === "qwen3-1.7b")!;
+  expect(memoryNeed(GENERATOR)).toBe(1);
+  expect(memoryNeed(big)).toBe(2.5);
+  expect(memoryWarning(4, big)).toBe("This device reports 4 GB of memory. The download may finish but the load fail: the generator needs about 2.5 GB free for the GPU.");
+  expect(memoryWarning(8, big)).toBeNull();
+});
+
+/** A folder's files at the given sizes. */
+const disk = (files: Record<string, number>) => new Map(Object.entries(files).map(([p, size]) => [p, { size }]));
+const CHAT = JSON.stringify({ chat_template: "{{ messages }}" });
+
+test("folderModel: a folder holding a listed model is that model", () => {
+  const files = disk(Object.fromEntries(GENERATORS[1].files.map((f) => [f.path, f.size])));
+  expect(folderModel(GENERATOR, "smol", files, { tokenizerConfig: CHAT })).toEqual({ spec: GENERATORS[1] });
+  expect(matchCurated(files, GENERATORS)).toBe(GENERATORS[1]);
+  expect(matchCurated(files, EMBEDDERS)).toBeNull();
+});
+
+test("folderModel: any other generator folder loads at the first dtype it has, with its external data", () => {
+  const files = disk({ "config.json": 1, "generation_config.json": 1, "tokenizer.json": 2, "tokenizer_config.json": 3, "onnx/model_q4.onnx": 4, "onnx/model_q4.onnx_data": 500, "onnx/model_q4.onnx_data_1": 300, "onnx/model.onnx": 9, "README.md": 1 });
+  const got = folderModel(GENERATOR, "lfm2-700m", files, { tokenizerConfig: CHAT });
+  expect(got.spec).toMatchObject({ id: "other", name: '"lfm2-700m"', folder: "lfm2-700m", hub: null, dtype: "q4", role: "the generator", step: "1a" });
+  expect(got.spec!.files.map((f) => [f.path, f.size])).toEqual([
+    ["config.json", 1],
+    ["generation_config.json", 1],
+    ["tokenizer.json", 2],
+    ["tokenizer_config.json", 3],
+    ["onnx/model_q4.onnx", 4],
+    ["onnx/model_q4.onnx_data", 500],
+    ["onnx/model_q4.onnx_data_1", 300],
+  ]);
+  expect(weightsBytes(got.spec!)).toBe(804);
+});
+
+test("folderModel: a generator without a chat template can't build the prompt", () => {
+  const files = disk({ "config.json": 1, "tokenizer.json": 2, "tokenizer_config.json": 3, "onnx/model_q4f16.onnx": 4 });
+  expect(folderModel(GENERATOR, "base-model", files, { tokenizerConfig: "{}" })).toEqual({ spec: null, problem: expect.stringMatching(/no chat template/) });
+});
+
+test("folderModel: an embedder folder takes its pooling and its labels from the sentence-transformers files", () => {
+  const files = disk({ "config.json": 1, "tokenizer.json": 2, "tokenizer_config.json": 3, "onnx/model_fp16.onnx": 40, "onnx/model.onnx": 80 });
+  const plain = folderModel(EMBEDDER, "my-embedder", files, {});
+  expect(plain.spec).toMatchObject({ id: "other", dtype: "fp32", pooling: "mean", prefix: { query: "", passage: "" }, role: "the embedder" });
+  const tagged = folderModel(EMBEDDER, "arctic", files, {
+    pooling: JSON.stringify({ pooling_mode_cls_token: true, pooling_mode_mean_tokens: false }),
+    sentenceTransformers: JSON.stringify({ prompts: { query: "Represent: ", document: "" } }),
+  });
+  expect(tagged.spec).toMatchObject({ pooling: "cls", prefix: { query: "Represent: ", passage: "" } });
+});
+
+test("folderModel: a folder with no model files in it is no model, and checkFolder gives the hint", () => {
+  expect(folderModel(GENERATOR, "Pictures", disk({ "a.jpg": 1 }), {})).toEqual({ spec: null, problem: null });
+  expect(folderModel(GENERATOR, "x", disk({ "config.json": 1, "tokenizer.json": 2, "tokenizer_config.json": 3 }), {})).toEqual({ spec: null, problem: null });
+});

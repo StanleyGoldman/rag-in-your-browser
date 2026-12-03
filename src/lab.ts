@@ -1,5 +1,5 @@
 // The RAG in your browser Lab: check WebGPU, load two models, downloaded from
-// Hugging Face or from folders the reader picks (Qwen3 0.6B writes,
+// Hugging Face or from folders the reader picks (by default Qwen3 0.6B writes,
 // all-MiniLM-L6-v2 embeds), cut the
 // text into chunks, embed them and the question, retrieve the closest
 // chunks by cosine, show the assembled prompt and stream the answer; then
@@ -32,8 +32,21 @@ import {
   commonFolder,
   freeName,
   clampOverlap,
+  aboutSize,
   EMBEDDER,
+  EMBEDDERS,
+  embedInputs,
   folderFiles,
+  folderModel,
+  folderTree,
+  FOLDER_TEXTS,
+  GENERATORS,
+  hfCommand,
+  hubOf,
+  matchCurated,
+  memoryNeed,
+  weightsBytes,
+  type FolderTexts,
   formatBytes,
   formatPart,
   formatScore,
@@ -68,6 +81,24 @@ import { GARDEN, GARDEN_NAME, SAMPLE, SAMPLE_FILE, SAMPLE_NAME } from "./sample"
 import { showVersion, VERSION } from "./version";
 
 const LOCAL_MODEL_PATH = "/models/";
+
+/** Where the menus' choices are kept between visits, per model. */
+const CHOICE_KEY = (kind: Model) => `rag-in-your-browser:model:${kind}`;
+/** The model the reader chose last time, if the browser kept it. Storage can be off or full: then the menu starts at its first model. */
+function remembered(kind: Model): string | null {
+  try {
+    return localStorage.getItem(CHOICE_KEY(kind));
+  } catch {
+    return null;
+  }
+}
+function remember(kind: Model, id: string): void {
+  try {
+    localStorage.setItem(CHOICE_KEY(kind), id);
+  } catch {
+    // Not kept: the next visit starts at the first model.
+  }
+}
 
 function el<T extends HTMLElement>(root: ParentNode, id: string): T {
   const found = root.querySelector<T>(`#${id}`);
@@ -268,14 +299,20 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
 
   let generator: Generator | null = null;
   let embedder: Embedder | null = null;
-  const loading = new Set<ModelSpec>();
+  /** The embedder in use: its labels go before every text it embeds. */
+  let embedderSpec: ModelSpec = EMBEDDER;
+  /** The model each step's menu has chosen: what Download fetches, and what the hints count. */
+  const chosen: Record<Model, ModelSpec> = { generator: GENERATOR, embedder: EMBEDDER };
+  /** Each step's role and number, for messages. */
+  const STEPS: Record<Model, { role: string; step: string }> = { generator: GENERATOR, embedder: EMBEDDER };
+  const loading = new Set<Model>();
   let busy = false;
   /** The last question asked and its embedding: the Q on the map, and what the lists in step 4 rank against. */
   let lastQuestion: { text: string; vector: Float32Array } | null = null;
   /** Stage 1's checklist: each model's item, ticked while the model is loaded. */
   const checklist = [
-    [el<HTMLElement>(root, "lab-gen-status").closest(".lab-item"), GENERATOR, () => generator],
-    [el<HTMLElement>(root, "lab-emb-status").closest(".lab-item"), EMBEDDER, () => embedder],
+    [el<HTMLElement>(root, "lab-gen-status").closest(".lab-item"), "generator", () => generator],
+    [el<HTMLElement>(root, "lab-emb-status").closest(".lab-item"), "embedder", () => embedder],
   ] as const;
   /** Whether both models were loaded at the last ready(): the strip moves on to stage 2 when they first are. */
   let bothLoaded = false;
@@ -283,14 +320,15 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   const SLIDERS_WAIT = "The sliders wait while the model writes its answers: they would re-embed the chunks on the GPU it's using.";
   /** Each step's controls, brought in line with what's loading, downloading or answering. */
   const syncs: (() => void)[] = [];
+  const named = (k: Model) => `${STEPS[k].role} (step ${STEPS[k].step})`;
   const ready = () => {
-    const wait = [...loading].map((s) => `${s.role} (step ${s.step})`);
-    const missing = [!generator && !loading.has(GENERATOR) ? GENERATOR : null, !embedder && !loading.has(EMBEDDER) ? EMBEDDER : null].filter((s) => s !== null);
+    const wait = [...loading].map(named);
+    const missing = (["generator", "embedder"] as const).filter((k) => (k === "generator" ? !generator : !embedder) && !loading.has(k));
     const why =
       wait.length > 0
         ? `Loading ${wait.join(" and ")}.`
         : missing.length > 0
-          ? `Load ${missing.map((s) => `${s.role} (step ${s.step})`).join(" and ")} first.`
+          ? `Load ${missing.map(named).join(" and ")} first.`
           : busy
             ? "Answering: Ask waits until both answers are written."
             : !docs.some((d) => d.text.trim() !== "")
@@ -301,7 +339,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     ask.disabled = why !== "";
     // Clear waits for the answers, since the Q on the map and the lists belong to the question being answered.
     clearQuestion.disabled = busy || (question.value === "" && lastQuestion === null);
-    for (const [item, spec, model] of checklist) item?.classList.toggle("lab-item-done", model() !== null && !loading.has(spec));
+    for (const [item, kind, model] of checklist) item?.classList.toggle("lab-item-done", model() !== null && !loading.has(kind));
     const both = generator !== null && embedder !== null && loading.size === 0;
     root.classList.toggle("lab-ready", both);
     if (both && !bothLoaded) showStage(2);
@@ -314,13 +352,19 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     else if (sliderHint.textContent === SLIDERS_WAIT) updateSliders("overlap");
   };
 
-  // Both models come from the same place on the same terms: stage 1's panel says so once.
-  const warning = memoryWarning(runtime.deviceMemory);
-  el<HTMLElement>(root, "lab-hub-about").textContent =
-    `Your browser fetches ${GENERATOR.hub.repo} and ${EMBEDDER.hub.repo} from ${HUB_HOST}, each at a pinned commit (${GENERATOR.hub.revision.slice(0, 7)} and ${EMBEDDER.hub.revision.slice(0, 7)}) so the files can't change under the Lab. ` +
-    `Hugging Face hands the large files to its CDN (hf.co), so it sees your IP address, as with any download. ` +
-    `They stay in this browser's storage for this site until you press Remove.` +
-    (warning ? ` ${warning}` : "");
+  /** Stage 1's words that depend on the chosen models: where the files come from, the download in all, and the memory the generator needs. */
+  const showChosen = () => {
+    const [gen, emb] = [hubOf(chosen.generator), hubOf(chosen.embedder)];
+    const warning = memoryWarning(runtime.deviceMemory, chosen.generator);
+    // Both models come from the same place on the same terms: stage 1's panel says so once.
+    el<HTMLElement>(root, "lab-hub-about").textContent =
+      `Your browser fetches ${gen.repo} and ${emb.repo} from ${HUB_HOST}, each at a pinned commit (${gen.revision.slice(0, 7)} and ${emb.revision.slice(0, 7)}) so the files can't change under the Lab. ` +
+      `Hugging Face hands the large files to its CDN (hf.co), so it sees your IP address, as with any download. ` +
+      `They stay in this browser's storage for this site until you press Remove.` +
+      (warning ? ` ${warning}` : "");
+    for (const t of root.querySelectorAll(".lab-total")) t.textContent = aboutSize(modelSize(chosen.generator) + modelSize(chosen.embedder));
+    for (const t of root.querySelectorAll(".lab-need")) t.textContent = `${memoryNeed(chosen.generator)} GB`;
+  };
 
   const storage = el<HTMLElement>(root, "lab-storage");
   const showStorage = async () => {
@@ -333,40 +377,51 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   void showStorage();
 
   /**
-   * Step 1a or 1b: load the model from a folder the reader picks, or download
-   * it from Hugging Face into this browser's storage (store.ts) and load it
-   * from there. Both end in the same load: env.fetch answers from the files.
+   * Step 1a or 1b: choose a model from the menu and download it from Hugging
+   * Face into this browser's storage (store.ts), each model in its own
+   * folder, and load it from there; or load any model folder the reader
+   * picks. Both end in the same load: env.fetch answers from the files.
    */
-  function modelStep<P>(spec: ModelSpec, other: ModelSpec, id: string, load: (name: string, onProgress: (p: LoadProgress) => void) => Promise<P>, done: (p: P | null) => Promise<void>) {
+  function modelStep<P>(
+    kind: Model,
+    list: readonly ModelSpec[],
+    id: string,
+    load: (name: string, spec: ModelSpec, onProgress: (p: LoadProgress) => void) => Promise<P>,
+    done: (p: P | null, spec: ModelSpec | null) => Promise<void>,
+  ) {
     const input = el<HTMLInputElement>(root, `lab-${id}-folder`);
     const check = el<HTMLUListElement>(root, `lab-${id}-check`);
     const status = el<HTMLElement>(root, `lab-${id}-status`);
     const progress = el<HTMLProgressElement>(root, `lab-${id}-progress`);
+    const select = el<HTMLSelectElement>(root, `lab-${id}-choice`);
     const dl = el<HTMLButtonElement>(root, `lab-${id}-download`);
     const cancel = el<HTMLButtonElement>(root, `lab-${id}-cancel`);
     const remove = el<HTMLButtonElement>(root, `lab-${id}-remove`);
     const hubStatus = el<HTMLElement>(root, `lab-${id}-hub-status`);
     const hubProgress = el<HTMLProgressElement>(root, `lab-${id}-hub-progress`);
     const tick = ticker(status);
-    const weightsPath = spec.files[spec.files.length - 1].path;
     const canStore = store.available();
+    /** The other step's listed models: a folder holding one of them was picked in the wrong step. */
+    const others = list === GENERATORS ? EMBEDDERS : GENERATORS;
     let loadedName = "";
-    let loadedFromStore = false;
-    let offer: HubOffer = hubOffer({ kind: "none" }, spec);
+    /** The listed model in use when it came from this browser's storage, else null. */
+    let loadedFromStore: ModelSpec | null = null;
+    let offer: HubOffer = hubOffer({ kind: "none" }, chosen[kind]);
     let downloading: AbortController | null = null;
     /** Whether the model in use came from a download made on this page, rather than one stored on an earlier visit. */
     let downloadedNow = false;
-    /** The model, as the usage events name it. */
-    const model: Model = spec === GENERATOR ? "generator" : "embedder";
-    /** How many of the model's bytes are stored, for the download events. */
+    /** How many of the chosen model's bytes are stored, for the download events. */
     let have = 0;
+    /** Bumped on each new choice, so a slow storage read for an earlier one doesn't overwrite the buttons. */
+    let generation = 0;
 
     const sync = () => {
-      const isLoading = loading.has(spec);
+      const isLoading = loading.has(kind);
       input.disabled = isLoading || downloading !== null;
+      select.disabled = downloading !== null || isLoading;
       dl.hidden = downloading !== null;
       cancel.hidden = downloading === null;
-      dl.disabled = !canStore || isLoading || (offer.action === "load" && loadedFromStore);
+      dl.disabled = !canStore || isLoading || (offer.action === "load" && loadedFromStore === chosen[kind]);
       remove.hidden = offer.remove === null || downloading !== null;
       remove.disabled = isLoading;
       remove.textContent = offer.remove ?? "";
@@ -380,39 +435,55 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         sync();
         return;
       }
+      const spec = chosen[kind];
+      const mine = ++generation;
       const stored = storedState(spec, joinParts(await store.list(spec)).sizes);
+      if (mine !== generation) return;
       offer = hubOffer(stored, spec);
       have = stored.kind === "partial" ? stored.have : stored.kind === "complete" ? stored.total : 0;
       if (said !== undefined) setStatus(hubStatus, said, hubStatus.className.includes("lab-bad") ? "lab-bad" : "");
       // Loaded from storage: the load's own line says so, and this one would repeat it.
-      else if (loadedFromStore && stored.kind === "complete") setStatus(hubStatus, "");
+      else if (loadedFromStore === spec && stored.kind === "complete") setStatus(hubStatus, "");
       // Nothing stored: the panel already says nothing downloads until a button is pressed.
       else setStatus(hubStatus, offer.note ?? (stored.kind === "none" ? "" : "Downloaded earlier, ready to load without the network."), offer.note && stored.kind === "complete" ? "lab-bad" : "");
       sync();
       void showStorage();
     };
 
+    /** Shows the chosen model's size, hf command and folder, and what's stored of it. */
+    const choose = (spec: ModelSpec) => {
+      chosen[kind] = spec;
+      select.value = spec.id;
+      el<HTMLElement>(root, `lab-${id}-folder-name`).textContent = `${spec.name} (${formatBytes(modelSize(spec))})`;
+      el<HTMLElement>(root, `lab-${id}-hf`).textContent = hfCommand(spec);
+      el<HTMLElement>(root, `lab-${id}-tree`).textContent = folderTree(spec);
+      offer = hubOffer({ kind: "none" }, spec);
+      showChosen();
+      sync();
+      return refreshHub();
+    };
+
     /** The load both sources share: the files go to env.fetch under the model's name, then Transformers.js loads them onto the Lab's device. */
-    async function loadFiles(name: string, files: Map<string, Blob>, from: string, source: LoadSource): Promise<boolean> {
+    async function loadFiles(spec: ModelSpec, name: string, files: Map<string, Blob>, from: string, source: LoadSource): Promise<boolean> {
       if (loadedName && loadedName !== name) folders.delete(loadedName);
       folders.set(name, files);
       loadedName = name;
-      loading.add(spec);
+      loading.add(kind);
       ready();
       status.className = "lab-status";
       progress.hidden = false;
       progress.value = 0;
-      const weights = files.get(weightsPath)!;
-      status.textContent = `Reading the weights from ${from}: 0 of ${formatBytes(weights.size)}…`;
+      const weights = weightsBytes(spec);
+      status.textContent = `Reading ${spec.name}'s weights from ${from}: 0 of ${formatBytes(weights)}…`;
       const started = performance.now();
       try {
-        await done(null);
-        const pipeline = await load(name, (p) => {
-          if (!p.file?.endsWith(".onnx")) return;
+        await done(null, null);
+        const pipeline = await load(name, spec, (p) => {
+          if (!p.file?.includes(".onnx")) return;
           if (p.status === "progress" && p.total) {
             progress.max = p.total;
             progress.value = p.loaded ?? 0;
-            status.textContent = `Reading the weights from ${from}: ${formatBytes(p.loaded ?? 0)} of ${formatBytes(p.total)}…`;
+            status.textContent = `Reading ${spec.name}'s weights from ${from}: ${formatBytes(p.loaded ?? 0)} of ${formatBytes(p.total)}…`;
           } else if (p.status === "done") {
             // No more progress events until the pipeline is ready: ORT builds the session on the GPU.
             progress.removeAttribute("value");
@@ -420,52 +491,67 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
           }
         });
         tick.stop();
-        await done(pipeline);
+        await done(pipeline, spec);
         const ms = performance.now() - started;
-        usage("model-load", { model, source, ms: Math.round(ms) });
-        status.textContent = `Loaded ${spec.role} from ${from} in ${seconds(ms)} s.`;
+        usage("model-load", { model: kind, choice: spec.id, source, ms: Math.round(ms) });
+        status.textContent = `Loaded ${spec.name} from ${from} in ${seconds(ms)} s.`;
         status.className = "lab-status lab-good";
         return true;
       } catch (err) {
         tick.stop();
         usage("error", { stage: "load" });
-        status.textContent = `Couldn't load ${spec.role}: ${message(err)}`;
+        status.textContent = `Couldn't load ${spec.name} as ${spec.role}: ${message(err)}`;
         status.className = "lab-status lab-bad";
         console.error(err);
         return false;
       } finally {
         progress.hidden = true;
-        loading.delete(spec);
+        loading.delete(kind);
         ready();
       }
+    }
+
+    /** The few small files folderModel reads, by their text. */
+    async function readTexts(files: Map<string, File>): Promise<FolderTexts> {
+      const out: FolderTexts = {};
+      for (const [key, path] of Object.entries(FOLDER_TEXTS) as [keyof FolderTexts, string][]) {
+        const f = files.get(path);
+        if (f && f.size < 5_000_000) out[key] = await f.text();
+      }
+      return out;
     }
 
     input.addEventListener("change", async () => {
       const list = Array.from(input.files ?? []).map((f): Picked<File> => ({ path: f.webkitRelativePath || f.name, file: f }));
       const got = folderFiles(list);
       if (!got) return;
-      const result = checkFolder(spec, got.folder, got.files, other);
+      const found = folderModel(chosen[kind], got.folder, got.files, await readTexts(got.files));
+      // Not a model folder: say what was picked instead, against the chosen model's files.
+      const result = checkFolder(found.spec ?? chosen[kind], got.folder, got.files, matchCurated(got.files, others) ?? undefined);
       check.replaceChildren();
       line(check, `"${got.folder}": ${got.files.size} files.`);
       for (const c of result.checks) {
         line(check, c.size === null ? `${c.path}: missing (${c.what})` : `${c.path}: ${formatBytes(c.size)} (${c.what})`, c.size === null ? "lab-miss" : "lab-hit");
       }
-      if (!result.ok) {
-        status.textContent = result.hint ?? "The folder is missing files the model needs.";
+      if (!found.spec) {
+        status.textContent = found.problem ?? result.hint ?? "The folder is missing files the model needs.";
         status.className = "lab-status lab-bad";
         return;
       }
-      loadedFromStore = false;
-      await loadFiles(got.folder, got.files, `your disk ("${got.folder}")`, "folder");
+      loadedFromStore = null;
+      const from = found.spec.id === "other" ? "your disk" : `your disk ("${got.folder}")`;
+      await loadFiles(found.spec, got.folder, got.files, from, "folder");
       void refreshHub();
     });
 
     async function loadStored() {
+      const spec = chosen[kind];
       try {
         // Left behind if the tab dies mid-load (often for memory): the next visit says so.
         await store.setMarker(spec, LOADING_MARKER, "");
         const files = await store.files(spec);
-        loadedFromStore = await loadFiles(spec.folder, files, downloadedNow ? "the download, now in this browser's storage" : "this browser's storage", downloadedNow ? "download" : "storage");
+        const ok = await loadFiles(spec, spec.folder, files, downloadedNow ? "the download, now in this browser's storage" : "this browser's storage", downloadedNow ? "download" : "storage");
+        loadedFromStore = ok ? spec : null;
         await store.setMarker(spec, LOADING_MARKER, null);
       } catch (err) {
         // loadFiles counts its own failures; this is the storage failing before or after it.
@@ -476,7 +562,15 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       await refreshHub();
     }
 
+    select.addEventListener("change", () => {
+      const spec = list.find((s) => s.id === select.value) ?? list[0];
+      remember(kind, spec.id);
+      setStatus(hubStatus, "");
+      void choose(spec);
+    });
+
     dl.addEventListener("click", async () => {
+      const spec = chosen[kind];
       if (offer.action === "load") {
         downloadedNow = false;
         return loadStored();
@@ -486,8 +580,8 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       ready();
       hubProgress.hidden = false;
       hubProgress.removeAttribute("value");
-      setStatus(hubStatus, `Asking ${HUB_HOST} for ${spec.role}…`);
-      usage("download-start", { model, mb: wholeMB(have) });
+      setStatus(hubStatus, `Asking ${HUB_HOST} for ${spec.name}…`);
+      usage("download-start", { model: kind, choice: spec.id, mb: wholeMB(have) });
       const started = performance.now();
       let ok = false;
       try {
@@ -500,11 +594,11 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
         });
         ok = true;
         downloadedNow = true;
-        usage("download-done", { model, mb: wholeMB(modelSize(spec)) });
+        usage("download-done", { model: kind, choice: spec.id, mb: wholeMB(modelSize(spec)) });
         setStatus(hubStatus, `Downloaded ${formatBytes(modelSize(spec))} in ${seconds(performance.now() - started)} s. Loading it…`, "lab-good");
       } catch (err) {
         const name = err instanceof DOMException ? err.name : "";
-        if (name === "AbortError") usage("download-cancel", { model, mb: wholeMB(have) });
+        if (name === "AbortError") usage("download-cancel", { model: kind, choice: spec.id, mb: wholeMB(have) });
         else usage("error", { stage: "download" });
         const kept = "The finished parts are kept: Resume continues from where it stopped, or Remove frees them.";
         setStatus(
@@ -512,7 +606,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
           name === "AbortError"
             ? `Download cancelled. ${kept}`
             : name === "QuotaExceededError"
-              ? `The browser has no more room for this site's storage. Free some space, or pick the model's folder below. ${kept}`
+              ? `The browser has no more room for this site's storage. Free some space, remove a model you don't use, or pick the model's folder below. ${kept}`
               : `The download stopped: ${message(err)}. ${kept}`,
           "lab-bad",
         );
@@ -528,13 +622,14 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     cancel.addEventListener("click", () => downloading?.abort());
 
     remove.addEventListener("click", async () => {
+      const spec = chosen[kind];
       remove.disabled = true;
       try {
         await store.remove(spec);
-        usage("model-remove", { model });
-        const inUse = loadedFromStore ? " The model already loaded stays in use until you reload the page." : "";
-        loadedFromStore = false;
-        await refreshHub(`Removed: this browser no longer stores ${spec.role}.${inUse}`);
+        usage("model-remove", { model: kind, choice: spec.id });
+        const inUse = loadedFromStore === spec ? " The model already loaded stays in use until you load another or reload the page." : "";
+        if (loadedFromStore === spec) loadedFromStore = null;
+        await refreshHub(`Removed: this browser no longer stores ${spec.name}.${inUse}`);
       } catch (err) {
         setStatus(hubStatus, `Couldn't remove it: ${message(err)}`, "lab-bad");
         sync();
@@ -542,14 +637,14 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     });
 
     input.disabled = false;
-    void refreshHub();
+    void choose(list.find((s) => s.id === remembered(kind)) ?? list[0]);
   }
 
   modelStep(
-    GENERATOR,
-    EMBEDDER,
+    "generator",
+    GENERATORS,
     "gen",
-    (name, onProgress) => runtime.loadGenerator(name, device, onProgress),
+    (name, spec, onProgress) => runtime.loadGenerator(name, spec, device, onProgress),
     async (p) => {
       await generator?.dispose();
       generator = p;
@@ -558,14 +653,15 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     },
   );
   modelStep(
-    EMBEDDER,
-    GENERATOR,
+    "embedder",
+    EMBEDDERS,
     "emb",
-    (name, onProgress) => runtime.loadEmbedder(name, device, onProgress),
-    async (p) => {
+    (name, spec, onProgress) => runtime.loadEmbedder(name, spec, device, onProgress),
+    async (p, spec) => {
       await embedder?.dispose();
       embedder = p;
-      // New weights, new vectors: the old embeddings and question don't apply.
+      if (spec) embedderSpec = spec;
+      // New weights, new vectors, maybe of another length: the old embeddings and question don't apply.
       embedding = null;
       lastQuestion = null;
       if (p) scheduleMap(0);
@@ -609,7 +705,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     for (let i = 0; i < cs.length; i += 16) {
       if (chunks !== cs || !embedder) return null;
       embedText.textContent = `Embedding the text: ${i} of ${cs.length} chunks…`;
-      const vs = await embed(cs.slice(i, i + 16).map((c) => c.text));
+      const vs = await embed(embedInputs(embedderSpec, cs.slice(i, i + 16).map((c) => c.text), "passage"));
       out.push(...vs);
     }
     const ms = performance.now() - started;
@@ -793,6 +889,8 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   }
 
   function drawMap(cs: Chunk[], vectors: Float32Array[], all: Ranked[] | null, q: Float32Array | null, resized = false) {
+    // How many numbers the embedder in use gives: 384 for MiniLM, 768 for the bigger ones.
+    if (vectors.length > 0) for (const d of root.querySelectorAll(".lab-dims")) d.textContent = String(vectors[0].length);
     if (cs.length < 3) {
       clearMap(`A map needs at least 3 chunks; this text has ${cs.length}. The scores below still work.`);
       return;
@@ -1233,7 +1331,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       }
       const qStarted = performance.now();
       stage = "embed";
-      const [q] = await embed([qText]);
+      const [q] = await embed(embedInputs(embedderSpec, [qText], "query"));
       const embedMs = performance.now() - qStarted;
       embedStatus.textContent = `The question took ${embedMs.toFixed(0)} ms to embed; the ${cs.length} chunks' embeddings are from step 3.`;
       lastQuestion = { text: qText, vector: q };

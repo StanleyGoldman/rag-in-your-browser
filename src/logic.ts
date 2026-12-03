@@ -221,51 +221,252 @@ export function tokensPerSecond(tokens: number, ms: number): number {
   return ms > 0 ? Math.round((tokens / ms) * 10000) / 10 : 0;
 }
 
-/** A model the Lab loads from a folder: the folder `hf download` makes, and the files in it Transformers.js asks for. */
+/** The weights' number formats Transformers.js loads, and the suffix each gives the file: "onnx/model_q4f16.onnx". */
+export const DTYPE_SUFFIX = { fp32: "", fp16: "_fp16", q8: "_quantized", q4: "_q4", q4f16: "_q4f16" } as const;
+export type Dtype = keyof typeof DTYPE_SUFFIX;
+/** How an embedder squeezes a text's token vectors into one: their average, or the first ([CLS]) token's. */
+export type Pooling = "mean" | "cls";
+/** Which of the Lab's two models: the usage events name them so too. */
+export type ModelKind = "generator" | "embedder";
+
+/** The listed models' short names, as the menus and the usage events give them. */
+export type ModelId =
+  | "qwen3-0.6b"
+  | "smollm2-360m"
+  | "qwen2.5-0.5b"
+  | "smollm2-1.7b"
+  | "llama3.2-1b"
+  | "qwen3-1.7b"
+  | "all-minilm-l6-v2"
+  | "bge-small-en-v1.5"
+  | "arctic-embed-xs"
+  | "multilingual-e5-small"
+  | "all-mpnet-base-v2"
+  | "nomic-embed-v1.5";
+
+/** A model the Lab loads: one from its lists, downloaded from Hugging Face or picked as a folder, or any other model folder the reader picks. */
 export type ModelSpec = {
+  /** Its short name, or "other" for a folder that holds none of the listed models. */
+  id: ModelId | "other";
+  /** Its name for people: "Qwen3 0.6B". */
+  name: string;
   /** What it does, for messages: "the generator". */
   role: string;
   /** The step that picks it: "1a". */
   step: string;
-  /** The folder the hf command downloads into. */
+  /** The folder the hf command downloads into, and the name Transformers.js loads it under. */
   folder: string;
   files: readonly { path: string; what: string; size: number }[];
-  /** Where the opt-in download comes from: a Hugging Face repo at a pinned commit, so the files can't change under the Lab. */
-  hub: { repo: string; revision: string };
+  /** Where the opt-in download comes from: a Hugging Face repo at a pinned commit, so the files can't change under the Lab. Null for a model only on the reader's disk. */
+  hub: { repo: string; revision: string } | null;
+  /** The weights' format. */
+  dtype: Dtype;
+  /** An embedder's pooling, and the labels it expects before a question and before a passage. */
+  pooling?: Pooling;
+  prefix?: { query: string; passage: string };
 };
 
-/** Qwen3 0.6B, q4f16: writes the answer. Its weights are the last file. */
-export const GENERATOR: ModelSpec = {
-  role: "the generator",
-  step: "1a",
-  folder: "qwen3-0.6b",
-  files: [
-    { path: "config.json", what: "the model's shape", size: 912 },
-    { path: "generation_config.json", what: "its default generation settings", size: 219 },
-    { path: "tokenizer.json", what: "its vocabulary: how text becomes tokens", size: 9_117_040 },
-    { path: "tokenizer_config.json", what: "its chat template", size: 10_369 },
-    { path: "onnx/model_q4f16.onnx", what: "the weights, about 570 MB", size: 569_789_750 },
-  ],
-  hub: { repo: "onnx-community/Qwen3-0.6B-ONNX", revision: "79346d370dfae34801d26993fda9ae2372900fd0" },
+const SHAPE = { path: "config.json", what: "the model's shape", size: 0 };
+const GEN_CONFIG = { path: "generation_config.json", what: "its default generation settings", size: 0 };
+const TOKENS = { path: "tokenizer.json", what: "its vocabulary: how text becomes tokens", size: 0 };
+const TEMPLATE = { path: "tokenizer_config.json", what: "its chat template", size: 0 };
+const PIECES = { path: "tokenizer.json", what: "its vocabulary: how text becomes word pieces", size: 0 };
+const CAPS = { path: "tokenizer_config.json", what: "how it splits and caps text", size: 0 };
+const weightsFile = (dtype: Dtype, size: number) => ({ path: `onnx/model${DTYPE_SUFFIX[dtype]}.onnx`, what: `the weights, about ${aboutSize(size)}`, size });
+
+/** A generator from the list: its four small files' sizes, then its weights' (q4f16), at the pinned commit. */
+function generator(id: ModelId, name: string, repo: string, revision: string, sizes: [number, number, number, number, number]): ModelSpec {
+  const [config, gen, tokens, template, weights] = sizes;
+  return {
+    id,
+    name,
+    role: "the generator",
+    step: "1a",
+    folder: id,
+    files: [
+      { ...SHAPE, size: config },
+      { ...GEN_CONFIG, size: gen },
+      { ...TOKENS, size: tokens },
+      { ...TEMPLATE, size: template },
+      weightsFile("q4f16", weights),
+    ],
+    hub: { repo, revision },
+    dtype: "q4f16",
+  };
+}
+
+/** An embedder from the list: its three small files' sizes, then its weights' at `dtype`, with its pooling and labels. */
+function embedder(
+  id: ModelId,
+  name: string,
+  repo: string,
+  revision: string,
+  dtype: Dtype,
+  sizes: [number, number, number, number],
+  pooling: Pooling,
+  prefix: { query: string; passage: string } = { query: "", passage: "" },
+): ModelSpec {
+  const [config, tokens, caps, weights] = sizes;
+  return {
+    id,
+    name,
+    role: "the embedder",
+    step: "1b",
+    folder: id,
+    files: [{ ...SHAPE, size: config }, { ...PIECES, size: tokens }, { ...CAPS, size: caps }, weightsFile(dtype, weights)],
+    hub: { repo, revision },
+    dtype,
+    pooling,
+    prefix,
+  };
+}
+
+/** BGE's and Arctic's label for a question; a passage goes in as it is. */
+const BGE_QUERY = "Represent this sentence for searching relevant passages: ";
+
+/**
+ * The generators the menu offers, smallest-first after Qwen3 0.6B, the
+ * default. Each is a Transformers.js ONNX export with a q4f16 file and a chat
+ * template in tokenizer_config.json, at the commit the sizes were read from.
+ */
+export const GENERATORS: readonly ModelSpec[] = [
+  generator("qwen3-0.6b", "Qwen3 0.6B", "onnx-community/Qwen3-0.6B-ONNX", "79346d370dfae34801d26993fda9ae2372900fd0", [912, 219, 9_117_040, 10_369, 569_789_750]),
+  generator("smollm2-360m", "SmolLM2 360M Instruct", "HuggingFaceTB/SmolLM2-360M-Instruct", "a10cc1512eabd3dde888204e902eca88bddb4951", [846, 132, 2_104_556, 3_764, 272_737_275]),
+  generator("qwen2.5-0.5b", "Qwen2.5 0.5B Instruct", "onnx-community/Qwen2.5-0.5B-Instruct", "22942cb7d7ba4cc81bb4673549ca4d4614469b5e", [678, 242, 7_031_673, 7_849, 483_003_582]),
+  generator("smollm2-1.7b", "SmolLM2 1.7B Instruct", "HuggingFaceTB/SmolLM2-1.7B-Instruct", "31b70e2e869a7173562077fd711b654946d38674", [908, 132, 2_104_556, 3_764, 1_108_730_338]),
+  generator("llama3.2-1b", "Llama 3.2 1B Instruct", "onnx-community/Llama-3.2-1B-Instruct-q4f16", "1089a6ec8011cc0acc4eacd544ced5cd4f524ab0", [966, 189, 9_085_657, 55_277, 1_237_750_815]),
+  generator("qwen3-1.7b", "Qwen3 1.7B", "onnx-community/Qwen3-1.7B-ONNX", "3231b522c6e703b2f9b3cd8ea27426a1289a02f2", [943, 219, 9_117_040, 10_369, 1_426_069_098]),
+];
+
+/**
+ * The embedders the menu offers, all-MiniLM-L6-v2 (the default) first. fp32
+ * for the small ones, fp16 for the bigger; each with the pooling it was
+ * trained with and the labels its model card asks for.
+ */
+export const EMBEDDERS: readonly ModelSpec[] = [
+  embedder("all-minilm-l6-v2", "all-MiniLM-L6-v2", "Xenova/all-MiniLM-L6-v2", "751bff37182d3f1213fa05d7196b954e230abad9", "fp32", [650, 711_661, 366, 90_387_606], "mean"),
+  embedder("bge-small-en-v1.5", "bge-small-en-v1.5", "Xenova/bge-small-en-v1.5", "ea104dacec62c0de699686887e3f920caeb4f3e3", "fp32", [683, 711_396, 366, 133_093_490], "cls", { query: BGE_QUERY, passage: "" }),
+  embedder("arctic-embed-xs", "snowflake-arctic-embed-xs", "Snowflake/snowflake-arctic-embed-xs", "d8c86521100d3556476a063fc2342036d45c106f", "fp32", [737, 711_649, 1_433, 90_387_631], "cls", { query: BGE_QUERY, passage: "" }),
+  embedder("multilingual-e5-small", "multilingual-e5-small", "Xenova/multilingual-e5-small", "761b726dd34fb83930e26aab4e9ac3899aa1fa78", "fp16", [658, 17_082_730, 443, 235_336_732], "mean", { query: "query: ", passage: "passage: " }),
+  embedder("all-mpnet-base-v2", "all-mpnet-base-v2", "Xenova/all-mpnet-base-v2", "e086c5e0b3a57b0ce46dd6d9c0662948860b35f3", "fp16", [591, 710_944, 357, 218_117_164], "mean"),
+  embedder("nomic-embed-v1.5", "nomic-embed-text-v1.5", "nomic-ai/nomic-embed-text-v1.5", "e9b6763023c676ca8431644204f50c2b100d9aab", "fp16", [2_538, 711_396, 1_191, 273_859_028], "mean", { query: "search_query: ", passage: "search_document: " }),
+];
+
+/** Qwen3 0.6B, q4f16: writes the answer by default. */
+export const GENERATOR = GENERATORS[0];
+/** all-MiniLM-L6-v2, fp32: turns text into 384 numbers by default. */
+export const EMBEDDER = EMBEDDERS[0];
+
+/** The texts as the embedder should read them: each after its label for a question or a passage, if it has one. */
+export function embedInputs(spec: ModelSpec, texts: string[], kind: "query" | "passage"): string[] {
+  const label = spec.prefix?.[kind] ?? "";
+  return texts.map((t) => label + t);
+}
+
+/** A size for people, rounded: "670 MB", "1.4 GB". */
+export function aboutSize(bytes: number): string {
+  return bytes < 1e9 ? `${Math.round(bytes / 1e6)} MB` : `${(bytes / 1e9).toFixed(1)} GB`;
+}
+
+const isWeights = (path: string) => /\.onnx(_data(_\d+)?)?$/.test(path);
+
+/** The weights' bytes: the .onnx file and any external data beside it. */
+export function weightsBytes(spec: ModelSpec): number {
+  return spec.files.filter((f) => isWeights(f.path)).reduce((s, f) => s + f.size, 0);
+}
+
+/** About how many GB of free memory a generator needs on the GPU: its weights and their working space, in half GBs, at least 1. */
+export function memoryNeed(spec: ModelSpec): number {
+  return Math.max(1, Math.ceil((weightsBytes(spec) * 1.75) / 5e8) / 2);
+}
+
+/** The hf command that downloads the model's files at its commit into ~/Downloads/<folder>. */
+export function hfCommand(spec: ModelSpec): string {
+  if (!spec.hub) return "";
+  const weights = spec.files.find((f) => f.path.endsWith(".onnx"))!.path;
+  return `hf download ${spec.hub.repo} --revision ${spec.hub.revision} --include "*.json" --include "${weights}*" --local-dir ~/Downloads/${spec.folder}`;
+}
+
+/** The model's folder as a tree: the files at the top, then onnx/ with the weights and their size. */
+export function folderTree(spec: ModelSpec): string {
+  const top = spec.files.filter((f) => !f.path.includes("/"));
+  const inner = spec.files.filter((f) => f.path.startsWith("onnx/"));
+  const lines = [`${spec.folder}/`, ...top.map((f) => `├── ${f.path}`), "└── onnx/"];
+  inner.forEach((f, i) => lines.push(`    ${i === inner.length - 1 ? "└──" : "├──"} ${f.path.slice(5)}${f.size >= 1e6 ? `    about ${aboutSize(f.size)}` : ""}`));
+  return lines.join("\n");
+}
+
+/** The listed model a folder holds, every file at its size, or null. */
+export function matchCurated(files: Map<string, { size: number }>, list: readonly ModelSpec[]): ModelSpec | null {
+  return list.find((s) => s.files.every((f) => files.get(f.path)?.size === f.size)) ?? null;
+}
+
+/** The weights to try in a folder, best first: the chosen model's format, then the kind's usual order. */
+const DTYPE_ORDER: Record<ModelKind, Dtype[]> = { generator: ["q4f16", "q4", "fp16", "q8", "fp32"], embedder: ["fp32", "fp16", "q8", "q4f16", "q4"] };
+
+const parse = (text: string | undefined): Record<string, unknown> | null => {
+  if (text === undefined) return null;
+  try {
+    const v: unknown = JSON.parse(text);
+    return v && typeof v === "object" ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 };
 
-/** all-MiniLM-L6-v2, fp32: turns text into 384 numbers. Its weights are the last file. */
-export const EMBEDDER: ModelSpec = {
-  role: "the embedder",
-  step: "1b",
-  folder: "all-minilm-l6-v2",
-  files: [
-    { path: "config.json", what: "the model's shape", size: 650 },
-    { path: "tokenizer.json", what: "its vocabulary: how text becomes word pieces", size: 711_661 },
-    { path: "tokenizer_config.json", what: "how it splits and caps text", size: 366 },
-    { path: "onnx/model.onnx", what: "the weights, about 90 MB", size: 90_387_606 },
-  ],
-  hub: { repo: "Xenova/all-MiniLM-L6-v2", revision: "751bff37182d3f1213fa05d7196b954e230abad9" },
-};
+/** The small files folderModel reads, by their text: tokenizer_config.json, 1_Pooling/config.json and config_sentence_transformers.json. */
+export type FolderTexts = { tokenizerConfig?: string; pooling?: string; sentenceTransformers?: string };
+/** The paths of the files FolderTexts holds. */
+export const FOLDER_TEXTS = { tokenizerConfig: "tokenizer_config.json", pooling: "1_Pooling/config.json", sentenceTransformers: "config_sentence_transformers.json" } as const;
+
+/**
+ * The model in a folder the reader picked for `chosen`'s step: a listed model
+ * when the folder holds one, file for file; otherwise any Transformers.js
+ * ONNX model, at the first format it has (`chosen`'s first), with its
+ * external data. A generator needs a chat template; an embedder takes its
+ * pooling and labels from its sentence-transformers files, if it has them.
+ * `problem` is null when the folder isn't a model folder at all, so
+ * checkFolder can say what was picked instead.
+ */
+export function folderModel(chosen: ModelSpec, folder: string, files: Map<string, { size: number }>, texts: FolderTexts): { spec: ModelSpec; problem?: undefined } | { spec: null; problem: string | null } {
+  const kind: ModelKind = chosen.role === "the embedder" ? "embedder" : "generator";
+  const curated = matchCurated(files, kind === "generator" ? GENERATORS : EMBEDDERS);
+  if (curated) return { spec: curated };
+  const core = [SHAPE, ...(kind === "generator" ? [TOKENS, TEMPLATE] : [PIECES, CAPS])];
+  const dtype = [chosen.dtype, ...DTYPE_ORDER[kind]].find((d) => files.has(`onnx/model${DTYPE_SUFFIX[d]}.onnx`));
+  if (!dtype || !core.every((f) => files.has(f.path))) return { spec: null, problem: null };
+  const weights = `onnx/model${DTYPE_SUFFIX[dtype]}.onnx`;
+  const data: string[] = [];
+  for (let i = 0; files.has(`${weights}_data${i === 0 ? "" : `_${i}`}`); i++) data.push(`${weights}_data${i === 0 ? "" : `_${i}`}`);
+  const sized = (f: { path: string; what: string }) => ({ ...f, size: files.get(f.path)!.size });
+  const list = [
+    ...core.slice(0, 1).map(sized),
+    ...(kind === "generator" && files.has(GEN_CONFIG.path) ? [sized(GEN_CONFIG)] : []),
+    ...core.slice(1).map(sized),
+    sized({ path: weights, what: "the weights" }),
+    ...data.map((path) => sized({ path, what: "the rest of the weights" })),
+  ];
+  const spec: ModelSpec = { id: "other", name: `"${folder}"`, role: chosen.role, step: chosen.step, folder, files: list, hub: null, dtype };
+  if (kind === "generator") {
+    const template = parse(texts.tokenizerConfig)?.chat_template;
+    if (!template) return { spec: null, problem: `"${folder}" has no chat template in tokenizer_config.json, so the Lab can't turn its messages into a prompt for this model. Pick an instruct or chat model.` };
+    return { spec };
+  }
+  const pool = parse(texts.pooling);
+  const prompts = (parse(texts.sentenceTransformers)?.prompts ?? {}) as Record<string, unknown>;
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  return {
+    spec: {
+      ...spec,
+      pooling: pool?.pooling_mode_cls_token === true ? "cls" : "mean",
+      prefix: { query: text(prompts.query), passage: text(prompts.document ?? prompts.passage) },
+    },
+  };
+}
 
 export type FileCheck = { path: string; what: string; size: number | null };
 
-const weightsOf = (spec: ModelSpec) => spec.files[spec.files.length - 1].path;
+const weightsOf = (spec: ModelSpec) => spec.files.find((f) => f.path.endsWith(".onnx"))!.path;
 
 /**
  * Whether a picked folder holds `spec`'s model: each file it needs with its
@@ -474,9 +675,16 @@ export function placeLabels(dots: { x: number; y: number; width: number; height:
 /** The host the download starts from. Large files redirect to Hugging Face's CDN under *.hf.co. */
 export const HUB_HOST = "huggingface.co";
 
+/** The model's repo and commit; only a listed model has them, so only it downloads. */
+export function hubOf(spec: ModelSpec): { repo: string; revision: string } {
+  if (!spec.hub) throw new Error(`${spec.name} isn't on the Lab's list, so it has no download.`);
+  return spec.hub;
+}
+
 /** A file's URL at the model's pinned commit. */
 export function hubUrl(spec: ModelSpec, path: string): string {
-  return `https://${HUB_HOST}/${spec.hub.repo}/resolve/${spec.hub.revision}/${path}`;
+  const hub = hubOf(spec);
+  return `https://${HUB_HOST}/${hub.repo}/resolve/${hub.revision}/${path}`;
 }
 
 /** The download's size in bytes: every file the model needs, at the pinned commit. */
@@ -486,7 +694,7 @@ export function modelSize(spec: ModelSpec): number {
 
 /** The model's folder in the browser's storage: its folder name and short commit. */
 export function storeFolder(spec: ModelSpec): string {
-  return `${spec.folder}@${spec.hub.revision.slice(0, 7)}`;
+  return `${spec.folder}@${hubOf(spec).revision.slice(0, 7)}`;
 }
 
 /** Written last, once every file is in: a folder without it is an unfinished download. */
@@ -565,10 +773,11 @@ export function storageSummary(estimate: { usage?: number; quota?: number }): st
   return `This site stores ${formatBytes(usage)} in this browser, of ${formatBytes(quota)} it may use.`;
 }
 
-/** A warning before the download on a device with little memory (navigator.deviceMemory, in GB, Chrome only); null when there's none to give. */
-export function memoryWarning(deviceMemory: number | undefined): string | null {
-  if (deviceMemory === undefined || deviceMemory >= 4) return null;
-  return `This device reports ${deviceMemory} GB of memory. The download may finish but the load fail: the generator needs about 1 GB free for the GPU.`;
+/** A warning before the download on a device with little memory for the chosen generator (navigator.deviceMemory, in GB, Chrome only, and never above 8); null when there's none to give. */
+export function memoryWarning(deviceMemory: number | undefined, spec: ModelSpec = GENERATOR): string | null {
+  const need = memoryNeed(spec);
+  if (deviceMemory === undefined || deviceMemory >= Math.max(4, need * 2)) return null;
+  return `This device reports ${deviceMemory} GB of memory. The download may finish but the load fail: the generator needs about ${need} GB free for the GPU.`;
 }
 
 /**

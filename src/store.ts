@@ -9,7 +9,7 @@
 // What to fetch, how to read what's stored and the labels are in logic.ts;
 // this file only touches the browser's APIs.
 
-import { COMPLETE_MARKER, hubUrl, joinParts, PART_SIZE, partPath, resumePlan, storeFolder, type ModelSpec } from "./logic";
+import { COMPLETE_MARKER, hubOf, hubUrl, joinParts, PART_SIZE, partPath, resumePlan, storeFolder, type ModelSpec } from "./logic";
 
 const ROOT = "models";
 
@@ -179,5 +179,5 @@ export async function download(spec: ModelSpec, signal: AbortSignal, onProgress:
     }
     if (pos !== step.size) throw new Error(`${step.path}: got ${pos} bytes, expected ${step.size}`);
   }
-  await setMarker(spec, COMPLETE_MARKER, JSON.stringify({ repo: spec.hub.repo, revision: spec.hub.revision, files: spec.files.map(({ path, size }) => ({ path, size })) }));
+  await setMarker(spec, COMPLETE_MARKER, JSON.stringify({ ...hubOf(spec), dtype: spec.dtype, files: spec.files.map(({ path, size }) => ({ path, size })) }));
 }

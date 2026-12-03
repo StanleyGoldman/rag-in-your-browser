@@ -3,7 +3,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeRuntime } from "./fake-runtime";
 import { mount } from "./lab";
-import { GENERATOR } from "./logic";
+import { EMBEDDERS, GENERATOR, GENERATORS } from "./logic";
 import type { Runtime } from "./runtime";
 
 let root: HTMLElement;
@@ -14,7 +14,10 @@ async function mounted(runtime: Runtime): Promise<HTMLElement> {
   return root;
 }
 
-afterEach(() => root?.remove());
+afterEach(() => {
+  root?.remove();
+  localStorage.clear();
+});
 
 const text = (e: Element) => (e.textContent ?? "").replace(/\s+/g, " ");
 const button = (r: HTMLElement, label: RegExp) => {
@@ -43,8 +46,8 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   expect(all).toContain("#enable-vulkan");
   expect(all).toContain("dom.webgpu.enabled");
   // The model instructions, with the hf commands for readers who use the CLI.
-  expect(all).toContain('hf download onnx-community/Qwen3-0.6B-ONNX --include "*.json" --include "onnx/model_q4f16*" --local-dir ~/Downloads/qwen3-0.6b');
-  expect(all).toContain('hf download Xenova/all-MiniLM-L6-v2 --include "*.json" --include "onnx/model.onnx" --local-dir ~/Downloads/all-minilm-l6-v2');
+  expect(all).toContain('hf download onnx-community/Qwen3-0.6B-ONNX --revision 79346d370dfae34801d26993fda9ae2372900fd0 --include "*.json" --include "onnx/model_q4f16.onnx*" --local-dir ~/Downloads/qwen3-0.6b');
+  expect(all).toContain('hf download Xenova/all-MiniLM-L6-v2 --revision 751bff37182d3f1213fa05d7196b954e230abad9 --include "*.json" --include "onnx/model.onnx*" --local-dir ~/Downloads/all-minilm-l6-v2');
   // The rest of the stages: input, chunking, the map, the ranked chunks and both answers.
   button(r, /^One file$/);
   button(r, /^Several files$/);
@@ -134,7 +137,7 @@ test("pressing Download stores the generator and loads it from the browser's sto
   const r = await mounted(runtime);
   await vi.waitFor(() => expect(button(r, /^Download · 578/)).toHaveLength(1));
   button(r, /^Download · 578/)[0].click();
-  await vi.waitFor(() => expect(text(r)).toContain("Loaded the generator from the download, now in this browser's storage"));
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded Qwen3 0.6B from the download, now in this browser's storage"));
   expect(loaded).toEqual([GENERATOR.folder]);
 });
 
@@ -145,7 +148,7 @@ test("once both models load, stage 1 is marked done and the strip moves on to st
   strip.scrollTo = ((to: unknown) => void moves.push(to)) as typeof strip.scrollTo;
   await vi.waitFor(() => expect(button(r, /^Download · /)).toHaveLength(2));
   button(r, /^Download · 578/)[0].click();
-  await vi.waitFor(() => expect(text(r)).toContain("Loaded the generator from the download"));
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded Qwen3 0.6B from the download"));
   // One model isn't enough: the strip stays on stage 1.
   expect(moves).toEqual([]);
   expect(r.classList.contains("lab-ready")).toBe(false);
@@ -266,7 +269,7 @@ test("the map colours each dot by its file, with a key, once there's more than o
   const r = await mounted(runtime);
   await vi.waitFor(() => expect(button(r, /^Download · 91/)).toHaveLength(1));
   button(r, /^Download · 91/)[0].click();
-  await vi.waitFor(() => expect(text(r)).toContain("Loaded the embedder"));
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded all-MiniLM-L6-v2"));
 
   button(r, /^One file$/)[0].click();
   await vi.waitFor(() => expect(r.querySelectorAll("#lab-map .lab-pt").length).toBeGreaterThan(3));
@@ -307,7 +310,7 @@ test("the map's zoom buttons: in, out, and Reset view back to every chunk", asyn
   const r = await mounted(runtime);
   await vi.waitFor(() => expect(button(r, /^Download · 91/)).toHaveLength(1));
   button(r, /^Download · 91/)[0].click();
-  await vi.waitFor(() => expect(text(r)).toContain("Loaded the embedder"));
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded all-MiniLM-L6-v2"));
   button(r, /^Several files$/)[0].click();
   await vi.waitFor(() => expect(r.querySelectorAll("#lab-map .lab-pt").length).toBeGreaterThan(3));
   const [zin, zout, reset] = ["#lab-zoom-in", "#lab-zoom-out", "#lab-zoom-reset"].map((id) => r.querySelector<HTMLButtonElement>(id)!);
@@ -328,4 +331,118 @@ test("the map's zoom buttons: in, out, and Reset view back to every chunk", asyn
   zin.click();
   button(r, /^One file$/)[0].click();
   await vi.waitFor(() => expect(level()).toBe("1×"));
+});
+
+// ---- the model menus ----
+const choice = (r: HTMLElement, id: "gen" | "emb") => r.querySelector<HTMLSelectElement>(`#lab-${id}-choice`)!;
+const choose = (r: HTMLElement, id: "gen" | "emb", value: string) => {
+  const select = choice(r, id);
+  select.value = value;
+  select.dispatchEvent(new Event("change"));
+};
+
+test("each model's row has a menu of the listed models; choosing one changes its Download, its hf command and the totals", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const options = (id: "gen" | "emb") => [...choice(r, id).options].map((o) => [o.value, text(o)]);
+  expect(options("gen")).toEqual(GENERATORS.map((s) => [s.id, expect.stringContaining(s.name)]));
+  expect(options("emb")).toEqual(EMBEDDERS.map((s) => [s.id, expect.stringContaining(s.name)]));
+  expect(options("gen")[0][1]).toBe("Qwen3 0.6B · 578.9 MB");
+  expect([choice(r, "gen").value, choice(r, "emb").value]).toEqual(["qwen3-0.6b", "all-minilm-l6-v2"]);
+  await vi.waitFor(() => expect(button(r, /^Download · 578/)).toHaveLength(1));
+
+  choose(r, "gen", "smollm2-360m");
+  await vi.waitFor(() => expect(button(r, /^Download · 274\.8 MB$/)).toHaveLength(1));
+  expect(text(r)).toContain('hf download HuggingFaceTB/SmolLM2-360M-Instruct --revision a10cc1512eabd3dde888204e902eca88bddb4951 --include "*.json" --include "onnx/model_q4f16.onnx*" --local-dir ~/Downloads/smollm2-360m');
+  expect(text(r)).not.toContain("hf download onnx-community/Qwen3-0.6B-ONNX");
+  expect(text(r)).toContain("HuggingFaceTB/SmolLM2-360M-Instruct and Xenova/all-MiniLM-L6-v2");
+  // 274.8 MB and 91.1 MB.
+  expect(text(r)).toContain("about 366 MB in all");
+});
+
+test("the menus remember the reader's choice on the next visit", async () => {
+  const fake = fakeRuntime();
+  let r = await mounted(fake.runtime);
+  choose(r, "emb", "bge-small-en-v1.5");
+  r.remove();
+  r = await mounted(fake.runtime);
+  expect(choice(r, "emb").value).toBe("bge-small-en-v1.5");
+  await vi.waitFor(() => expect(button(r, /^Download · 133\.8 MB$/)).toHaveLength(1));
+});
+
+test("a chosen model downloads into its own folder and loads at its own dtype, beside the one stored before", async () => {
+  const { runtime, loaded, loadedSpecs, stored } = fakeRuntime();
+  const r = await mounted(runtime);
+  await vi.waitFor(() => expect(button(r, /^Download · 578/)).toHaveLength(1));
+  button(r, /^Download · 578/)[0].click();
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded Qwen3 0.6B"));
+  choose(r, "gen", "smollm2-360m");
+  await vi.waitFor(() => expect(button(r, /^Download · 274/)).toHaveLength(1));
+  button(r, /^Download · 274/)[0].click();
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded SmolLM2 360M Instruct"));
+  expect(loaded).toEqual(["qwen3-0.6b", "smollm2-360m"]);
+  expect(loadedSpecs.map((s) => [s.id, s.dtype])).toEqual([
+    ["qwen3-0.6b", "q4f16"],
+    ["smollm2-360m", "q4f16"],
+  ]);
+  expect([...stored.keys()].map((s) => s.id)).toEqual(["qwen3-0.6b", "smollm2-360m"]);
+  // Back to the first: it's stored, so it loads without the network.
+  choose(r, "gen", "qwen3-0.6b");
+  await vi.waitFor(() => expect(button(r, /^Load · 578/)).toHaveLength(1));
+});
+
+/** Picks a model folder for step `id`: each file's size, and its text for the few the Lab reads. */
+function pickModelFolder(r: HTMLElement, id: "gen" | "emb", folderName: string, files: Record<string, number | string>): void {
+  const input = r.querySelector<HTMLInputElement>(`#lab-${id}-folder`)!;
+  const picked = Object.entries(files).map(([path, body]) => {
+    const file = new File([typeof body === "string" ? body : new Uint8Array(body)], path.split("/").pop()!);
+    Object.defineProperty(file, "webkitRelativePath", { value: `${folderName}/${path}` });
+    return file;
+  });
+  Object.defineProperty(input, "files", { value: picked });
+  input.dispatchEvent(new Event("change"));
+}
+
+test("any model folder from disk loads, not only the listed ones, at the dtype it has", async () => {
+  const { runtime, loaded, loadedSpecs } = fakeRuntime();
+  const r = await mounted(runtime);
+  pickModelFolder(r, "gen", "lfm2-350m", {
+    "config.json": "{}",
+    "tokenizer.json": "{}",
+    "tokenizer_config.json": JSON.stringify({ chat_template: "{{ messages }}" }),
+    "onnx/model_q4f16.onnx": 10,
+    "onnx/model_q4f16.onnx_data": 20,
+  });
+  await vi.waitFor(() => expect(text(r)).toContain('Loaded "lfm2-350m" from your disk'));
+  expect(loaded).toEqual(["lfm2-350m"]);
+  expect(loadedSpecs[0]).toMatchObject({ id: "other", dtype: "q4f16" });
+  expect(text(r.querySelector("#lab-gen-check")!)).toContain("onnx/model_q4f16.onnx_data");
+});
+
+test("a generator folder without a chat template says why it can't load", async () => {
+  const { runtime, loaded } = fakeRuntime();
+  const r = await mounted(runtime);
+  pickModelFolder(r, "gen", "base", { "config.json": "{}", "tokenizer.json": "{}", "tokenizer_config.json": "{}", "onnx/model_q4f16.onnx": 10 });
+  await vi.waitFor(() => expect(text(r.querySelector("#lab-gen-status")!)).toMatch(/no chat template/));
+  expect(loaded).toEqual([]);
+});
+
+test("the embedder's labels go before the chunks and the question, and the map says how many numbers it gives", async () => {
+  const { runtime } = fakeRuntime();
+  const seen: string[] = [];
+  runtime.loadEmbedder = async () => ({ embed: async (ts) => (seen.push(...ts), ts.map((t) => new Float32Array([t.length % 7, t.length % 5, t.length % 3, 1]))), dispose: async () => {} });
+  const r = await mounted(runtime);
+  choose(r, "emb", "multilingual-e5-small");
+  choose(r, "gen", "smollm2-360m");
+  await vi.waitFor(() => expect(button(r, /^Download · 252/)).toHaveLength(1));
+  button(r, /^Download · 252/)[0].click();
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded multilingual-e5-small"));
+  button(r, /^Download · 274/)[0].click();
+  await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
+  button(r, /^One file$/)[0].click();
+  await vi.waitFor(() => expect(seen.length).toBeGreaterThan(3));
+  expect(seen.every((t) => t.startsWith("passage: "))).toBe(true);
+  await vi.waitFor(() => expect(text(r.querySelector("#lab-map-caption")!)).toContain("turns each chunk into 4 numbers"));
+  typeInto(r.querySelector<HTMLInputElement>("#lab-question")!, "Who kept the light?");
+  button(r, /^Ask$/)[0].click();
+  await vi.waitFor(() => expect(seen).toContain("query: Who kept the light?"));
 });

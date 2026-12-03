@@ -5,19 +5,25 @@
 // a build ships, so lab.test.ts checks this markup once it's drawn. lab.ts
 // finds each control by its id.
 
-import { EMBEDDER, formatBytes, GENERATOR, modelSize, type ModelSpec } from "./logic";
+import { aboutSize, EMBEDDER, EMBEDDERS, folderTree, formatBytes, GENERATOR, GENERATORS, hfCommand, memoryNeed, modelSize, type ModelSpec } from "./logic";
+
+/** A menu entry: the model's name and its download's size. */
+export const optionLabel = (spec: ModelSpec) => `${spec.name} · ${formatBytes(modelSize(spec))}`;
 
 /**
- * One model's row in stage 1's panel: its name, what it does and its size,
+ * One model's row in stage 1's panel: its name and what it does, its menu of
+ * the listed models (the default chosen; lab.ts picks the remembered one),
  * its buttons, then its two status lines (the download, the load). Each
  * button names the model by aria-describedby, since two rows read "Download".
  */
-function model(id: string, spec: ModelSpec, name: string, does: string): string {
+function model(id: string, list: readonly ModelSpec[], name: string, does: string): string {
   const about = `aria-describedby="lab-${id}-name"`;
+  const spec = list[0];
   return `<li class="lab-item">
 <div class="lab-model">
 <h3 id="lab-${id}-name">${spec.step}. ${name}</h3>
-<p class="lab-model-does">${does} · ${formatBytes(modelSize(spec))}</p>
+<p class="lab-model-does">${does}</p>
+<p class="lab-model-pick"><label for="lab-${id}-choice" class="lab-label">Model</label> <select id="lab-${id}-choice" class="lab-select">${list.map((s) => `<option value="${s.id}">${optionLabel(s)}</option>`).join("")}</select></p>
 <p class="lab-model-btns"><button type="button" id="lab-${id}-download" class="lab-btn" ${about} disabled>Download</button><button type="button" id="lab-${id}-cancel" class="lab-btn" ${about} hidden>Cancel</button><button type="button" id="lab-${id}-remove" class="lab-btn" ${about} hidden>Remove</button></p>
 </div>
 <p id="lab-${id}-hub-status" class="lab-status" aria-live="polite">Waiting for WebGPU (step 1).</p>
@@ -27,29 +33,17 @@ function model(id: string, spec: ModelSpec, name: string, does: string): string 
 </li>`;
 }
 
-/** One model's part of the shared "pick their folders" section: the hf command that makes its folder, the folder's layout, and its picker. */
-function folder(id: string, spec: ModelSpec, name: string, hf: string, tree: string): string {
-  return `<h4>${name} (${formatBytes(modelSize(spec))})</h4>
-<pre class="lab-cmd"><code>${hf}</code></pre>
-<pre class="lab-tree">${tree}</pre>
+/** One model's part of the shared "pick their folders" section: the hf command that makes the chosen model's folder, the folder's layout, and its picker. lab.ts redraws the first three when the menu changes. */
+function folder(id: string, spec: ModelSpec, name: string): string {
+  return `<h4>${name}: <span id="lab-${id}-folder-name">${spec.name} (${formatBytes(modelSize(spec))})</span></h4>
+<pre class="lab-cmd"><code id="lab-${id}-hf">${hfCommand(spec)}</code></pre>
+<pre id="lab-${id}-tree" class="lab-tree">${folderTree(spec)}</pre>
 <p><label for="lab-${id}-folder" class="lab-label">${name}'s folder</label> <input type="file" id="lab-${id}-folder" webkitdirectory multiple disabled aria-describedby="lab-${id}-status"></p>
 <ul id="lab-${id}-check" class="lab-log lab-check"><li>Nothing picked yet.</li></ul>`;
 }
 
-const GENERATOR_TREE = `qwen3-0.6b/
-├── config.json
-├── generation_config.json
-├── tokenizer.json
-├── tokenizer_config.json
-└── onnx/
-    └── model_q4f16.onnx    about 570 MB`;
-
-const EMBEDDER_TREE = `all-minilm-l6-v2/
-├── config.json
-├── tokenizer.json
-├── tokenizer_config.json
-└── onnx/
-    └── model.onnx    about 90 MB`;
+/** The two default models' download, in all, for the hints until lab.ts fills in the chosen ones'. */
+const DEFAULT_TOTAL = aboutSize(modelSize(GENERATOR) + modelSize(EMBEDDER));
 
 /** The stages, in order: each is a column of the strip and a pill in the header. */
 const STAGES = ["Models", "Your files", "Chunks", "Ask and retrieve", "With retrieval", "The model alone"];
@@ -76,8 +70,8 @@ export const LAB_HTML = `<header class="lab-bar">
 <div class="lab-strip">
 ${stage(
   1,
-  `<p class="lab-hint">About 670 MB from Hugging Face, once. After that, everything runs on your GPU. Nothing you paste leaves this tab.</p>
-<p class="lab-desktop">Best on a desktop. The Lab needs a GPU with WebGPU. On a phone, use the Hugging Face downloads below, since picking a folder doesn't work there. They're about 670 MB in all, so use Wi-Fi. The model needs a GPU with shader-f16 and about 1 GB of free memory, which many phones lack.</p>
+  `<p class="lab-hint">About <span class="lab-total">${DEFAULT_TOTAL}</span> from Hugging Face, once. After that, everything runs on your GPU. Nothing you paste leaves this tab.</p>
+<p class="lab-desktop">Best on a desktop. The Lab needs a GPU with WebGPU. On a phone, use the Hugging Face downloads below, since picking a folder doesn't work there. They're about <span class="lab-total">${DEFAULT_TOTAL}</span> in all, so use Wi-Fi. The generator needs a GPU with shader-f16 and about <span class="lab-need">${memoryNeed(GENERATOR)} GB</span> of free memory, which many phones lack.</p>
 <div class="lab-gpu lab-well">
 <p id="lab-gpu-status" class="lab-status">Checking for WebGPU…</p>
 <ul id="lab-gpu-tried" class="lab-log"></ul>
@@ -92,16 +86,17 @@ ${stage(
 </details>
 </div>
 <div class="lab-models lab-well">
-<p class="lab-hint"><strong>Recommended: download both from Hugging Face.</strong> <span id="lab-hub-about"></span> Nothing downloads until you press a button.</p>
+<p class="lab-hint"><strong>Recommended: download both from Hugging Face.</strong> <span id="lab-hub-about"></span> Nothing downloads until you press a button. The first model in each menu is the one the Lab was written with; the others are there to try. Each one you download is kept on its own, so switching back doesn't download it again.</p>
 <ol class="lab-checklist">
-${model("gen", GENERATOR, "The generator", "writes the answer")}
-${model("emb", EMBEDDER, "The embedder", "finds the passages")}
+${model("gen", GENERATORS, "The generator", "writes the answer")}
+${model("emb", EMBEDDERS, "The embedder", "finds the passages")}
 </ol>
 <details class="lab-folder">
 <summary>Already have the files? Pick their folders instead</summary>
 <p>Already downloaded them with the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a>? Then nothing needs to download again. Pick each model's <strong>folder</strong>, not a file in it: open the folder in the dialog, then choose it. The Lab ignores other files there. Your browser may ask whether to "upload" the files. That's its word for any folder picker. The Lab reads them in this tab and sends nothing anywhere.</p>
-${folder("gen", GENERATOR, "The generator", `hf download onnx-community/Qwen3-0.6B-ONNX --include "*.json" --include "onnx/model_q4f16*" --local-dir ~/Downloads/qwen3-0.6b`, GENERATOR_TREE)}
-${folder("emb", EMBEDDER, "The embedder", `hf download Xenova/all-MiniLM-L6-v2 --include "*.json" --include "onnx/model.onnx" --local-dir ~/Downloads/all-minilm-l6-v2`, EMBEDDER_TREE)}
+<p>Any Transformers.js model folder works here, not only the ones in the menus: config.json, tokenizer.json and tokenizer_config.json at the top, and the weights in onnx/ (model_q4f16.onnx for a generator, model.onnx for an embedder, or another format the folder has). A generator needs a chat template. Below are the commands for the models chosen in the menus.</p>
+${folder("gen", GENERATOR, "The generator")}
+${folder("emb", EMBEDDER, "The embedder")}
 </details>
 </div>
 <p id="lab-storage" class="lab-hint" aria-live="polite"></p>
@@ -113,7 +108,7 @@ ${folder("emb", EMBEDDER, "The embedder", `hf download Xenova/all-MiniLM-L6-v2 -
 )}
 ${stage(
   2,
-  `<p>Every stage of retrieval-augmented generation (RAG) runs in this tab. Your files are cut into chunks. A small embedding model (all-MiniLM-L6-v2) finds the chunks closest in meaning to your question. Those go into a prompt, and a small language model (Qwen3 0.6B) writes the answer on your GPU. Nothing you paste leaves your browser.</p>
+  `<p>Every stage of retrieval-augmented generation (RAG) runs in this tab. Your files are cut into chunks. A small embedding model (the embedder, step 1b) finds the chunks closest in meaning to your question. Those go into a prompt, and a small language model (the generator, step 1a) writes the answer on your GPU. Nothing you paste leaves your browser.</p>
 <div class="lab-well lab-samples">
 <p class="lab-row"><span class="lab-label">Start from a sample</span> <button type="button" id="lab-sample" class="lab-btn">One file</button> <button type="button" id="lab-sample-many" class="lab-btn">Several files</button></p>
 <p class="lab-hint">A sample replaces the files below.</p>
@@ -141,7 +136,7 @@ ${stage(
 <div class="lab-map-tools" role="group" aria-label="Zoom the map"><button type="button" id="lab-zoom-in" class="lab-btn lab-btn-icon" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="lab-zoom-out" class="lab-btn lab-btn-icon" aria-label="Zoom out" title="Zoom out" disabled>−</button><button type="button" id="lab-zoom-reset" class="lab-btn" disabled>Reset view</button><span id="lab-zoom-level" class="lab-mono" aria-live="polite">1×</span></div>
 <svg id="lab-map" viewBox="0 0 400 300" role="img" aria-labelledby="lab-map-caption"></svg>
 <ul id="lab-map-legend" class="lab-map-legend" aria-label="Files on the map"></ul>
-<figcaption id="lab-map-caption" class="lab-hint">Each dot is a chunk, numbered as in step 4. The embedder turns each chunk into 384 numbers. The map keeps only the two directions where the chunks differ most (PCA), so it's a rough sketch: similar chunks tend to sit close. <strong>Distance on the map isn't the score.</strong> The score uses all 384 numbers, so the nearest dot isn't always the best match. The ◆ Q is your question, with lines to the 3 retrieved chunks and their scores. With more than one file, a dot's colour is its file, as in the key above and the list in step 2. Hover over a dot to read it. Zoom with the buttons, the mouse wheel or a pinch, and drag to move around; Reset view shows every chunk again.</figcaption>
+<figcaption id="lab-map-caption" class="lab-hint">Each dot is a chunk, numbered as in step 4. The embedder turns each chunk into <span class="lab-dims">a list of</span> numbers. The map keeps only the two directions where the chunks differ most (PCA), so it's a rough sketch: similar chunks tend to sit close. <strong>Distance on the map isn't the score.</strong> The score uses all <span class="lab-dims">of the</span> numbers, so the nearest dot isn't always the best match. The ◆ Q is your question, with lines to the 3 retrieved chunks and their scores. With more than one file, a dot's colour is its file, as in the key above and the list in step 2. Hover over a dot to read it. Zoom with the buttons, the mouse wheel or a pinch, and drag to move around; Reset view shows every chunk again.</figcaption>
 </figure>
 <div class="lab-chunking lab-well">
 <h3>How the text is cut into chunks</h3>

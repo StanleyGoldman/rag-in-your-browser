@@ -1,6 +1,6 @@
 # RAG in your browser
 
-Retrieval-augmented generation (RAG), run end to end in a browser tab. The Lab cuts your files into chunks, embeds them with a small embedding model ([all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2)), finds the chunks closest in meaning to your question, puts them into a prompt, and a small language model ([Qwen3 0.6B](https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX)) writes the answer on your GPU. It then asks the same model the same question with no retrieval, so the two answers sit side by side. Nothing you paste leaves your browser.
+Retrieval-augmented generation (RAG), run end to end in a browser tab. The Lab cuts your files into chunks, embeds them with a small embedding model ([all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2) by default), finds the chunks closest in meaning to your question, puts them into a prompt, and a small language model ([Qwen3 0.6B](https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX) by default) writes the answer on your GPU. It then asks the same model the same question with no retrieval, so the two answers sit side by side. Nothing you paste leaves your browser.
 
 ## Your files
 
@@ -53,16 +53,31 @@ The same help is on the Lab's page, in stage 1, Models.
 
 ## Getting the models
 
-The Lab uses two models: Qwen3 0.6B (q4f16, 578.9 MB) writes the answers and all-MiniLM-L6-v2 (91.1 MB) embeds the text.
+The Lab uses two models: a generator writes the answers and an embedder embeds the text. By default these are Qwen3 0.6B (q4f16, 578.9 MB) and all-MiniLM-L6-v2 (fp32, 91.1 MB), the pair the Post was written with. Each model's row in stage 1 has a menu of others to try:
 
-**Download them in the Lab.** This is the recommended way. Stage 1, Models, holds both models in one panel, a row each with a Download button that shows the size. Pressing it fetches the model's files from Hugging Face, at a commit pinned in `src/logic.ts`, into the browser's private storage for the site. Nothing downloads until you press a button. A download can be cancelled and resumed later, a stored model loads next time without the network, and Remove deletes it.
+| Generator (q4f16) | Size | Embedder | Size | Numbers | Pooling | Labels |
+| --- | --- | --- | --- | --- | --- | --- |
+| Qwen3 0.6B (default) | 578.9 MB | all-MiniLM-L6-v2 (default, fp32) | 91.1 MB | 384 | mean | none |
+| SmolLM2 360M Instruct | 274.8 MB | bge-small-en-v1.5 (fp32) | 133.8 MB | 384 | CLS | a question gets "Represent this sentence for searching relevant passages: " |
+| Qwen2.5 0.5B Instruct | 490.0 MB | snowflake-arctic-embed-xs (fp32) | 91.1 MB | 384 | CLS | as bge |
+| SmolLM2 1.7B Instruct | 1.1 GB | multilingual-e5-small (fp16) | 252.4 MB | 384 | mean | "query: " and "passage: " |
+| Llama 3.2 1B Instruct | 1.2 GB | all-mpnet-base-v2 (fp16) | 218.8 MB | 768 | mean | none |
+| Qwen3 1.7B | 1.4 GB | nomic-embed-text-v1.5 (fp16) | 274.6 MB | 768 | mean | "search_query: " and "search_document: " |
 
-**Or pick folders you already have.** If you use the Hugging Face CLI, the panel has one collapsed "Already have the files?" section with a folder picker for each model. These commands make the two folders:
+Each entry in `GENERATORS` and `EMBEDDERS` (`src/logic.ts`) pins a Hugging Face repo to a commit, with every file's exact size, its dtype and, for an embedder, its pooling and the labels its model card asks for. The Lab adds those labels before the question and each chunk. To add a model, read its files and sizes at a commit from `https://huggingface.co/api/models/<repo>?blobs=true`. A different embedder can give vectors of another length: the Lab embeds the text again and the map says how many numbers there are. The memory the stage 1 note asks for grows with the generator's weights (about 1.75 times their size, at least 1 GB).
+
+Only the Qwen3 0.6B and all-MiniLM-L6-v2 pair has been run all the way through on a GPU. The others are known Transformers.js ONNX exports with the files the Lab needs, but they haven't each been tried in the Lab yet.
+
+**Download them in the Lab.** This is the recommended way. Stage 1, Models, holds both models in one panel, a row each with a menu and a Download button that shows the chosen model's size. Pressing it fetches the model's files from Hugging Face, at its pinned commit, into the browser's private storage for the site, in a folder of its own (`models/<name>@<commit>/`), so each model you download is kept apart and switching back loads it without the network. Nothing downloads until you press a button. A download can be cancelled and resumed later, and Remove deletes the chosen model only. The menus remember your choice in the browser's local storage.
+
+**Or pick folders you already have.** If you use the Hugging Face CLI, the panel has one collapsed "Already have the files?" section with a folder picker for each model, and the hf command for the model chosen in each menu. For the defaults:
 
 ```sh
-hf download onnx-community/Qwen3-0.6B-ONNX --include "*.json" --include "onnx/model_q4f16*" --local-dir ~/Downloads/qwen3-0.6b
-hf download Xenova/all-MiniLM-L6-v2 --include "*.json" --include "onnx/model.onnx" --local-dir ~/Downloads/all-minilm-l6-v2
+hf download onnx-community/Qwen3-0.6B-ONNX --revision 79346d370dfae34801d26993fda9ae2372900fd0 --include "*.json" --include "onnx/model_q4f16.onnx*" --local-dir ~/Downloads/qwen3-0.6b
+hf download Xenova/all-MiniLM-L6-v2 --revision 751bff37182d3f1213fa05d7196b954e230abad9 --include "*.json" --include "onnx/model.onnx*" --local-dir ~/Downloads/all-minilm-l6-v2
 ```
+
+The folder pickers take any Transformers.js model folder, not just the listed ones: `config.json`, `tokenizer.json` and `tokenizer_config.json` at the top, and weights in `onnx/`. The Lab takes the first format the folder has (the chosen model's first, then q4f16, q4, fp16, q8, fp32 for a generator, or fp32, fp16, q8, q4f16, q4 for an embedder), along with its external data files (`model_q4.onnx_data`, `_data_1`…). A generator needs a `chat_template` in `tokenizer_config.json`. An embedder takes its pooling from `1_Pooling/config.json` and its labels from the `prompts` in `config_sentence_transformers.json`, when it has them. A folder that holds one of the listed models file for file loads as that model, labels included.
 
 Picking a folder doesn't work on phones.
 

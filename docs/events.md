@@ -34,11 +34,11 @@ Every event's data also has `version`, the Lab release that fired it (`0.2.0`; `
 | name | fires when | data |
 | --- | --- | --- |
 | `gpu` | the WebGPU check ends | `ready`, `f16` |
-| `model-load` | a model finishes loading | `model`, `source`, `ms` |
-| `download-start` | the reader starts or resumes a model's download | `model`, `mb` |
-| `download-cancel` | the reader cancels a download | `model`, `mb` |
-| `download-done` | a download finishes | `model`, `mb` |
-| `model-remove` | the reader removes a stored model | `model` |
+| `model-load` | a model finishes loading | `model`, `choice`, `source`, `ms` |
+| `download-start` | the reader starts or resumes a model's download | `model`, `choice`, `mb` |
+| `download-cancel` | the reader cancels a download | `model`, `choice`, `mb` |
+| `download-done` | a download finishes | `model`, `choice`, `mb` |
+| `model-remove` | the reader removes a stored model | `model`, `choice` |
 | `document` | text is ready to chunk | `source`, `files`, `chunks` |
 | `chunking` | the reader releases a chunking slider | `size`, `overlap` |
 | `ask` | the reader asks a question | `chunks`, `size`, `overlap` |
@@ -49,7 +49,13 @@ Every event's data also has `version`, the Lab release that fired it (`0.2.0`; `
 
 - `ready` (boolean): the Lab has a GPU device to run on. False when the browser has no WebGPU, gives no adapter, has no adapter with `shader-f16`, or the device fails to open.
 - `f16` (boolean): the Lab found a real GPU (not a CPU fallback) with `shader-f16`. It is true with `ready` false only when that GPU's device failed to open.
-- `model`: `generator` (Qwen3 0.6B) or `embedder` (all-MiniLM-L6-v2).
+- `model`: `generator` (the model that writes the answers) or `embedder` (the model that embeds the text). Before the model menus, these were always Qwen3 0.6B and all-MiniLM-L6-v2; now `choice` says which.
+- `choice` (new after 0.1.0): which model, from a fixed list. A host that reads only `model` keeps working; to tell the models apart, read `choice` too. Events from before it have no `choice`, and their model is the default.
+  - generators: `qwen3-0.6b` (the default), `smollm2-360m`, `qwen2.5-0.5b`, `smollm2-1.7b`, `llama3.2-1b`, `qwen3-1.7b`
+  - embedders: `all-minilm-l6-v2` (the default), `bge-small-en-v1.5`, `arctic-embed-xs`, `multilingual-e5-small`, `all-mpnet-base-v2`, `nomic-embed-v1.5`
+  - `other`: a model folder the reader picked that doesn't hold one of the listed models file for file. Its folder name and files never go in the event.
+
+  Adding a model to the menus adds a value here.
 - `source` on `model-load`:
   - `folder`: from folders the reader picked
   - `storage`: from the browser's storage, downloaded on an earlier visit

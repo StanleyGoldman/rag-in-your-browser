@@ -19,6 +19,7 @@ beforeEach(() => {
 afterEach(() => {
   window.removeEventListener("rag-in-your-browser:usage", listen);
   root?.remove();
+  localStorage.clear();
 });
 
 async function mounted(runtime: Runtime): Promise<HTMLElement> {
@@ -61,8 +62,8 @@ test("download-start and download-done: the whole MB stored when it starts, and 
   const r = await mounted(fakeRuntime().runtime);
   await press(r, DOWNLOAD_GEN);
   await vi.waitFor(() => expect(named("download-done")).toHaveLength(1));
-  expect(named("download-start")).toEqual([{ name: "download-start", data: { model: "generator", mb: 0, version: "dev" } }]);
-  expect(named("download-done")).toEqual([{ name: "download-done", data: { model: "generator", mb: 578, version: "dev" } }]);
+  expect(named("download-start")).toEqual([{ name: "download-start", data: { model: "generator", choice: "qwen3-0.6b", mb: 0, version: "dev" } }]);
+  expect(named("download-done")).toEqual([{ name: "download-done", data: { model: "generator", choice: "qwen3-0.6b", mb: 578, version: "dev" } }]);
 });
 
 test("download-cancel: the whole MB downloaded when the reader cancels", async () => {
@@ -76,7 +77,7 @@ test("download-cancel: the whole MB downloaded when the reader cancels", async (
   await press(r, DOWNLOAD_EMB);
   await press(r, /^Cancel/);
   await vi.waitFor(() => expect(named("download-cancel")).toHaveLength(1));
-  expect(named("download-cancel")[0]).toEqual({ name: "download-cancel", data: { model: "embedder", mb: 12, version: "dev" } });
+  expect(named("download-cancel")[0]).toEqual({ name: "download-cancel", data: { model: "embedder", choice: "all-minilm-l6-v2", mb: 12, version: "dev" } });
   expect(named("download-done")).toEqual([]);
   expect(named("error")).toEqual([]);
 });
@@ -93,7 +94,7 @@ test("error: a download that fails is the download stage", async () => {
   expect(named("download-cancel")).toEqual([]);
 });
 
-const loadData = (model: string, source: string) => ({ name: "model-load", data: { model, source, ms: expect.any(Number), version: "dev" } });
+const loadData = (model: string, source: string, choice = model === "generator" ? "qwen3-0.6b" : "all-minilm-l6-v2") => ({ name: "model-load", data: { model, choice, source, ms: expect.any(Number), version: "dev" } });
 
 test("model-load: a model downloaded on this page loads from the download", async () => {
   const r = await mounted(fakeRuntime().runtime);
@@ -124,6 +125,28 @@ test("model-load: a model from a picked folder loads from the folder", async () 
   expect(named("model-load")).toEqual([loadData("embedder", "folder")]);
 });
 
+test("model-load and download-done: the model chosen from the list, or other for a folder that holds none of them", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const select = r.querySelector<HTMLSelectElement>("#lab-gen-choice")!;
+  select.value = "smollm2-360m";
+  select.dispatchEvent(new Event("change"));
+  await press(r, /^Download · 274/);
+  await vi.waitFor(() => expect(named("model-load")).toHaveLength(1));
+  expect(named("download-done")[0].data).toMatchObject({ model: "generator", choice: "smollm2-360m" });
+  expect(named("model-load")).toEqual([loadData("generator", "download", "smollm2-360m")]);
+  const input = r.querySelector<HTMLInputElement>("#lab-emb-folder")!;
+  const files = Object.entries({ "config.json": "{}", "tokenizer.json": "{}", "tokenizer_config.json": "{}", "onnx/model.onnx": "x" }).map(([path, body]) => {
+    const file = new File([body], path.split("/").pop()!);
+    Object.defineProperty(file, "webkitRelativePath", { value: `MARKER-MODEL/${path}` });
+    return file;
+  });
+  Object.defineProperty(input, "files", { value: files });
+  input.dispatchEvent(new Event("change"));
+  await vi.waitFor(() => expect(named("model-load")).toHaveLength(2));
+  expect(named("model-load")[1]).toEqual(loadData("embedder", "folder", "other"));
+  expect(JSON.stringify(events)).not.toContain("MARKER-MODEL");
+});
+
 test("error: a model that fails to load is the load stage", async () => {
   const r = await mounted(fakeRuntime({ loadEmbedder: async () => Promise.reject(new Error("out of memory")) }).runtime);
   await press(r, DOWNLOAD_EMB);
@@ -152,7 +175,7 @@ test("model-remove: Remove names the model", async () => {
   await vi.waitFor(() => expect(named("model-load")).toHaveLength(1));
   await press(r, /^Remove$/);
   await vi.waitFor(() => expect(named("model-remove")).toHaveLength(1));
-  expect(named("model-remove")).toEqual([{ name: "model-remove", data: { model: "embedder", version: "dev" } }]);
+  expect(named("model-remove")).toEqual([{ name: "model-remove", data: { model: "embedder", choice: "all-minilm-l6-v2", version: "dev" } }]);
 });
 
 /** Types `value` into the text box, as a paste does: one input event. */

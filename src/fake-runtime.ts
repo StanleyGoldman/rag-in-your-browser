@@ -2,7 +2,7 @@
 // no real storage. The tests mount the Lab on it and read only what mount()
 // draws, fires and hands the runtime.
 import type { Adapter } from "./gpu";
-import { COMPLETE_MARKER, PART_SIZE, partPath, type ModelSpec } from "./logic";
+import { COMPLETE_MARKER, hubUrl, PART_SIZE, partPath, type ModelSpec } from "./logic";
 import type { Generator, Runtime, Settings } from "./runtime";
 
 export const F16: Adapter = { features: new Set(["shader-f16"]), requestDevice: async () => ({}) };
@@ -17,6 +17,8 @@ export function fakeRuntime(over: Partial<Runtime> = {}) {
   const configured: Settings[] = [];
   const stored = new Map<ModelSpec, Map<string, number>>();
   const loaded: string[] = [];
+  /** The model each load was for, as the Lab handed it over. */
+  const loadedSpecs: ModelSpec[] = [];
   /** Every URL the runtime was asked to fetch. */
   const fetched: string[] = [];
   const generator: Generator = {
@@ -35,8 +37,8 @@ export function fakeRuntime(over: Partial<Runtime> = {}) {
     deviceMemory: undefined,
     storageEstimate: async () => ({ usage: 0, quota: 10 * 2 ** 30 }),
     configure: (s) => void configured.push(s),
-    loadGenerator: async (name) => (loaded.push(name), generator),
-    loadEmbedder: async (name) => (loaded.push(name), { embed: async (ts) => ts.map(() => new Float32Array([1, 0, 0])), dispose: async () => {} }),
+    loadGenerator: async (name, spec) => (loaded.push(name), loadedSpecs.push(spec), generator),
+    loadEmbedder: async (name, spec) => (loaded.push(name), loadedSpecs.push(spec), { embed: async (ts) => ts.map(() => new Float32Array([1, 0, 0])), dispose: async () => {} }),
     store: {
       available: () => true,
       list: async (spec) => new Map(stored.get(spec)),
@@ -45,7 +47,7 @@ export function fakeRuntime(over: Partial<Runtime> = {}) {
       remove: async (spec) => void stored.delete(spec),
       // Stores every file as its parts, then the complete marker, as store.ts lays them out.
       download: async (spec, _signal, onProgress) => {
-        await runtime.fetch(`https://huggingface.co/${spec.hub.repo}/resolve/${spec.hub.revision}/${spec.files[0].path}`);
+        await runtime.fetch(hubUrl(spec, spec.files[0].path));
         const entries = new Map<string, number>();
         for (const f of spec.files) for (let i = 0; i * PART_SIZE < f.size; i++) entries.set(partPath(f.path, i), Math.min(PART_SIZE, f.size - i * PART_SIZE));
         entries.set(COMPLETE_MARKER, 1);
@@ -60,5 +62,5 @@ export function fakeRuntime(over: Partial<Runtime> = {}) {
     watchResources: () => {},
     ...over,
   };
-  return { runtime, configured, loaded, fetched, stored };
+  return { runtime, configured, loaded, loadedSpecs, fetched, stored };
 }

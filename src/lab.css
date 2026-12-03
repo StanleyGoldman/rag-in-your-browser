@@ -128,6 +128,12 @@
 .lab-item-done .lab-model h3::before { content: "✓"; border-color: var(--lab-good); background: var(--lab-good); color: var(--lab-surface); }
 .lab-item .lab-model-does { grid-column: 1; margin-left: 24px; color: var(--lab-ink-soft); font-size: 0.85rem; }
 .lab-model-btns { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; }
+/* The model menu sits under the name, across the row: a long name and its size need the room. */
+.lab-item .lab-model-pick { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 6px 0 0 24px; font-size: 0.85rem; }
+.lab-item .lab-model-pick .lab-label { margin-right: 0; }
+.lab-select { min-width: 0; max-width: 100%; flex: 0 1 auto; min-height: 32px; padding: 0 8px; border: 1px solid var(--lab-accent-border); border-radius: 6px; font: inherit; background: var(--lab-surface); color: var(--lab-ink); cursor: pointer; }
+.lab-select:hover:enabled { border-color: var(--lab-accent); }
+.lab-select:disabled { cursor: default; opacity: 0.5; }
 /* Once a model is loaded, its greyed-out Load button goes: Remove is all that's left to do. */
 .lab-item-done .lab-model-btns .lab-btn:disabled { display: none; }
 .lab-folder h4 { margin: 14px 0 6px; font-size: 14px; }
