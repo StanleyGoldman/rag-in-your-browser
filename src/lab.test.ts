@@ -3,7 +3,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { F16, fakeRuntime } from "./fake-runtime";
 import { mount } from "./lab";
-import { EMBEDDERS, GENERATOR, GENERATORS } from "./logic";
+import { EMBEDDERS, GENERATOR, GENERATORS, MAP_MAX_ZOOM } from "./logic";
 import type { Runtime } from "./runtime";
 
 let root: HTMLElement;
@@ -504,6 +504,23 @@ test("the map's zoom buttons: in, out, and Reset view back to every chunk", asyn
   await vi.waitFor(() => expect(level()).toBe("2×"));
   button(r, /^Several files$/)[0].click();
   await vi.waitFor(() => expect(level()).toBe("1×"));
+});
+
+test("zooming the map scales its contour lines and keeps the same ones", async () => {
+  const r = await withSample();
+  const zin = r.querySelector<HTMLButtonElement>("#lab-zoom-in")!;
+  const relief = () => r.querySelector("#lab-map g.lab-map-relief")!;
+  const rings = () => [...relief().querySelectorAll("path")].map((p) => [p.getAttribute("class"), p.getAttribute("d")]);
+  // Let the dots settle where they belong before reading the contours.
+  await new Promise((done) => setTimeout(done, 900));
+  const home = rings();
+  expect(home.length).toBeGreaterThan(1);
+  expect(relief().getAttribute("transform")).toBeNull();
+  // Zoom all the way in: the same paths, in the same zoom-1 coordinates, only the layer's transform changes.
+  for (let k = 1; k < MAP_MAX_ZOOM; k *= 2) zin.click();
+  // The level reads "40×" a little before the glide ends (it rounds), so wait for the layer's own scale.
+  await vi.waitFor(() => expect(relief().getAttribute("transform")).toMatch(new RegExp(`scale\\(${MAP_MAX_ZOOM}\\)$`)));
+  expect(rings()).toEqual(home);
 });
 
 test("a wheel over the map never scrolls the page, even zoomed all the way out", async () => {
