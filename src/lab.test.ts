@@ -506,6 +506,18 @@ test("the map's zoom buttons: in, out, and Reset view back to every chunk", asyn
   await vi.waitFor(() => expect(level()).toBe("1×"));
 });
 
+test("a wheel over the map never scrolls the page, even zoomed all the way out", async () => {
+  const r = await withSample();
+  const svg = r.querySelector<SVGSVGElement>(".lab-map svg")!;
+  expect(text(r.querySelector("#lab-zoom-level")!)).toBe("1×");
+  // happy-dom's SVGPoint can't matrixTransform; without createSVGPoint d3's pointer() uses the bounding box instead.
+  Object.defineProperty(svg, "createSVGPoint", { value: undefined });
+  // Wheeling out at 1× can't zoom any further; d3-zoom alone would let the page scroll.
+  const out = new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true });
+  svg.dispatchEvent(out);
+  expect(out.defaultPrevented).toBe(true);
+});
+
 // ---- the model menus ----
 const choice = (r: HTMLElement, id: "gen" | "emb") => r.querySelector<HTMLSelectElement>(`#lab-${id}-choice`)!;
 const choose = (r: HTMLElement, id: "gen" | "emb", value: string) => {

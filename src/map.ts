@@ -123,6 +123,10 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void) 
   sel.call(zoom);
   // A double click zooms in d3 by default; here it's for nothing.
   sel.on("dblclick.zoom", null);
+  // d3-zoom lets a wheel tick through when it can't change the zoom (zoomed all the
+  // way out and wheeling out, or all the way in and wheeling in), and then the page
+  // scrolls under the pointer. Over the map the wheel only ever zooms.
+  svg.addEventListener("wheel", (e) => e.preventDefault(), { passive: false });
 
   function showZoom() {
     zoomOut.disabled = zoomReset.disabled = t.k <= 1.001;
