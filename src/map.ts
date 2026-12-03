@@ -7,8 +7,9 @@
 // zoom buttons) and its motion: dots glide to new places when the chunks
 // change, a new question flies in and its lines draw out. Under "reduce
 // motion" each change is drawn at once. Hovering a dot calls onHover with its
-// chunk, and clicking it (not a drag that pans) onPick; light() lights a dot
-// from outside (a hovered panel in stage 4). At zoom 1 the view holds the
+// chunk, and clicking it (not a drag that pans) onPick, as does a click on the
+// empty map, with null; light() lights a dot from outside (a hovered panel in
+// stage 4) and pin() marks one as picked until it's unpinned. At zoom 1 the view holds the
 // outer contour rings with a margin, not just the dots.
 //
 // The map has no axes: PCA's directions mean nothing a reader can name.
@@ -131,7 +132,7 @@ function html(tag: string, cls: string, text?: string): HTMLElement {
   return e;
 }
 
-export function createMap(parts: MapParts, onHover: (i: number | null) => void, onPick: (i: number) => void = () => {}) {
+export function createMap(parts: MapParts, onHover: (i: number | null) => void, onPick: (i: number | null) => void = () => {}) {
   const { svg, zoomIn, zoomOut, zoomReset, zoomLevel } = parts;
   const sel = select(svg);
   let W = 400;
@@ -149,6 +150,8 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
   /** Where the buttons zoom from: the view a button's animation is heading to, so two quick clicks zoom twice. */
   let goal: ZoomTransform = zoomIdentity;
   let lit: number | null = null;
+  /** The chunk picked with a click, marked until it's unpinned. */
+  let pinned: number | null = null;
   /** The contour lines, in zoom-1 (home) coordinates, the fit that pulls them inside the frame, and the places they were computed from. */
   let relief: ContourMultiPolygon[] = [];
   let fit: MapFit = { k: 1, dx: 0, dy: 0 };
@@ -244,7 +247,7 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
     setLit(null, true);
     hover(null, null);
   });
-  // A click on a dot picks its chunk. d3-zoom already swallows the click after a mouse drag;
+  // A click on a dot picks its chunk, and one on the empty map picks none. d3-zoom already swallows the click after a mouse drag;
   // the slop check also covers a touch or pen pan, and a press that moved before it lifted.
   let down: { x: number; y: number } | null = null;
   svg.addEventListener("pointerdown", (e) => (down = { x: e.clientX, y: e.clientY }));
@@ -252,19 +255,20 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
     const moved = down !== null && Math.hypot(e.clientX - down.x, e.clientY - down.y) > CLICK_SLOP;
     down = null;
     const el = (e.target as Element).closest?.(".lab-pt[data-i]");
-    if (el && !moved) onPick(Number(el.getAttribute("data-i")));
+    if (!moved) onPick(el ? Number(el.getAttribute("data-i")) : null);
   });
   // An area or a dot's card under the pointer; nothing while a drag pans the map.
   svg.addEventListener("pointermove", (e) => {
     if (!scene || e.buttons) return hover(null, null);
-    const dot = (e.target as Element).closest?.(".lab-pt");
-    if (dot) return hover(null, Number(dot.getAttribute("data-i")));
+    const el = (e.target as Element).closest?.(".lab-pt");
+    const dot = el ? Number(el.getAttribute("data-i")) : null;
     const m = svg.getScreenCTM?.();
-    if (!m) return hover(null, null);
+    if (!m) return hover(null, dot);
     const s = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
     const p = t.invert([s.x, s.y]) as Pt;
     // The innermost ring under the pointer, so the area narrows as the pointer goes uphill.
-    hover(areaAt(levels, homesNow, words, p), null);
+    // It stays outlined and named while the pointer crosses its dots, so its name doesn't flicker.
+    hover(areaAt(levels, homesNow, words, p), dot);
   });
 
   // The map is redrawn when it gets wider or narrower, or its stage taller or shorter (a window resized, the intro fold opened or closed).
@@ -289,6 +293,10 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
     svg.classList.toggle("lab-map-has-lit", lit !== null);
     for (const el of svg.querySelectorAll(".lab-lit")) el.classList.remove("lab-lit");
     if (lit !== null) for (const el of svg.querySelectorAll(`[data-i="${lit}"]`)) el.classList.add("lab-lit");
+    // The pinned dot too: each frame writes the dots' classes afresh.
+    svg.classList.toggle("lab-map-has-pin", pinned !== null);
+    for (const el of svg.querySelectorAll(".lab-pinned")) el.classList.remove("lab-pinned");
+    if (pinned !== null) for (const el of svg.querySelectorAll(`[data-i="${pinned}"]`)) el.classList.add("lab-pinned");
   }
 
   /** The PCA → screen scale that fits the dots and the question, before the contours are fitted too: both axes at one scale. */
@@ -330,7 +338,7 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
       const text = svgEl("text", { class: "lab-map-area-name", x, y, "text-anchor": "middle" });
       text.append(
         svgEl("tspan", { x, dy: 0 }, area.words.length ? area.words.join(" · ") : "no words of its own"),
-        svgEl("tspan", { x, dy: 13, class: "lab-map-area-sub" }, `${chunkWord(area.members.length)} · ${crowding(area.level, area.levels)}${q && insideRing(q, area.ring) ? " · Q is here" : ""}`),
+        svgEl("tspan", { x, dy: 15, class: "lab-map-area-sub" }, `${chunkWord(area.members.length)} · ${crowding(area.level, area.levels)}${q && insideRing(q, area.ring) ? " · Q is here" : ""}`),
       );
       label.append(text);
     }
@@ -513,6 +521,7 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
         const g = enter.append("g");
         g.append("line").attr("class", "lab-map-cross lab-map-cross-x");
         g.append("line").attr("class", "lab-map-cross lab-map-cross-y");
+        g.append("circle").attr("class", "lab-map-pulse").attr("r", 12);
         g.append("circle").attr("class", "lab-map-ring").attr("r", 9);
         g.append("circle").attr("class", "lab-map-dot");
         g.append("circle").attr("class", "lab-map-hit").attr("r", 9);
@@ -641,11 +650,17 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
       cardFor = null;
       placedNow = [];
       lit = null;
+      pinned = null;
       svg.replaceChildren();
     },
     /** Lights chunk `i`'s dot (from its panel), or none. */
     light(i: number | null) {
       setLit(i, false);
+    },
+    /** Pins chunk `i`'s dot (picked with a click) until another is pinned, or none. */
+    pin(i: number | null) {
+      pinned = i;
+      markLit();
     },
     /** Lights the dots of one file (its colour class, from the key under the map), or none. */
     lightFile(cls: string | null) {

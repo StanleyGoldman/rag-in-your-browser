@@ -188,7 +188,7 @@ ${stage(
 <li><strong>Contour lines:</strong> where chunks crowd. Teal where they're few, through mustard, to orange where they're most.</li>
 <li><strong>Names in capitals:</strong> where chunks crowd, named from the words they share. Hover over an area to outline it and see what it holds.</li>
 <li><strong>Colours:</strong> with more than one file, a dot's colour is its file, as in the key above and the list in step 2. Hover over a file in the key to light its dots.</li>
-<li><strong>Hover and click:</strong> hover over a dot to see where it sits and light its panel in step 4. Click it to go to that panel.</li>
+<li><strong>Hover and click:</strong> hover over a dot to see where it sits and light its panel in step 4. Click it to pin it and its panel; click it again, the empty map or Esc to unpin.</li>
 <li><strong>Zoom:</strong> use the buttons, the mouse wheel or a pinch, and drag to move around. Reset view shows every chunk again.</li>
 </ul>
 </details>
