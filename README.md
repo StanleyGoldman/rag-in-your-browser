@@ -107,6 +107,18 @@ It stops, changing nothing, unless you're on `main` with no uncommitted or untra
 
 The blog runs a release by pinning its tag and building it from source.
 
+## Publishing to GitHub Pages
+
+`.github/workflows/pages.yml` publishes the Lab to <https://stanleygoldman.github.io/rag-in-your-browser/> on every push to `main`, on every release tag that `make release` pushes, and when you run the **pages** workflow by hand from the Actions tab. It runs `make check` and publishes `dist/` only if that passes. It fetches the full history and tags, so the published build shows its version: `0.2.0-3-g<commit>` after a push to `main`, and `0.2.0` once `v0.2.0` is released. The release publishes the same code that is already live, rebuilt so the page shows the release's version.
+
+Every URL in a build is relative, so the Lab runs under the `/rag-in-your-browser/` path as it does at the root. GitHub Pages serves over HTTPS, which WebGPU needs.
+
+The repository's Pages source must be set to **GitHub Actions** once (Settings → Pages → Build and deployment → Source), or with the `gh` CLI:
+
+```sh
+gh api -X POST repos/StanleyGoldman/rag-in-your-browser/pages -f build_type=workflow
+```
+
 ## Which version a build is
 
 The build stamps a version into `lab.js`, shown small at the foot of the Lab. It comes from `git describe`: `0.2.0` in a clean checkout of tag `v0.2.0`, `0.2.0-3-g<commit>` three commits after it, the commit alone before the first release, `-dirty` with uncommitted changes, and `unknown` outside a git checkout. Set `LAB_VERSION` to override it, for a build from a source archive: `LAB_VERSION=0.2.0 make build`.

@@ -1,0 +1,48 @@
+# Publishes the Lab to GitHub Pages, at
+# https://stanleygoldman.github.io/rag-in-your-browser/, on every push to main,
+# on every release tag (vx.y.z, pushed by `make release`) and when run by hand
+# from the Actions tab. It runs `make check` first, so a build that fails its
+# checks is never published.
+name: pages
+on:
+  push:
+    branches: [main]
+    # A release tag points at a commit already on main and already published,
+    # but that build was stamped before the tag existed. Publishing again from
+    # the tag shows the release's own version, such as 0.2.0, on the page.
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+# One deploy at a time; a newer push waits rather than cancelling one mid-way.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The whole history and its tags, so `git describe` stamps the
+          # build with its release version rather than a bare commit.
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: make check
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
