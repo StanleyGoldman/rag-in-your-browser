@@ -6,6 +6,7 @@ import { F16, fakeRuntime } from "./fake-runtime";
 import { mount } from "./lab";
 import { EMBEDDER } from "./logic";
 import type { Runtime } from "./runtime";
+import { TEST_GISTS } from "./test-gists";
 
 type Usage = { name: string; data: Record<string, unknown> };
 let events: Usage[] = [];
@@ -25,7 +26,7 @@ afterEach(() => {
 async function mounted(runtime: Runtime): Promise<HTMLElement> {
   root = document.createElement("div");
   document.body.append(root);
-  await mount(root, runtime);
+  await mount(root, runtime, TEST_GISTS);
   return root;
 }
 
@@ -54,6 +55,13 @@ async function press(r: HTMLElement, label: RegExp): Promise<void> {
   const find = () => [...r.querySelectorAll("button")].find((b) => !b.hidden && !b.disabled && label.test(b.textContent ?? ""));
   await vi.waitFor(() => expect(find(), `a button matching ${label}`).toBeDefined());
   find()!.click();
+}
+/** Picks sample `i` in stage 2's menu and uses it, waiting until its files are in. */
+async function useSample(r: HTMLElement, i: number): Promise<void> {
+  const choice = r.querySelector<HTMLSelectElement>("#lab-sample-choice")!;
+  choice.value = String(i);
+  r.querySelector<HTMLButtonElement>("#lab-sample-load")!.click();
+  await vi.waitFor(() => expect(r.querySelector("#lab-file-status")!.textContent).toMatch(/^Using the sample/));
 }
 const DOWNLOAD_GEN = /^Download · 578/;
 const DOWNLOAD_EMB = /^Download · 91/;
@@ -216,8 +224,8 @@ const THREE_PARAGRAPHS = "The first paragraph.\n\nThe second paragraph.\n\nThe t
 
 test("document: each sample, with its file and chunk counts", async () => {
   const r = await mounted(fakeRuntime().runtime);
-  await press(r, /^One file$/);
-  await press(r, /^Several files$/);
+  await useSample(r, 0);
+  await useSample(r, 1);
   expect(named("document")).toEqual([
     { name: "document", data: { source: "sample", files: 1, chunks: expect.any(Number), version: "dev" } },
     { name: "document", data: { source: "sample", files: 5, chunks: expect.any(Number), version: "dev" } },

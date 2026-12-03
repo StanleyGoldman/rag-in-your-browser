@@ -50,14 +50,15 @@ The listener script is optional; see **Usage events** below.
 The Lab works under a strict policy. The blog serves it with this one:
 
 ```
-default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://huggingface.co https://*.hf.co; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://huggingface.co https://*.hf.co https://api.github.com https://gist.githubusercontent.com; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 ```
 
 What the Lab needs from it:
 
 - **`script-src 'self' 'wasm-unsafe-eval'`.** ONNX Runtime compiles WebAssembly. `'self'` covers `lab.js` and ONNX Runtime's factory, which the Lab imports by URL from `ort/`. The Lab turns Transformers.js's WASM cache off, since that cache would turn the factory into a `blob:` URL, which `'self'` doesn't allow.
 - **`connect-src 'self' https://huggingface.co https://*.hf.co`.** `'self'` covers ONNX Runtime's `.wasm`. The two Hugging Face hosts are for the model download, which runs only when the reader presses a model's download button. huggingface.co sends the large files on to its CDN, whose host varies (`us.aws.cdn.hf.co`, for one), hence the wildcard. A reader who picks model folders from disk instead fetches nothing from Hugging Face.
+- **`connect-src https://api.github.com https://gist.githubusercontent.com`.** For **Add the gist** in stage 2: the Lab asks `api.github.com/gists/<id>` for the gist's files, and reads a file over 1 MB, which the API cuts short, from its raw link on `gist.githubusercontent.com`. Nothing goes to GitHub until the reader presses the button. A host that leaves these two out still runs the Lab; adding a gist then fails with a message saying the Lab couldn't reach GitHub.
 - **`style-src 'self'`.** The Lab sets no inline styles: no `<style>` element and no `style="…"` attribute. `make check` checks the HTML and CSS of every build for both, and for root-relative or off-origin URLs (`tools/check-dist.mjs`).
 - **`form-action 'none'`** is fine: the Lab has no `<form>`. Enter in the question box asks.
 
-Nothing else is fetched. Transformers.js never reaches its CDN, since the Lab sets ONNX Runtime's file paths itself and turns remote models off.
+Nothing else is fetched. A gist is fetched without credentials, so GitHub allows 60 requests an hour from one IP address; the Lab says so when GitHub refuses. Transformers.js never reaches its CDN, since the Lab sets ONNX Runtime's file paths itself and turns remote models off.

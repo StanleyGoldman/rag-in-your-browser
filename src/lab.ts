@@ -58,6 +58,15 @@ import {
   storedState,
   type HubOffer,
   isTextFile,
+  gistApiUrl,
+  gistFiles,
+  gistId,
+  gistProblem,
+  gistQuestions,
+  SAMPLE_GISTS,
+  sampleFolder,
+  type SampleGist,
+  type GistFile,
   modelPath,
   mapRanks,
   pca,
@@ -75,7 +84,6 @@ import { createMap, type MapItem } from "./map";
 import { createPanels, type PanelItem } from "./panels";
 import { LAB_HTML } from "./markup";
 import type { Embedder, Generator, LoadProgress, Runtime } from "./runtime";
-import { GARDEN, GARDEN_NAME, SAMPLE, SAMPLE_FILE, SAMPLE_NAME } from "./sample";
 
 const LOCAL_MODEL_PATH = "/models/";
 
@@ -139,8 +147,11 @@ function ticker(target: HTMLElement) {
   };
 }
 
-/** Draws the Lab into `root`, replacing what's in it, and runs it on `runtime`. Resolves once the WebGPU check is done. */
-export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> {
+/**
+ * Draws the Lab into `root`, replacing what's in it, and runs it on `runtime`,
+ * offering `samples` in stage 2's menu. Resolves once the WebGPU check is done.
+ */
+export async function mount(root: HTMLElement, runtime: Runtime, samples: readonly SampleGist[] = SAMPLE_GISTS): Promise<void> {
   root.classList.add("lab");
   root.classList.remove("lab-ready");
   root.innerHTML = LAB_HTML;
@@ -148,14 +159,18 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   const gpuStatus = el<HTMLElement>(root, "lab-gpu-status");
   const gpuTried = el<HTMLElement>(root, "lab-gpu-tried");
   const requests = el<HTMLOListElement>(root, "lab-requests");
-  const sample = el<HTMLButtonElement>(root, "lab-sample");
-  const sampleMany = el<HTMLButtonElement>(root, "lab-sample-many");
+  const samplesWell = el<HTMLElement>(root, "lab-samples");
+  const sampleChoice = el<HTMLSelectElement>(root, "lab-sample-choice");
+  const sampleLoad = el<HTMLButtonElement>(root, "lab-sample-load");
+  const samplePrompts = el<HTMLUListElement>(root, "lab-sample-prompts");
   const file = el<HTMLInputElement>(root, "lab-file");
   const folder = el<HTMLInputElement>(root, "lab-folder");
   const newDoc = el<HTMLButtonElement>(root, "lab-new");
   const addFiles = el<HTMLButtonElement>(root, "lab-add-files");
   const addFolder = el<HTMLButtonElement>(root, "lab-add-folder");
   const clearDocs = el<HTMLButtonElement>(root, "lab-clear");
+  const gistInput = el<HTMLInputElement>(root, "lab-gist");
+  const gistLoad = el<HTMLButtonElement>(root, "lab-gist-load");
   const docList = el<HTMLUListElement>(root, "lab-docs");
   const docName = el<HTMLInputElement>(root, "lab-doc-name");
   const legend = el<HTMLUListElement>(root, "lab-map-legend");
@@ -177,6 +192,24 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     return s;
   };
   const fileStatus = el<HTMLElement>(root, "lab-file-status");
+  /**
+   * Stage 2's hint: `lead`, then the questions to try, one plain <li> each
+   * (#lab-sample-prompts, hidden when there are none). The questions come
+   * from a gist's description (gistQuestions).
+   */
+  function showSamplePrompts(lead: string, questions: readonly string[]) {
+    fileStatus.textContent = lead;
+    samplePrompts.replaceChildren(
+      ...questions.map((q) => {
+        const li = document.createElement("li");
+        li.textContent = q;
+        return li;
+      }),
+    );
+    samplePrompts.hidden = questions.length === 0;
+  }
+  /** Stage 2's hint with no questions after it. */
+  const setFileStatus = (lead: string) => showSamplePrompts(lead, []);
   const text = el<HTMLTextAreaElement>(root, "lab-text");
   const chunksLine = el<HTMLElement>(root, "lab-chunks");
   const question = el<HTMLInputElement>(root, "lab-question");
@@ -1073,13 +1106,13 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     docs = docs.filter((x) => x !== d);
     if (openDoc === d) showDoc(docs[Math.min(at, docs.length - 1)] ?? null);
     else drawDocs();
-    fileStatus.textContent = `Removed "${d.name}".`;
+    setFileStatus(`Removed "${d.name}".`);
     docsChanged();
   }
   clearDocs.addEventListener("click", () => {
     docs = [];
     showDoc(null);
-    fileStatus.textContent = "Removed every file.";
+    setFileStatus("Removed every file.");
     docsChanged();
   });
   /** Adds an empty file under a name no other file has, opens it, and puts the cursor in its name. */
@@ -1091,7 +1124,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   }
   newDoc.addEventListener("click", () => {
     showDoc(createDoc());
-    fileStatus.textContent = "A new, empty file. Name it, then write or paste its text.";
+    setFileStatus("A new, empty file. Name it, then write or paste its text.");
     docName.focus();
     docName.select();
     docsChanged();
@@ -1118,7 +1151,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
   /** Text pasted or typed counts as a document once the reader stops for a second, as the map waits. */
   let pasteTimer = 0;
   text.addEventListener("input", () => {
-    fileStatus.textContent = "";
+    setFileStatus("");
     // Typing with no file open starts one, so pasting still just works.
     if (!openDoc) {
       openDoc = createDoc();
@@ -1153,29 +1186,6 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     if (!ask.disabled) ask.click();
   });
 
-  /** Replaces every file with a sample's, opening its first. */
-  function useSample(files: readonly Doc[], hint: string) {
-    docs = files.map((d) => ({ ...d }));
-    const first = docs[0];
-    sortDocs();
-    showDoc(first);
-    fileStatus.textContent = hint;
-    docsChanged();
-    usage("document", { source: "sample", files: docs.length, chunks: chunks.length });
-  }
-  sample.addEventListener("click", () =>
-    useSample(
-      [{ name: SAMPLE_FILE, text: SAMPLE }],
-      `Using the ${SAMPLE_NAME}, one file. Try "Who was the first keeper of the Harbor Point lighthouse, and how long did she keep the light?" Name the lighthouse: the model alone has no other way to know which one you mean. For retrieval by meaning, try "When did the storm wreck the boat shed?"`,
-    ),
-  );
-  sampleMany.addEventListener("click", () =>
-    useSample(
-      GARDEN,
-      `Using the ${GARDEN_NAME}, ${GARDEN.length} files in a folder. Try "When is the water shut off at the Alder Street garden?" or "What happens to my Alder Street plot if I stop looking after it?" Step 4 shows which file each chunk came from.`,
-    ),
-  );
-
   /** Reads the .txt and .md files among `picked` into the list. A file whose name is already there replaces it. */
   async function readFiles(picked: File[], source: "file" | "folder") {
     // A folder's own hidden files and folders (.git, .obsidian) aren't the reader's text.
@@ -1183,8 +1193,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     const readable = picked.filter((f) => isTextFile(f.name) && !path(f).split("/").some((part) => part.startsWith(".")));
     const skipped = picked.length - readable.length;
     if (readable.length === 0) {
-      fileStatus.textContent =
-        picked.length === 1 ? `"${picked[0].name}" isn't a .txt or .md file, so the Lab didn't read it.` : `None of those ${picked.length} files is a .txt or .md file, so the Lab read none.`;
+      setFileStatus(picked.length === 1 ? `"${picked[0].name}" isn't a .txt or .md file, so the Lab didn't read it.` : `None of those ${picked.length} files is a .txt or .md file, so the Lab read none.`);
       return;
     }
     let bytes = 0;
@@ -1201,7 +1210,7 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     sortDocs();
     showDoc(first);
     const what = readable.length === 1 ? `"${path(readable[0])}"` : `${readable.length} files`;
-    fileStatus.textContent = `Read ${what}, ${formatBytes(bytes)}, from your disk.` + (skipped > 0 ? ` Skipped ${skipped} that ${skipped === 1 ? "isn't" : "aren't"} .txt or .md.` : "");
+    setFileStatus(`Read ${what}, ${formatBytes(bytes)}, from your disk.` + (skipped > 0 ? ` Skipped ${skipped} that ${skipped === 1 ? "isn't" : "aren't"} .txt or .md.` : ""));
     docsChanged();
     usage("document", { source, files: docs.length, chunks: chunks.length });
   }
@@ -1223,6 +1232,98 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
       }
     });
   }
+
+  /**
+   * Adds a GitHub gist's .txt and .md files, under a folder named for the
+   * gist. The API gives each file's text up to 1 MB; a longer one is read
+   * from its raw link. Only the gist's id goes to GitHub.
+   */
+  async function readGist(typed: string, sample?: SampleGist) {
+    const id = sample?.id ?? gistId(typed);
+    if (!id) {
+      setFileStatus("That isn't a gist link or id. Paste the gist's page, like https://gist.github.com/octocat/6cad326836d38bd3a7ae, or the id at its end.");
+      return;
+    }
+    gistLoad.disabled = true;
+    sampleLoad.disabled = true;
+    setFileStatus(sample ? `Asking GitHub for the sample "${sample.title}"…` : `Asking GitHub for gist ${id}…`);
+    try {
+      const res = await runtime.fetch(gistApiUrl(id, sample?.revision), { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok) {
+        setFileStatus(gistProblem(res.status, res.headers.get("x-ratelimit-remaining")));
+        return;
+      }
+      const gist = await res.json();
+      const got = gistFiles(gist, sample && sampleFolder(sample.title));
+      const { summary, questions } = gistQuestions(gist.description);
+      if (got.readable.length === 0) {
+        setFileStatus(got.skipped.length === 0 ? "That gist has no files." : `None of that gist's ${got.skipped.length === 1 ? "file" : `${got.skipped.length} files`} is a .txt or .md file, so the Lab read none.`);
+        return;
+      }
+      // Every file's text first, so a failed read leaves the list as it was.
+      const texts = await Promise.all(got.readable.map(gistText));
+      // A sample replaces the files; a reader's own gist joins them.
+      if (sample) docs = [];
+      let bytes = 0;
+      let first: Doc | null = null;
+      for (const [i, f] of got.readable.entries()) {
+        const t = texts[i];
+        bytes += new TextEncoder().encode(t).length;
+        let d = docs.find((x) => x.name === f.name);
+        if (d) d.text = t;
+        else docs.push((d = { name: f.name, text: t }));
+        first ??= d;
+      }
+      sortDocs();
+      showDoc(first);
+      const what = got.readable.length === 1 ? `"${got.readable[0].name}"` : `${got.readable.length} files`;
+      const skipped = got.skipped.length;
+      const read = sample
+        ? `Using the sample "${sample.title}", ${got.readable.length === 1 ? "one file" : `${got.readable.length} files`}.`
+        : `Read ${what}, ${formatBytes(bytes)}, from gist ${id}.` + (skipped > 0 ? ` Skipped ${skipped} that ${skipped === 1 ? "isn't" : "aren't"} .txt or .md.` : "");
+      const lead = [read, summary, questions.length > 0 ? "Questions to try:" : ""].filter((x) => x !== "").join(" ");
+      showSamplePrompts(lead, questions);
+      if (!sample) gistInput.value = "";
+      docsChanged();
+      usage("document", { source: sample ? "sample" : "gist", files: docs.length, chunks: chunks.length });
+    } catch (e) {
+      setFileStatus(`The Lab couldn't reach GitHub for the gist (${e instanceof Error ? e.message : String(e)}). Check the connection and try again.`);
+    } finally {
+      gistLoad.disabled = gistInput.value.trim() === "";
+      sampleLoad.disabled = false;
+    }
+  }
+  /** A gist file's whole text: what the API gave, or its raw link when the API cut it short. */
+  async function gistText(f: GistFile): Promise<string> {
+    if (!f.truncated && f.content !== undefined) return f.content;
+    if (!f.raw_url) throw new Error(`no link to the rest of ${f.filename}`);
+    const res = await runtime.fetch(f.raw_url);
+    if (!res.ok) throw new Error(`GitHub answered ${res.status} for ${f.filename}`);
+    return res.text();
+  }
+  gistInput.addEventListener("input", () => {
+    gistLoad.disabled = gistInput.value.trim() === "";
+  });
+  gistInput.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    if (!gistLoad.disabled) gistLoad.click();
+  });
+  gistLoad.addEventListener("click", () => void readGist(gistInput.value));
+  // The samples' menu, by title; with none listed, the samples' box stays hidden.
+  sampleChoice.replaceChildren(
+    ...samples.map((g, i) => {
+      const o = document.createElement("option");
+      o.value = String(i);
+      o.textContent = g.title;
+      return o;
+    }),
+  );
+  samplesWell.hidden = samples.length === 0;
+  sampleLoad.addEventListener("click", () => {
+    const chosen = samples[Number(sampleChoice.value)];
+    if (chosen) void readGist("", chosen);
+  });
 
   /** Embeddings of texts (at most one batch), mean-pooled and normalized, one embedder call at a time. */
   function embed(texts: string[]): Promise<Float32Array[]> {

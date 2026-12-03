@@ -140,15 +140,17 @@ ${folder("emb", EMBEDDER, "The embedder")}
 ${stage(
   2,
   `<p>This is the text the Lab searches, and the only place the answer in step 5 may come from. Start from a sample, or add your own files.</p>
-<div class="lab-well lab-samples">
-<p class="lab-row"><span class="lab-label">Start from a sample</span> <button type="button" id="lab-sample" class="lab-btn">One file</button> <button type="button" id="lab-sample-many" class="lab-btn">Several files</button></p>
-<p class="lab-hint">A sample replaces the files below.</p>
+<div id="lab-samples" class="lab-well lab-samples">
+<p class="lab-row"><label for="lab-sample-choice" class="lab-label">Start from a sample</label> <select id="lab-sample-choice" class="lab-select"></select> <button type="button" id="lab-sample-load" class="lab-btn">Use the sample</button></p>
+<p class="lab-hint">Each sample is a GitHub gist of Wikipedia text, and replaces the files below.</p>
 </div>
 <div class="lab-well lab-files">
 <p class="lab-row"><button type="button" id="lab-new" class="lab-btn">New file</button> <button type="button" id="lab-add-files" class="lab-btn">Add files</button> <button type="button" id="lab-add-folder" class="lab-btn">Add a folder</button> <button type="button" id="lab-clear" class="lab-btn" disabled>Remove all</button></p>
+<p class="lab-row lab-gist-row"><label for="lab-gist" class="lab-label">From a GitHub gist</label> <input type="text" id="lab-gist" autocomplete="off" spellcheck="false" placeholder="gist.github.com/… or its id"> <button type="button" id="lab-gist-load" class="lab-btn" disabled>Add the gist</button></p>
 <input type="file" id="lab-file" accept=".txt,.md,.markdown,text/plain,text/markdown" multiple hidden>
 <input type="file" id="lab-folder" webkitdirectory multiple hidden>
-<p id="lab-file-status" class="lab-hint" aria-live="polite">Add .txt or .md files, or a folder of them. A file with a name already here replaces it. The Lab reads them in this tab and sends nothing anywhere.</p>
+<p id="lab-file-status" class="lab-hint" aria-live="polite">Add .txt or .md files, a folder of them, or a public or secret GitHub gist. A file with a name already here replaces it. The Lab reads your files in this tab and sends nothing anywhere; a gist it asks GitHub for by its id.</p>
+<ul id="lab-sample-prompts" class="lab-prompts" aria-label="Questions to try" hidden></ul>
 <p id="lab-docs-root" class="lab-docs-root" hidden></p>
 <ul id="lab-docs" class="lab-docs" aria-label="Your files"></ul>
 </div>

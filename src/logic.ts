@@ -129,6 +129,112 @@ export function isTextFile(name: string): boolean {
   return /\.(txt|md|markdown)$/i.test(name);
 }
 
+/**
+ * A GitHub gist's id from what the reader typed: the id itself, the gist's
+ * page (gist.github.com/<owner>/<id>, with or without the owner, a #file
+ * anchor or a revision) or one of its raw file links
+ * (gist.githubusercontent.com/<owner>/<id>/raw/...). Null for anything else.
+ */
+export function gistId(input: string): string | null {
+  const s = input.trim();
+  // Gist ids are hex (the oldest ones are decimal, which is hex too).
+  const id = /^[0-9a-f]{5,}$/i;
+  if (id.test(s)) return s.toLowerCase();
+  let url: URL;
+  try {
+    url = new URL(/^[a-z]+:\/\//i.test(s) ? s : `https://${s}`);
+  } catch {
+    return null;
+  }
+  const parts = url.pathname.split("/").filter(Boolean);
+  let candidates: string[];
+  if (url.hostname === "gist.github.com") candidates = parts.slice(0, 2);
+  else if (url.hostname === "gist.githubusercontent.com") candidates = parts.slice(1, 2);
+  else if (url.hostname === "api.github.com" && parts[0] === "gists") candidates = parts.slice(1, 2);
+  else return null;
+  const found = candidates.find((p) => id.test(p.replace(/\.git$/, "")));
+  return found ? found.replace(/\.git$/, "").toLowerCase() : null;
+}
+
+/** Where the GitHub API describes a gist, its files' text among it: its latest revision, or the one given. */
+export function gistApiUrl(id: string, revision?: string): string {
+  return `https://api.github.com/gists/${encodeURIComponent(id)}` + (revision ? `/${encodeURIComponent(revision)}` : "");
+}
+
+/** A sample the Lab offers: a gist, pinned to a revision so an edit to it doesn't change the Lab until the pin moves. */
+export type SampleGist = { id: string; revision: string; title: string };
+
+/**
+ * The samples in stage 2's menu, in its order. Each is a public gist under
+ * StanleyGoldman of Wikipedia text the default generator doesn't know, with
+ * flat .md files and its sample questions in its description (gistQuestions).
+ */
+export const SAMPLE_GISTS: readonly SampleGist[] = [];
+
+/** A sample's folder in the file list: its title, lower case, with a dash for each run of other characters. */
+export function sampleFolder(title: string): string {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "sample";
+}
+
+/**
+ * A gist description's summary and sample questions. The questions follow the
+ * first " Try: ", separated by "|": "Hurricane Melissa (2025). Try: Which
+ * island did it hit first? | How strong was it?", so a question can't hold a
+ * "|". With no " Try: " the whole description is the summary and there are no
+ * questions.
+ */
+export function gistQuestions(description: string | null | undefined): { summary: string; questions: string[] } {
+  const d = (description ?? "").trim();
+  const at = d.indexOf(" Try: ");
+  if (at < 0) return { summary: d, questions: [] };
+  return {
+    summary: d.slice(0, at).trim(),
+    questions: d
+      .slice(at + " Try: ".length)
+      .split("|")
+      .map((q) => q.trim())
+      .filter((q) => q !== ""),
+  };
+}
+
+/** A gist file as the API lists it. `content` stops at 1 MB, and `truncated` says when it did. */
+export type GistFile = { filename: string; content?: string; truncated?: boolean; raw_url?: string; size?: number };
+
+/**
+ * A gist's files in the order the API lists them, split into the .txt and .md
+ * ones the Lab reads, each named "<folder>/<filename>", and the others' names.
+ * The folder is `folderName` (a sample's) or "gist-<owner>-<first 7 of the id>",
+ * without the owner when the gist is anonymous, so two gists' README.md don't
+ * replace each other.
+ */
+export function gistFiles(
+  gist: { id: string; owner?: { login?: string } | null; files?: Record<string, GistFile | null> },
+  folderName?: string,
+): {
+  folder: string;
+  readable: (GistFile & { name: string })[];
+  skipped: string[];
+} {
+  const login = gist.owner?.login;
+  const folder = folderName ?? `gist-${login ? `${login}-` : ""}${gist.id.slice(0, 7)}`;
+  const readable: (GistFile & { name: string })[] = [];
+  const skipped: string[] = [];
+  for (const f of Object.values(gist.files ?? {})) {
+    if (!f) continue;
+    if (isTextFile(f.filename)) readable.push({ ...f, name: `${folder}/${f.filename}` });
+    else skipped.push(f.filename);
+  }
+  return { folder, readable, skipped };
+}
+
+/** What to tell the reader when the GitHub API answers a gist request with `status`. */
+export function gistProblem(status: number, rateLimitRemaining: string | null): string {
+  if (status === 404) return "GitHub has no gist with that id. A secret gist works too, from its full link, but a deleted one doesn't.";
+  if ((status === 403 || status === 429) && rateLimitRemaining === "0")
+    return "GitHub lets a browser ask for 60 gists an hour without signing in, and this one has asked for that many. Try again within the hour, or add the files from your disk.";
+  return `GitHub answered ${status}, so the Lab couldn't read the gist.`;
+}
+
 /** The chat: the system message, then one user message holding the paragraphs and then the question. */
 export function buildMessages(paragraphs: string[], question: string): Message[] {
   const context = paragraphs.length > 0 ? paragraphs.join("\n\n") : "(no paragraph matched the question)";

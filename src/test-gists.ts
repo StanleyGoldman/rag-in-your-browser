@@ -1,4 +1,11 @@
-// The Lab's built-in sample: a made-up lighthouse, one topic per paragraph.
+import type { GistFile, SampleGist } from "./logic";
+
+// Made-up texts for the tests, and two gists that hold them, served by the
+// fake runtime (fake-runtime.ts) as GitHub's API would. The Lab's own samples
+// are real gists (SAMPLE_GISTS in logic.ts); these stand in for them, so the
+// tests need no network.
+//
+// The one-file text: a made-up lighthouse, one topic per paragraph.
 // Paragraphs 1 to 4 are milestone 1's test text. The rest are near misses
 // for its hard question, "When did the storm wreck the boat shed?": a gale
 // that did other damage, the cove's boats, the keepers' later years. The
@@ -8,11 +15,6 @@
 // CHUNK_DEFAULTS.size words, so by default each is one chunk. The last, the
 // lens's restoration, is longer, so the defaults cut it into two chunks that
 // overlap: something for the overlap slider to show.
-
-export const SAMPLE_NAME = "Harbor Point lighthouse (sample)";
-
-/** The one-file sample's file name. */
-export const SAMPLE_FILE = "harbor-point-lighthouse.md";
 
 export const SAMPLE = `The Harbor Point lighthouse was built in 1871 on a granite ledge at the mouth of Mill Cove. Its first keeper was Abigail Thorne, who kept the light for thirty-two years.
 
@@ -39,13 +41,11 @@ Common terns nest on the outer end of the ledge. From May to July that part is r
 By the 1990s the tower's ironwork had rusted through in places, and the lantern leaked whenever the wind came from the east. The Historical Society spent six years raising money for repairs, with bake sales, a raffle of quilts sewn by members, and a grant from the state. In 1997 a crew from Portland lifted the lantern off with a crane and trucked it to a foundry, where the cast-iron panels were stripped, patched and repainted. While it was gone, the society tracked down the original Fresnel lens, which had spent forty years in a navy warehouse in Virginia, and paid to have its prisms cleaned and its brass frame rebuilt. The lantern came back in the spring of 2001 with the old lens inside it, though the electric beacon still does the real work. On the night of the relighting, more than four hundred people stood along the path and the rocks below the tower. The lens is lit now only once a year, on the anniversary of that night, and turns slowly for an hour while volunteers explain how its prisms bend the light toward the horizon.`;
 
 
-// The several-file sample: a made-up community garden's notes, one topic per
+// The several-file text: a made-up community garden's notes, one topic per
 // file, in a folder as an upload of one would name them. The water shut-off
 // date sits in calendar.md alone, and the rule for an untended plot in
 // rules.md alone ("left untended for three weeks"), so a question about either
 // shows which file retrieval found the answer in.
-
-export const GARDEN_NAME = "Alder Street garden (sample)";
 
 export const GARDEN: readonly { name: string; text: string }[] = [
   {
@@ -91,3 +91,34 @@ Put in vegetable scraps, coffee grounds, leaves and spent plants. Keep out meat,
 Whoever comes to the workday turns the piles. Finished compost is free to every gardener, a bucket at a time.`,
   },
 ];
+
+/** Two gists in the shape of the Lab's samples: the lighthouse in one file, and the garden's five files, flat, as a gist holds them. */
+export const TEST_GISTS: readonly SampleGist[] = [
+  { id: "1111111aaaaaaaaaaaaa", revision: "a1a1a1a1", title: "Harbor Point lighthouse" },
+  { id: "2222222bbbbbbbbbbbbb", revision: "b2b2b2b2", title: "Alder Street garden" },
+];
+
+const files = (docs: readonly { name: string; text: string }[]): Record<string, GistFile> =>
+  Object.fromEntries(docs.map((d) => [d.name.split("/").pop()!, { filename: d.name.split("/").pop()!, content: d.text }]));
+
+/** What GitHub's API answers for each test gist at its pinned revision, by URL. */
+export const TEST_GIST_API: ReadonlyMap<string, object> = new Map([
+  [
+    `https://api.github.com/gists/${TEST_GISTS[0].id}/${TEST_GISTS[0].revision}`,
+    {
+      id: TEST_GISTS[0].id,
+      owner: { login: "StanleyGoldman" },
+      description: "A made-up lighthouse. Try: When did the storm wreck the boat shed? | Who was the first keeper of the Harbor Point lighthouse?",
+      files: files([{ name: "harbor-point-lighthouse.md", text: SAMPLE }]),
+    },
+  ],
+  [
+    `https://api.github.com/gists/${TEST_GISTS[1].id}/${TEST_GISTS[1].revision}`,
+    {
+      id: TEST_GISTS[1].id,
+      owner: { login: "StanleyGoldman" },
+      description: "A made-up community garden's notes. Try: When is the water shut off at the Alder Street garden? | What happens to my Alder Street plot if I stop looking after it?",
+      files: files(GARDEN),
+    },
+  ],
+]);
