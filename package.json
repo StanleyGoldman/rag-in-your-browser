@@ -1,0 +1,19 @@
+{
+  "name": "rag-in-your-browser",
+  "private": true,
+  "description": "Retrieval-augmented generation run end to end in the browser: embeddings find the passages, a small language model on WebGPU answers from them.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
+    "typescript": "7.0.2",
+    "vitest": "5.1.0"
+  }
+}

@@ -3,7 +3,7 @@
 // messages, and mapping the model URLs Transformers.js asks for to the files
 // of a picked folder.
 
-import type { Message } from "../vendor/transformers.web.js";
+import type { Message } from "@huggingface/transformers";
 
 /** The system message, word for word. */
 export const SYSTEM_PROMPT = "Answer only from the context. If the answer isn't there, say you don't know.";

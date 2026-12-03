@@ -1,49 +1,36 @@
-{{- /*
-  A Lab (CONTEXT.md): an interactive page of its own under a Post, at the
-  URL its front matter's `url:` gives (/blog/<slug>/lab/), from a bundle in
-  content/labs/<slug>/. See docs/ops/site-build.md#labs.
-
-  The site's chrome, a link back to the Post (front matter `post:`, shown
-  once that page is built), the Lab's own text (its content), then its
-  controls. The controls are markup here; lab/index.ts in the bundle only
-  fills them in, so without JavaScript the page still reads, and says it
-  needs it.
-
-  Scripts: lab/index.ts bundled by js.Build as an ES module (esbuild,
-  minified, no source map) with the vendored Transformers.js, whose
-  "onnxruntime-web/webgpu" and "onnxruntime-common" imports the shims point
-  at the vendored ONNX Runtime (vendor/README.txt). ONNX Runtime's
-  WebAssembly (the .asyncify factory and .wasm) is published fingerprinted
-  beside the page, the factory as .js since nginx has no type for .mjs, and
-  handed to the script in data- attributes. Everything is same-origin, so
-  the Lab's CSP (headers.conf, location ^~ /blog/rag-in-your-browser/lab/)
-  adds only 'wasm-unsafe-eval'. No inline script or style: csp-guard.sh.
-*/ -}}
-{{ define "main" }}
-{{- $dir := path.Join "lab-src" .File.Dir }}
-{{- $out := strings.TrimSuffix "/" .RelPermalink }}
-{{- $ort := path.Join $dir "vendor/ort.webgpu.min.mjs" }}
-{{- $wasm := resources.Get (path.Join $dir "vendor/ort-wasm-simd-threaded.asyncify.wasm") | resources.Copy (printf "%s/ort/ort-wasm-simd-threaded.asyncify.wasm" $out) | fingerprint }}
-{{- $factory := resources.Get (path.Join $dir "vendor/ort-wasm-simd-threaded.asyncify.mjs") | resources.Copy (printf "%s/ort/ort-wasm-simd-threaded.asyncify.js" $out) | fingerprint }}
-{{- $js := resources.Get (path.Join $dir "lab/index.ts") | js.Build (dict
-  "targetPath" (printf "%s/lab.js" $out)
-  "format" "esm"
-  "target" "es2022"
-  "minify" true
-  "shims" (dict "onnxruntime-web/webgpu" $ort "onnxruntime-common" $ort)) | fingerprint }}
-{{ partial "topbar.html" . }}
+<!doctype html>
+<!--
+  The page `make serve` shows: the Lab's markup, lifted from the blog's Hugo
+  template (layouts/lab/page.html) and content file, with no site top bar or
+  footer. src/index.ts fills in the controls; without JavaScript the page
+  still reads, and says it needs it. shell.css stands in for the blog's
+  site.css (its custom properties, .btn and the prose column). Everything is
+  referenced by relative URL, so a build works under any path. No inline
+  script or style: the blog serves the Lab under a CSP without them.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG in your browser: the Lab</title>
+<meta name="description" content="Retrieval-augmented generation run end to end in your browser: embeddings find the passages, a small language model on WebGPU answers from them">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
 <main class="column lab-page">
 <article>
-{{- with .Params.post }}{{ with site.GetPage . }}
-<p class="mono lab-back"><a href="{{ .RelPermalink }}">← {{ .Title }}</a></p>
-{{- end }}{{ end }}
-<h1 class="post-title">{{ .Title }}</h1>
+<h1 class="post-title">RAG in your browser: the Lab</h1>
 <p class="lab-desktop">Best on a desktop. The Lab needs a GPU with WebGPU. On a phone, picking a folder doesn't work, so use the Hugging Face downloads in step 2 (about 670 MB in all, Wi-Fi recommended), and expect the model to need a GPU with shader-f16 and about 1 GB of free memory, which many phones lack.</p>
 <div class="prose">
-{{ .Content }}
+<p>Every stage of retrieval-augmented generation (RAG) runs here, in this tab: cutting your text into chunks, finding the chunks closest in meaning to your question with a small embedding model (all-MiniLM-L6-v2), putting them into a prompt, and a small language model (Qwen3 0.6B) writing the answer on your GPU. Nothing you paste leaves your browser.</p>
+<p>The two models load in step 2, one of two ways. Each has a button that downloads it from Hugging Face into this browser (579 MB and 91 MB), which is the only way on a phone. Or download them once with the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a> and pick their folders: the generator, about 600 MB,</p>
+<pre><code>hf download onnx-community/Qwen3-0.6B-ONNX --include "*.json" --include "onnx/model_q4f16*" --local-dir ~/Downloads/qwen3-0.6b</code></pre>
+<p>and the embedder, about 91 MB:</p>
+<pre><code>hf download Xenova/all-MiniLM-L6-v2 --include "*.json" --include "onnx/model.onnx" --local-dir ~/Downloads/all-minilm-l6-v2</code></pre>
 </div>
 <noscript><p class="lab-bad">The Lab runs in JavaScript, which is off in this browser.</p></noscript>
-<div class="lab" id="lab" data-ort-wasm="{{ $wasm.RelPermalink }}" data-ort-mjs="{{ $factory.RelPermalink }}">
+<div class="lab" id="lab">
 <section class="lab-step">
 <h2>1. Your GPU</h2>
 <p id="lab-gpu-status" class="lab-status">Checking for WebGPU…</p>
@@ -162,7 +149,7 @@
 </section>
 </div>
 </article>
-{{ partial "footer.html" . }}
 </main>
-<script type="module" src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>
-{{ end }}
+<script type="module" src="lab.js"></script>
+</body>
+</html>

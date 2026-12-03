@@ -1,4 +1,4 @@
-/* The Lab's own styles, linked after site.css by head/post-style.html. */
+/* The Lab's own styles. They use the host page's custom properties and .btn (shell.css stands in for the blog's site.css). */
 .lab-back { margin-bottom: 0.5rem; }
 .lab-help { margin: 0.5rem 0 1rem; }
 .lab-help summary { cursor: pointer; font-weight: 600; }

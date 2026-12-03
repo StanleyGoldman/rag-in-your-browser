@@ -3,11 +3,11 @@
 // text into chunks, embed them and the question, retrieve the closest
 // chunks by cosine, show the assembled prompt and stream the answer; then
 // answer the same question again with no retrieval, side by side. Both
-// models run on the one GPUDevice the Lab opens. Bundled with the vendored
-// Transformers.js by layouts/lab/page.html (js.Build, ESM). The page's
-// markup is that template's; this file only fills it in.
+// models run on the one GPUDevice the Lab opens. Bundled with Transformers.js
+// from npm into dist/lab.js by build.mjs (esbuild, ESM). The page's markup is
+// index.html's; this file only fills it in.
 
-import { env, pipeline, TextStreamer, type FeatureExtractionPipeline, type Message, type ProgressInfo, type TextGenerationPipeline } from "../vendor/transformers.web.js";
+import { env, pipeline, TextStreamer, type FeatureExtractionPipeline, type Message, type ProgressInfo, type TextGenerationPipeline } from "@huggingface/transformers";
 import { deviceDescriptor, pickAdapter, type GPU } from "./gpu";
 import {
   aloneReusable,
@@ -161,10 +161,13 @@ export async function mount(root: HTMLElement): Promise<void> {
   // Both models get this device: ORT's own pick could be a GPU without shader-f16.
   const session_options = { executionProviders: [{ name: "webgpu" as const, device }] };
 
-  // ---- the runtime: WASM from this page, models from the picked folders only ----
-  const wasm = root.dataset.ortWasm;
-  const mjs = root.dataset.ortMjs;
-  if (wasm && mjs) env.backends.onnx.wasm!.wasmPaths = { wasm, mjs };
+  // ---- the runtime: WASM from beside this script, models from the picked folders only ----
+  // build.mjs copies ONNX Runtime's pair into ort/ beside lab.js, the factory as .js since nginx has no type for .mjs.
+  // Without wasmPaths, Transformers.js loads them from cdn.jsdelivr.net.
+  env.backends.onnx.wasm!.wasmPaths = {
+    wasm: new URL("./ort/ort-wasm-simd-threaded.asyncify.wasm", import.meta.url).href,
+    mjs: new URL("./ort/ort-wasm-simd-threaded.asyncify.js", import.meta.url).href,
+  };
   env.useWasmCache = false; // it would turn the factory into a blob: URL
   env.allowRemoteModels = false;
   env.allowLocalModels = true;
@@ -175,7 +178,7 @@ export async function mount(root: HTMLElement): Promise<void> {
   const folders = new Map<string, Map<string, Blob>>();
   const networkFetch = globalThis.fetch.bind(globalThis);
   env.fetch = async (input, init) => {
-    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const url = typeof input === "string" ? input : input.href;
     for (const [name, files] of folders) {
       const path = modelPath(url, LOCAL_MODEL_PATH, name);
       if (path === null) continue;
@@ -316,7 +319,7 @@ export async function mount(root: HTMLElement): Promise<void> {
       try {
         await done(null);
         const model = await load(name, (p) => {
-          if (!p.file?.endsWith(".onnx")) return;
+          if (!("file" in p) || !p.file.endsWith(".onnx")) return;
           if (p.status === "progress" && p.total) {
             progress.max = p.total;
             progress.value = p.loaded ?? 0;
@@ -727,7 +730,7 @@ export async function mount(root: HTMLElement): Promise<void> {
   function embed(texts: string[]): Promise<Float32Array[]> {
     const run = embedQueue.then(async () => {
       const t = await embedder!(texts, { pooling: "mean", normalize: true });
-      return rows(t.data, t.dims[t.dims.length - 1]);
+      return rows(t.data as Float32Array, t.dims[t.dims.length - 1]); // the embedder outputs fp32
     });
     embedQueue = run.catch(() => undefined);
     return run;

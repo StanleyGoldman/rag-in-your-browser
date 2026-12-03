@@ -1,0 +1,18 @@
+{
+  // Type-checking only: esbuild (build.mjs) compiles the TypeScript and checks
+  // no types, so `make check` runs tsc first.
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "noFallthroughCasesInSwitch": true,
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["src", "vitest.config.ts"]
+}
