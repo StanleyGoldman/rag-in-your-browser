@@ -354,7 +354,6 @@ test("each model's row has a menu of the listed models; choosing one changes its
   await vi.waitFor(() => expect(button(r, /^Download · 274\.8 MB$/)).toHaveLength(1));
   expect(text(r)).toContain('hf download HuggingFaceTB/SmolLM2-360M-Instruct --revision a10cc1512eabd3dde888204e902eca88bddb4951 --include "*.json" --include "onnx/model_q4f16.onnx*" --local-dir ~/Downloads/smollm2-360m');
   expect(text(r)).not.toContain("hf download onnx-community/Qwen3-0.6B-ONNX");
-  expect(text(r)).toContain("HuggingFaceTB/SmolLM2-360M-Instruct and Xenova/all-MiniLM-L6-v2");
   // 274.8 MB and 91.1 MB.
   expect(text(r)).toContain("about 366 MB in all");
 });
@@ -514,4 +513,23 @@ test("under each menu, a blurb says what the chosen model is and how big", async
   expect(about("gen")).toMatch(/^1 billion parameters\. .*Google/);
   choose(r, "emb", "nomic-embed-v1.5");
   expect(about("emb")).toMatch(/^137 million parameters\. .*Nomic/);
+});
+
+const HUB_HINT =
+  "Recommended: download both from Hugging Face. Nothing downloads until you press a button. Each model comes from huggingface.co at a fixed version, and the large files from its CDN (hf.co), which sees your IP address as with any download. Each model you download stays in this browser until you press its Remove, so switching back to it doesn't download it again.";
+
+test("stage 1's download hint says where the files come from once, for any model, without repo names", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const hint = () => text(r.querySelector(".lab-models > .lab-hint")!).trim();
+  expect(hint()).toBe(HUB_HINT);
+  choose(r, "gen", "gemma3-1b");
+  expect(hint()).toBe(HUB_HINT);
+});
+
+test("the download hint adds the memory warning for the chosen generator on a device that reports little memory", async () => {
+  const r = await mounted(fakeRuntime({ deviceMemory: 2 }).runtime);
+  const hint = () => text(r.querySelector(".lab-models > .lab-hint")!).trim();
+  expect(hint()).toBe(`${HUB_HINT} This device reports 2 GB of memory. The download may finish but the load fail: the generator needs about 1 GB free for the GPU.`);
+  choose(r, "gen", "gemma3-1b");
+  expect(hint()).toMatch(/needs about 1\.5 GB free/);
 });

@@ -87,7 +87,7 @@ ${stage(
 </details>
 </div>
 <div class="lab-models lab-well">
-<p class="lab-hint"><strong>Recommended: download both from Hugging Face.</strong> <span id="lab-hub-about"></span> Nothing downloads until you press a button. The first model in each menu is the one the Lab was written with; the others are there to try. Each one you download is kept on its own, so switching back doesn't download it again.</p>
+<p class="lab-hint"><strong>Recommended: download both from Hugging Face.</strong> Nothing downloads until you press a button. Each model comes from huggingface.co at a fixed version, and the large files from its CDN (hf.co), which sees your IP address as with any download. Each model you download stays in this browser until you press its Remove, so switching back to it doesn't download it again. <span id="lab-memory-warning"></span></p>
 <ol class="lab-checklist">
 ${model("gen", GENERATORS, "The generator", "writes the answer")}
 ${model("emb", EMBEDDERS, "The embedder", "finds the passages")}

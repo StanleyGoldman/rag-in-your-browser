@@ -43,7 +43,6 @@ import {
   FOLDER_TEXTS,
   GENERATORS,
   hfCommand,
-  hubOf,
   matchCurated,
   memoryNeed,
   modelBlurb,
@@ -358,16 +357,9 @@ export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> 
     else if (sliderHint.textContent === SLIDERS_WAIT) updateSliders("overlap");
   };
 
-  /** Stage 1's words that depend on the chosen models: where the files come from, the download in all, and the memory the generator needs. */
+  /** Stage 1's words that depend on the chosen models: the memory warning, the download in all, and the memory the generator needs. */
   const showChosen = () => {
-    const [gen, emb] = [hubOf(chosen.generator), hubOf(chosen.embedder)];
-    const warning = memoryWarning(runtime.deviceMemory, chosen.generator);
-    // Both models come from the same place on the same terms: stage 1's panel says so once.
-    el<HTMLElement>(root, "lab-hub-about").textContent =
-      `Your browser fetches ${gen.repo} and ${emb.repo} from ${HUB_HOST}, each at a pinned commit (${gen.revision.slice(0, 7)} and ${emb.revision.slice(0, 7)}) so the files can't change under the Lab. ` +
-      `Hugging Face hands the large files to its CDN (hf.co), so it sees your IP address, as with any download. ` +
-      `They stay in this browser's storage for this site until you press Remove.` +
-      (warning ? ` ${warning}` : "");
+    el<HTMLElement>(root, "lab-memory-warning").textContent = memoryWarning(runtime.deviceMemory, chosen.generator) ?? "";
     for (const t of root.querySelectorAll(".lab-total")) t.textContent = aboutSize(modelSize(chosen.generator) + modelSize(chosen.embedder));
     for (const t of root.querySelectorAll(".lab-need")) t.textContent = `${memoryNeed(chosen.generator)} GB`;
   };
