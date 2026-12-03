@@ -102,9 +102,10 @@ function ticker(target: HTMLElement) {
 }
 
 /** Draws the Lab into `root`, replacing what's in it, and runs it on `runtime`. Resolves once the WebGPU check is done. */
-export async function mount(root: HTMLElement, runtime: Runtime): Promise<void> {
+export async function mount(root: HTMLElement, runtime: Runtime, html: string = LAB_HTML): Promise<void> {
+  // PROTOTYPE (prototype/lab-layout): `html` lets src/prototype/ draw the same ids in other layouts.
   root.classList.add("lab");
-  root.innerHTML = LAB_HTML;
+  root.innerHTML = html;
   showVersion(root, VERSION);
   const { store } = runtime;
   const gpuStatus = el<HTMLElement>(root, "lab-gpu-status");

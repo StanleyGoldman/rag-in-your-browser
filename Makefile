@@ -2,7 +2,7 @@
 # npm dependencies first when package-lock.json is newer than node_modules.
 
 .DEFAULT_GOAL := help
-.PHONY: help build serve check clean release
+.PHONY: help build serve check clean release prototype
 
 help: ## List the targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  make %-7s %s\n", $$1, $$2 }'
@@ -22,6 +22,9 @@ check: node_modules ## Type-check, run the tests, build, then check the output
 	npx vitest run
 	node build.mjs
 	node tools/check-dist.mjs dist
+
+prototype: node_modules ## PROTOTYPE: serve the full-width layout variants on http://localhost:8010/prototype.html
+	node build.mjs --serve --prototype
 
 clean: ## Remove dist/
 	rm -rf dist

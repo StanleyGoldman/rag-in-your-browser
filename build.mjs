@@ -79,12 +79,18 @@ const options = {
   define: { __LAB_VERSION__: JSON.stringify(labVersion(at("."), process.env)) },
   plugins: [onnxRuntime, copies],
 };
+// PROTOTYPE (prototype/lab-layout): `--prototype` adds the layout prototype (src/prototype/) and serves on 8010.
+const PROTOTYPE = process.argv.includes("--prototype");
+if (PROTOTYPE) {
+  options.entryPoints.push({ in: at("./src/prototype/main.ts"), out: "prototype" }, { in: at("./src/prototype/prototype.css"), out: "prototype" });
+  COPIES.push([at("./prototype.html"), "prototype.html"]);
+}
 await rm(OUT, { recursive: true, force: true });
 if (process.argv.includes("--serve")) {
   const ctx = await esbuild.context(options);
   await ctx.watch();
-  const { port } = await ctx.serve({ servedir: OUT, port: 8000 });
-  console.log(`The Lab: http://localhost:${port}/`);
+  const { port } = await ctx.serve({ servedir: OUT, port: PROTOTYPE ? 8010 : 8000 });
+  console.log(PROTOTYPE ? `PROTOTYPE: http://localhost:${port}/prototype.html?variant=A (B, C; ← and → switch)` : `The Lab: http://localhost:${port}/`);
 } else {
   await esbuild.build(options);
 }

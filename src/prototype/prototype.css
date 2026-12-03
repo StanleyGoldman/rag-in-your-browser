@@ -1,0 +1,109 @@
+/*
+  PROTOTYPE (prototype/lab-layout): the three full-width layouts and the
+  switcher. Colours only from the Lab's --lab-* properties. Throwaway.
+*/
+
+/* ---- shared ---- */
+.lab.pv-root { padding: 0; font-size: 15px; line-height: 1.55; min-height: 100vh; }
+.pv-root .lab-title { font-size: 20px; margin: 0; letter-spacing: 0; }
+.pv-root h2 { font-size: 17px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+.pv-root h3 { font-size: 15px; margin: 18px 0 6px; }
+.pv-root p, .pv-root ul, .pv-root ol { margin: 0 0 10px; }
+.pv-root .lab-step { margin: 0; }
+.pv-root .lab-hint { font-size: 13px; }
+.pv-root .lab-btn { min-height: 36px; font-size: 14px; padding: 0 14px; }
+.pv-root .lab-compare { width: auto; margin: 0; transform: none; }
+.pv-root .lab-map { margin: 0 0 8px; }
+.pv-root .lab-map figcaption { font-size: 12px; }
+.pv-root textarea { min-height: 12rem; }
+.pv-root .lab-version { margin: 8px 16px; }
+.pv-ask-row, .pv-root .lab-ask-row { display: flex; gap: 8px; }
+.pv-root .lab-ask-row input[type="text"] { flex: 1; width: auto; }
+.pv-n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: var(--lab-ink); color: var(--lab-surface); font-family: var(--lab-font-mono); font-size: 12px; font-weight: 500; flex: none; }
+.pv-bar { display: flex; align-items: center; gap: 16px; padding: 10px 20px; border-bottom: 1px solid var(--lab-rule); background: var(--lab-surface); position: sticky; top: 0; z-index: 5; }
+.pv-models-btn { margin-left: auto; gap: 6px; }
+.pv-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--lab-muted); }
+.pv-ready .pv-dot { background: var(--lab-good); }
+
+/* ---- the setup card every variant leads with (after AirOps) ---- */
+.pv-setup { box-sizing: border-box; max-width: 860px; margin: 24px auto; padding: 24px 28px; background: var(--lab-surface); border: 1px solid var(--lab-rule); border-radius: 12px; }
+.pv-setup-head h2 { font-size: 22px; margin-bottom: 4px; }
+.pv-gpu { margin: 14px 0; padding: 8px 12px; border-left: 3px solid var(--lab-rule); }
+.pv-gpu .lab-log { margin: 0; font-size: 12px; }
+.pv-gpu .lab-status { margin: 0; }
+.pv-checklist { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 12px; }
+.pv-item { border: 1px solid var(--lab-rule); border-radius: 10px; padding: 12px 16px; background: var(--lab-paper); }
+.pv-item h3 { margin: 0 0 6px; display: flex; gap: 10px; align-items: center; }
+.pv-item h3::before { content: ""; width: 16px; height: 16px; border-radius: 999px; border: 2px solid var(--lab-rule); flex: none; }
+.pv-item-done { border-color: var(--lab-good); }
+.pv-item-done h3::before { content: "✓"; border-color: var(--lab-good); background: var(--lab-good); color: var(--lab-surface); font-size: 11px; display: grid; place-items: center; }
+.pv-item .lab-hub { border: 0; padding: 0; margin: 0; }
+.pv-item .lab-or { font-size: 12px; color: var(--lab-ink-soft); }
+.pv-item .lab-status { margin: 0 0 4px; font-size: 14px; }
+.pv-item .lab-folder { font-size: 13px; margin: 4px 0 0; }
+.pv-more { font-size: 13px; margin-top: 8px; }
+.pv-setup-done { display: none; margin: 12px 0 0; }
+.pv-ready .pv-setup-done { display: block; }
+
+/* ---- A: stage columns, answers below (Braintrust) ---- */
+.pv-root-a .pv-setup { display: block; }
+.pv-root-a.pv-ready:not(.pv-setup-open) .pv-setup { display: none; }
+.pv-root-a:not(.pv-ready) .pv-work { opacity: 0.55; }
+.pv-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--lab-rule); }
+.pv-col { padding: 16px 20px; border-right: 1px solid var(--lab-rule); min-width: 0; }
+.pv-col:last-child { border-right: 0; }
+.pv-col .lab-retrieved, .pv-col #lab-retrieved { font-size: 12px; }
+.pv-results { padding: 16px 20px 80px; background: var(--lab-surface); }
+.pv-results .lab-compare { grid-template-columns: 1fr 1fr; }
+.pv-root-a .lab-prompt-out { max-height: 16rem; overflow-y: auto; }
+@media (max-width: 1000px) { .pv-cols, .pv-results .lab-compare { grid-template-columns: 1fr; } .pv-col { border-right: 0; border-bottom: 1px solid var(--lab-rule); } }
+
+/* ---- B: controls rail, answers fill the right (Mistral + AI Studio) ---- */
+.pv-root-b { height: 100vh; overflow: hidden; }
+.pv-b { display: grid; grid-template-columns: minmax(320px, 400px) 1fr; height: 100vh; }
+.pv-rail { overflow-y: auto; border-right: 1px solid var(--lab-rule); background: var(--lab-surface); padding: 0 18px 80px; }
+.pv-rail-head { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; background: var(--lab-surface); padding: 12px 0; border-bottom: 1px solid var(--lab-rule); margin-bottom: 12px; z-index: 2; }
+.pv-rail-head .lab-title { font-size: 16px; }
+.pv-rail > p { font-size: 13px; color: var(--lab-ink-soft); }
+.pv-group { padding: 14px 0; border-top: 1px solid var(--lab-rule); }
+.pv-rail textarea { min-height: 8rem; }
+.pv-rail .lab-slider input[type="range"] { width: 100%; }
+.pv-rail #lab-retrieved { font-size: 12px; }
+.pv-stage { display: grid; grid-template-rows: 1fr auto; min-width: 0; height: 100vh; }
+.pv-stage > .pv-setup { grid-row: 1; overflow-y: auto; margin: 24px; align-self: start; max-height: calc(100% - 48px); }
+.pv-root-b.pv-ready:not(.pv-setup-open) .pv-stage > .pv-setup { display: none; }
+.pv-answers { grid-row: 1; overflow-y: auto; padding: 18px 24px; min-height: 0; }
+.pv-root-b:not(.pv-ready) .pv-answers, .pv-root-b.pv-setup-open .pv-answers { display: none; }
+.pv-answers-head h3 { margin-top: 0; }
+.pv-answers .lab-compare { grid-template-columns: 1fr 1fr; }
+.pv-answers .lab-out { min-height: 10rem; }
+.pv-askbar { grid-row: 2; border-top: 1px solid var(--lab-rule); background: var(--lab-surface); padding: 12px 24px 60px; }
+.pv-askbar p { margin: 0 0 4px; }
+@media (max-width: 900px) { .pv-root-b { height: auto; overflow: visible; } .pv-b { grid-template-columns: 1fr; height: auto; } .pv-stage { height: auto; } .pv-answers .lab-compare { grid-template-columns: 1fr; } }
+
+/* ---- C: numbered stages on a sideways strip (Navattic) ---- */
+.pv-root-c { height: 100vh; overflow: hidden; }
+.pv-c { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+.pv-c .pv-bar { flex-wrap: wrap; position: static; }
+.pv-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pv-pill { display: inline-flex; gap: 6px; align-items: center; text-decoration: none; font-size: 13px; padding: 4px 10px 4px 4px; border: 1px solid var(--lab-rule); border-radius: 999px; background: var(--lab-paper); }
+.pv-ready .pv-pill:first-child .pv-n { background: var(--lab-good); }
+.pv-strip { display: flex; gap: 14px; overflow-x: auto; padding: 14px 14px 70px; scroll-snap-type: x proximity; scroll-padding: 14px; min-height: 0; }
+.pv-stage-col { flex: 0 0 360px; scroll-snap-align: start; overflow-y: auto; background: var(--lab-surface); border: 1px solid var(--lab-rule); border-radius: 10px; padding: 14px 16px; }
+.pv-stage-col > h2 { position: sticky; top: -14px; background: var(--lab-surface); padding: 4px 0 8px; margin-top: -4px; z-index: 1; }
+.pv-stage-models { flex-basis: 520px; }
+.pv-stage-models .pv-setup { margin: 0; padding: 0; border: 0; }
+.pv-stage-models .pv-setup-head h2 { display: none; }
+.pv-root-c .pv-setup-done { display: none; }
+#pv-stage-5, #pv-stage-6 { flex-basis: 440px; }
+.pv-c textarea { min-height: 16rem; }
+.pv-c .lab-slider input[type="range"] { width: 100%; }
+
+/* B and C fill the window exactly: the version line floats in a corner instead of adding height. */
+.pv-root-b .lab-version, .pv-root-c .lab-version { position: fixed; left: 0; bottom: 0; margin: 4px 8px; }
+
+/* ---- the switcher: not part of any design ---- */
+.pv-switcher { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 100; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 999px; background: var(--lab-ink); color: var(--lab-surface); font: 13px/1.2 var(--lab-font-mono); box-shadow: 0 4px 18px var(--lab-muted); white-space: nowrap; }
+.pv-switcher button { font: inherit; color: inherit; background: transparent; border: 1px solid var(--lab-ink-soft); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.pv-switcher button:hover { border-color: var(--lab-surface); }
+.pv-switcher strong { color: var(--lab-accent-border); }
