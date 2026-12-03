@@ -50,7 +50,7 @@ The Lab needs WebGPU and a real GPU with the `shader-f16` feature. It checks bot
 
 - **Chrome and Edge on Windows and macOS** have WebGPU on already.
 - **Chrome on Linux:** open `chrome://flags`, set both **Unsafe WebGPU Support** (`#enable-unsafe-webgpu`) and **Vulkan** (`#enable-vulkan`) to Enabled, and press Relaunch.
-- **Firefox on Linux:** open `about:config`, set `dom.webgpu.enabled` to `true`, then quit Firefox fully and start it again. The Lab hasn't been tried all the way through in Firefox yet.
+- **Firefox on Linux:** open `about:config`, set `dom.webgpu.enabled` to `true`, then quit Firefox fully and start it again.
 - **Phones:** best effort. The download works there, but the generator needs a GPU with `shader-f16` and about 1 GB of free memory, which many phones lack.
 
 The same help is on the Lab's page, in stage 1, Models.

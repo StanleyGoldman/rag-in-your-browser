@@ -109,7 +109,7 @@ ${stage(
 <p>Chrome and Edge on Windows and macOS have WebGPU on already. On Linux it's behind settings, and a browser can report WebGPU as on while giving pages no GPU. This is what got the Lab running on my Linux laptop with an Intel GPU:</p>
 <ul>
 <li><strong>Chrome on Linux:</strong> open <code>chrome://flags</code>, set both <strong>Unsafe WebGPU Support</strong> (<code>#enable-unsafe-webgpu</code>) and <strong>Vulkan</strong> (<code>#enable-vulkan</code>) to Enabled, and press Relaunch.</li>
-<li><strong>Firefox on Linux:</strong> open <code>about:config</code>, set <code>dom.webgpu.enabled</code> to <code>true</code>, then quit Firefox fully and start it again. The Lab hasn't been tried all the way through in Firefox yet.</li>
+<li><strong>Firefox on Linux:</strong> open <code>about:config</code>, set <code>dom.webgpu.enabled</code> to <code>true</code>, then quit Firefox fully and start it again.</li>
 </ul>
 <p>After a change, reload this page. The line above should say WebGPU is ready, and list a GPU with shader-f16.</p>
 </details>
