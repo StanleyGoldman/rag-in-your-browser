@@ -1,5 +1,22 @@
 [
   {
+    "slug": "grand-theft-auto-vi", "title": "Grand Theft Auto VI",
+    "questions": [
+      "What was the launch price of Grand Theft Auto VI?",
+      "Who plays Lucia Caminos in Grand Theft Auto VI?",
+      "What Metacritic score did Grand Theft Auto VI receive?"
+    ],
+    "sections": [
+      { "file": "gameplay.md", "title": "Gameplay", "headings": ["Gameplay"] },
+      { "file": "setting.md", "title": "Setting", "headings": ["Setting"] },
+      { "file": "characters.md", "title": "Characters", "headings": ["Characters"] },
+      { "file": "development.md", "title": "Development and leaks", "headings": ["Development", "Leaks"] },
+      { "file": "release.md", "title": "Release and promotion", "headings": ["Release", "Promotion"] },
+      { "file": "sales.md", "title": "Sales", "headings": ["Sales"] },
+      { "file": "critical-response.md", "title": "Critical response", "headings": ["Critical response"] }
+    ]
+  },
+  {
     "slug": "artemis-ii", "title": "Artemis II",
     "questions": [
       "How far from Earth did Artemis II travel?",
@@ -131,23 +148,6 @@
       { "file": "development.md", "title": "Development", "headings": ["Development"] },
       { "file": "animation.md", "title": "Animation", "headings": ["Animation"] },
       { "file": "box-office.md", "title": "Box office", "headings": ["Box office"] },
-      { "file": "critical-response.md", "title": "Critical response", "headings": ["Critical response"] }
-    ]
-  },
-  {
-    "slug": "grand-theft-auto-vi", "title": "Grand Theft Auto VI",
-    "questions": [
-      "What was the launch price of Grand Theft Auto VI?",
-      "Who plays Lucia Caminos in Grand Theft Auto VI?",
-      "What Metacritic score did Grand Theft Auto VI receive?"
-    ],
-    "sections": [
-      { "file": "gameplay.md", "title": "Gameplay", "headings": ["Gameplay"] },
-      { "file": "setting.md", "title": "Setting", "headings": ["Setting"] },
-      { "file": "characters.md", "title": "Characters", "headings": ["Characters"] },
-      { "file": "development.md", "title": "Development and leaks", "headings": ["Development", "Leaks"] },
-      { "file": "release.md", "title": "Release and promotion", "headings": ["Release", "Promotion"] },
-      { "file": "sales.md", "title": "Sales", "headings": ["Sales"] },
       { "file": "critical-response.md", "title": "Critical response", "headings": ["Critical response"] }
     ]
   },
