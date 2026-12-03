@@ -991,3 +991,20 @@ test("the download hint adds the memory warning for the chosen generator on a de
   choose(r, "gen", "gemma3-1b");
   expect(hint()).toMatch(/needs about 1\.5 GB free/);
 });
+
+test("closing What this is keeps it closed on the next visit, and opening it again undoes that", async () => {
+  const intro = (r: HTMLElement) => r.querySelector<HTMLDetailsElement>("details.lab-intro")!;
+  const set = (r: HTMLElement, open: boolean) => {
+    intro(r).open = open;
+    intro(r).dispatchEvent(new Event("toggle"));
+  };
+  const first = await mounted(fakeRuntime().runtime);
+  expect(intro(first).open).toBe(true);
+  set(first, false);
+  first.remove();
+  const second = await mounted(fakeRuntime().runtime);
+  expect(intro(second).open).toBe(false);
+  set(second, true);
+  second.remove();
+  expect(intro(await mounted(fakeRuntime().runtime)).open).toBe(true);
+});

@@ -104,6 +104,25 @@ function remember(kind: Model, id: string): void {
   }
 }
 
+/** Where it is kept that the reader closed the "What this is" fold. */
+const INTRO_KEY = "rag-in-your-browser:intro-closed";
+/** Whether the reader closed the fold on an earlier visit. Storage can be off: then the fold starts open. */
+function introClosed(): boolean {
+  try {
+    return localStorage.getItem(INTRO_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function rememberIntro(closed: boolean): void {
+  try {
+    if (closed) localStorage.setItem(INTRO_KEY, "1");
+    else localStorage.removeItem(INTRO_KEY);
+  } catch {
+    // Not kept: the next visit starts with the fold open.
+  }
+}
+
 function el<T extends HTMLElement>(root: ParentNode, id: string): T {
   const found = root.querySelector<T>(`#${id}`);
   if (!found) throw new Error(`The Lab's markup has no #${id}`);
@@ -168,6 +187,12 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
     }
   });
   el(root, "lab-about").addEventListener("toggle", () => (aboutCopy.textContent = "Copy"));
+  // The "What this is" fold starts open; once the reader closes it, it stays closed on later visits, until they open it again.
+  const intro = root.querySelector<HTMLDetailsElement>("details.lab-intro");
+  if (intro) {
+    if (introClosed()) intro.open = false;
+    intro.addEventListener("toggle", () => rememberIntro(!intro.open));
+  }
   const { store } = runtime;
   const gpuStatus = el<HTMLElement>(root, "lab-gpu-status");
   const gpuTried = el<HTMLElement>(root, "lab-gpu-tried");
