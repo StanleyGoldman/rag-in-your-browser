@@ -273,7 +273,6 @@
 .lab-map svg text { pointer-events: none; }
 .lab-map-frame { fill: var(--lab-surface); stroke: var(--lab-rule); }
 .lab-map-grid line { stroke: var(--lab-rule); stroke-opacity: 0.45; stroke-width: 0.6; }
-.lab-map-axis { font-family: var(--lab-font-mono); font-size: 10px; fill: var(--lab-muted); letter-spacing: 0.04em; }
 .lab-relief { stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .lab-relief-0 { --lab-relief: var(--lab-file-1); fill-opacity: 0.035; stroke-opacity: 0.55; stroke-width: 0.8; }
 .lab-relief-1 { --lab-relief: color-mix(in lab, var(--lab-file-1), var(--lab-file-3) 25%); fill-opacity: 0.04; stroke-opacity: 0.6; stroke-width: 0.9; }
@@ -298,6 +297,29 @@
 .lab-map-label { font-family: var(--lab-font-mono); font-size: 10px; fill: var(--lab-muted); paint-order: stroke; stroke: var(--lab-surface); stroke-width: 3px; }
 .lab-map-label-top { fill: var(--lab-accent-deep); font-weight: 600; font-size: 12px; }
 .lab-map-label.lab-lit { fill: var(--lab-accent-deep); }
+/*
+  The map's areas (map.ts, areas.ts): place names on the crowded areas; a
+  hovered area outlined, the dots outside it faded, and its name and facts in
+  place of the place name it holds; a hovered dot's card; a file lit from the
+  key under the map.
+*/
+.lab-map-name { font-family: var(--lab-font-sans); font-size: 12px; font-style: italic; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; fill: var(--lab-accent-deep); fill-opacity: 0.85; paint-order: stroke; stroke: var(--lab-surface); stroke-width: 4px; }
+.lab-map-name-hidden { display: none; }
+.lab-map-area-ring { fill: var(--lab-accent); fill-opacity: 0.12; stroke: var(--lab-accent-deep); stroke-width: 2; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
+.lab-map-area-name { font-family: var(--lab-font-sans); font-size: 13px; font-weight: 700; fill: var(--lab-accent-deep); paint-order: stroke; stroke: var(--lab-surface); stroke-width: 4px; }
+.lab-map-area-sub { font-size: 10px; font-weight: 500; fill: var(--lab-ink-soft); }
+.lab-map-has-area .lab-pt:not(.lab-in-area) .lab-map-dot { fill-opacity: 0.15; }
+.lab-map-has-file .lab-pt:not(.lab-file-lit) .lab-map-dot { fill-opacity: 0.12; }
+.lab-pt.lab-file-lit .lab-map-dot { r: 5.5px; }
+.lab-pt.lab-file-lit .lab-map-ring { stroke: var(--lab-dot, var(--lab-accent)); stroke-opacity: 0.8; }
+.lab-map-card foreignObject, .lab-map svg foreignObject { overflow: visible; pointer-events: none; }
+.lab-map-card-box { display: flex; flex-direction: column; justify-content: flex-start; height: 100%; }
+.lab-map-card-box.lab-map-card-up { justify-content: flex-end; }
+.lab-map-card { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--lab-rule); border-left: 3px solid var(--lab-dot, var(--lab-accent)); border-radius: 6px; background: var(--lab-surface); box-shadow: 0 4px 14px color-mix(in srgb, var(--lab-ink) 15%, transparent); font-family: var(--lab-font-sans); font-size: 13px; line-height: 1.35; color: var(--lab-ink); }
+.lab-map-card .lab-swatch { width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
+.lab-map-card-gist { font-style: italic; color: var(--lab-ink-soft); }
+.lab-map-card-top { color: var(--lab-question); font-weight: 500; }
+.lab-map-card-muted { color: var(--lab-muted); }
 .lab-map-q { fill: var(--lab-question); stroke: var(--lab-surface); stroke-width: 1.5; }
 .lab-map-qlabel { font-family: var(--lab-font-mono); font-size: 9px; font-weight: 600; fill: var(--lab-surface); }
 
@@ -388,7 +410,12 @@
 .lab-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 .lab-samples .lab-hint { margin: 6px 0 0; }
 .lab-files #lab-file-status { margin: 8px 0; }
-.lab-prompts { margin: 0 0 8px; padding-left: 1.2rem; font-size: 0.9em; color: var(--lab-ink-soft); }
+.lab-prompts { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+/* A sample's questions: a numbered row each, with its Ask button at the end. */
+.lab-prompts li { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border: 1px solid var(--lab-accent-border); border-radius: 999px; background: var(--lab-accent-wash); color: var(--lab-ink); font-weight: 500; }
+.lab-prompt-n { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--lab-accent); color: var(--lab-surface); font-size: 11px; }
+.lab-prompt-text { flex: 1; min-width: 0; }
+.lab .lab-prompt-ask { flex: none; height: 24px; min-height: 0; padding: 0 10px; border-radius: 999px; font-size: 12px; }
 .lab-gist-row { margin-top: 8px; }
 .lab-gist-row input[type="text"] { flex: 1; width: auto; min-width: 12rem; }
 .lab-docs { margin: 0; padding: 0; list-style: none; max-height: 16rem; overflow-y: auto; border-top: 1px solid var(--lab-rule); }
@@ -429,7 +456,10 @@
 .lab-map-files .lab-pt-top .lab-map-dot { stroke: var(--lab-accent-deep); stroke-width: 2.5; }
 .lab-map-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--lab-size-small); color: var(--lab-ink-soft); }
 .lab-map-legend:empty { display: none; }
-.lab-map-legend li { display: flex; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+.lab-map-legend li { display: flex; align-items: center; min-width: 0; overflow-wrap: anywhere; padding: 2px 6px; border-radius: 4px; transition: opacity 120ms, background 120ms; }
+/* Hovering a file in the key (or one of its dots) lights it and fades the other files. */
+.lab-map-legend.lab-key-has-lit li:not(.lab-key-lit) { opacity: 0.45; }
+.lab-map-legend li.lab-key-lit { background: var(--lab-code-wash); color: var(--lab-ink); }
 .lab-map-legend .lab-swatch { margin-right: 6px; }
 
 /* Zooming the map: buttons above it. The map's cursor and touch rules are with its look, above. */

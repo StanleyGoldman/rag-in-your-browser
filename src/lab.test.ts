@@ -338,8 +338,14 @@ test("files: a sample is a pinned gist, which replaces the files and lists its d
   expect(listed(r)).toHaveLength(1);
   expect(fetched).toContain(`https://api.github.com/gists/${TEST_GISTS[0].id}/${TEST_GISTS[0].revision}`);
   expect(text(r.querySelector("#lab-file-status")!)).toBe('Using the sample "Harbor Point lighthouse", one file. A made-up lighthouse. Questions to try:');
-  const prompts = () => [...r.querySelectorAll("#lab-sample-prompts li")].map(text);
+  const prompts = () => [...r.querySelectorAll("#lab-sample-prompts .lab-prompt-text")].map(text);
   expect(prompts()).toEqual(["When did the storm wreck the boat shed?", "Who was the first keeper of the Harbor Point lighthouse?"]);
+  // Each is a numbered row that ends with its own Ask button.
+  expect([...r.querySelectorAll("#lab-sample-prompts .lab-prompt-n")].map(text)).toEqual(["1", "2"]);
+  expect([...r.querySelectorAll("#lab-sample-prompts .lab-prompt-ask")].map((b) => b.getAttribute("aria-label"))).toEqual([
+    'Ask "When did the storm wreck the boat shed?"',
+    'Ask "Who was the first keeper of the Harbor Point lighthouse?"',
+  ]);
 
   await useSample(r, 1);
   // A gist holds no folders: the files sit flat in a folder named for the sample.
@@ -459,10 +465,26 @@ test("the map colours each dot by its file, with a key, once there's more than o
     [...r.querySelectorAll<HTMLElement>(".lab-doc-pick")].map((b) => [b.title.split("/").pop(), b.querySelector(".lab-swatch")!.classList[1]]),
   );
   expect(new Set(listClass.values()).size).toBe(5);
-  for (const g of r.querySelectorAll("#lab-map .lab-pt")) {
-    const file = g.querySelector("title")!.textContent!.match(/\/([\w.]+) ¶/)![1];
-    expect(g.classList).toContain(listClass.get(file));
-  }
+  const fileOf = (g: Element) => text(r.querySelector(`.lab-panel[data-i="${g.getAttribute("data-i")}"] .lab-panel-meta`)!).match(/([\w.]+) · ¶/)![1];
+  for (const g of r.querySelectorAll("#lab-map .lab-pt")) expect(g.classList).toContain(listClass.get(fileOf(g)));
+
+  // Hovering a file in the key lights its dots and fades the other files in the key.
+  const svg = r.querySelector("#lab-map")!;
+  const key = [...r.querySelectorAll("#lab-map-legend li")].find((li) => text(li) === "plots.md")!;
+  key.dispatchEvent(new Event("pointerover", { bubbles: true }));
+  expect(svg.classList.contains("lab-map-has-file")).toBe(true);
+  const lit = [...svg.querySelectorAll(".lab-pt.lab-file-lit")];
+  expect(lit.length).toBeGreaterThan(0);
+  expect(new Set(lit.map(fileOf))).toEqual(new Set(["plots.md"]));
+  expect([...r.querySelectorAll("#lab-map-legend li.lab-key-lit")].map(text)).toEqual(["plots.md"]);
+  r.querySelector("#lab-map-legend")!.dispatchEvent(new Event("pointerleave"));
+  expect(svg.classList.contains("lab-map-has-file")).toBe(false);
+  expect(svg.querySelectorAll(".lab-file-lit")).toHaveLength(0);
+
+  // Hovering a dot lights its file in the key.
+  const dot = svg.querySelector(".lab-pt")!;
+  dot.querySelector(".lab-map-hit")!.dispatchEvent(new Event("pointerover", { bubbles: true }));
+  expect([...r.querySelectorAll("#lab-map-legend li.lab-key-lit")].map(text)).toEqual([fileOf(dot)]);
 });
 
 /** The Lab with both models loaded and the one-file sample in: an embedder whose vectors differ, so the map has spread. */
@@ -484,7 +506,7 @@ async function withSample(): Promise<HTMLElement> {
 }
 const askIt = async (r: HTMLElement, q: string) => {
   typeInto(r.querySelector<HTMLInputElement>("#lab-question")!, q);
-  button(r, /^Ask$/)[0].click();
+  r.querySelector<HTMLButtonElement>("#lab-ask")!.click();
   await vi.waitFor(() => expect(r.querySelectorAll(".lab-panel-top")).toHaveLength(3));
   await vi.waitFor(() => expect(r.querySelector<HTMLButtonElement>("#lab-ask")!.disabled).toBe(false));
 };
@@ -605,6 +627,33 @@ test("at zoom 1 the map's frame is a margin around the outer contour rings, not 
   const settled = rings();
   await new Promise((done) => setTimeout(done, 300));
   expect(rings()).toEqual(settled);
+});
+
+test("the map has no axes, and a hovered dot shows a card of where it sits in place of a tooltip", async () => {
+  const r = await withSample();
+  await askIt(r, "When did the storm wreck the boat shed?");
+  const svg = r.querySelector("#lab-map")!;
+  expect(svg.querySelectorAll(".lab-map-axis, title")).toHaveLength(1); // only the question's ◆ keeps its title
+  expect(svg.querySelector(".lab-map-question title")).not.toBeNull();
+
+  const top = svg.querySelector(".lab-pt-top")!;
+  top.querySelector(".lab-map-hit")!.dispatchEvent(new Event("pointermove", { bubbles: true }));
+  const card = svg.querySelector(".lab-map-card foreignObject .lab-map-card")!;
+  const i = Number(top.getAttribute("data-i"));
+  expect(text(card)).toContain(`Chunk ${i + 1}`);
+  expect(text(card)).toMatch(/Nearest on the map: \d+, \d+, \d+\./);
+  expect(text(card)).toMatch(/Retrieved, #[123]: its score and text are in step 4\./);
+
+  svg.dispatchEvent(new Event("pointerleave"));
+  expect(svg.querySelector(".lab-map-card foreignObject")).toBeNull();
+});
+
+test("a sample question's Ask puts it in step 4 and asks it", async () => {
+  const r = await withSample();
+  r.querySelector<HTMLButtonElement>("#lab-sample-prompts .lab-prompt-ask")!.click();
+  expect(r.querySelector<HTMLInputElement>("#lab-question")!.value).toBe("When did the storm wreck the boat shed?");
+  await vi.waitFor(() => expect(r.querySelectorAll(".lab-panel-top")).toHaveLength(3));
+  await vi.waitFor(() => expect(r.querySelector("#lab-map .lab-map-question g")).not.toBeNull());
 });
 
 test("Clear empties the question and takes it off the map and the panels, and waits while there's nothing to clear", async () => {
@@ -806,7 +855,7 @@ test("the embedder's labels go before the chunks and the question, and the map s
   expect(seen.every((t) => t.startsWith("passage: "))).toBe(true);
   await vi.waitFor(() => expect(text(r.querySelector("#lab-map-caption")!)).toContain("turns each chunk into 4 numbers"));
   typeInto(r.querySelector<HTMLInputElement>("#lab-question")!, "Who kept the light?");
-  button(r, /^Ask$/)[0].click();
+  r.querySelector<HTMLButtonElement>("#lab-ask")!.click();
   await vi.waitFor(() => expect(seen).toContain("query: Who kept the light?"));
 });
 
@@ -835,7 +884,7 @@ test("while the Lab answers, no model can be loaded, swapped or removed: that wo
   await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
   await useSample(r, 0);
   typeInto(r.querySelector<HTMLInputElement>("#lab-question")!, "Who kept the light?");
-  button(r, /^Ask$/)[0].click();
+  r.querySelector<HTMLButtonElement>("#lab-ask")!.click();
   await vi.waitFor(() => expect(text(r.querySelector("#lab-answer")!)).toBe("Partly"));
   const controls = (id: "gen" | "emb") => ["choice", "download", "remove", "folder"].map((c) => r.querySelector<HTMLInputElement>(`#lab-${id}-${c}`)!.disabled);
   expect([...controls("gen"), ...controls("emb")]).toEqual(Array(8).fill(true));
