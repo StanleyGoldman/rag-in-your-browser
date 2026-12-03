@@ -42,7 +42,11 @@ export function dots(svg: SVGSVGElement): Dot[] {
 export const qPoint = (svg: SVGSVGElement) => xy(svg.querySelector(".lab-map-question > g"));
 
 /** Each contour level's rings, parsed from the relief paths (map.ts writes them as M x,y L x,y … Z). */
+/** The contour rings, in the svg's own (on-screen) coordinates. The map draws them at zoom 1 under its zoom transform. */
 export function levels(svg: SVGSVGElement): Pt[][][] {
+  const g = svg.querySelector<SVGGElement>(".lab-map-relief");
+  const m = g?.transform.baseVal.consolidate()?.matrix;
+  const at = m ? ([x, y]: Pt): Pt => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f] : (p: Pt) => p;
   return [...svg.querySelectorAll<SVGPathElement>(".lab-map-relief path")].map((p) =>
     (p.getAttribute("d") ?? "")
       .split("M")
@@ -51,7 +55,7 @@ export function levels(svg: SVGSVGElement): Pt[][][] {
         s
           .replace(/Z/g, "")
           .split("L")
-          .map((q) => q.split(",").map(Number) as Pt),
+          .map((q) => at(q.split(",").map(Number) as Pt)),
       ),
   );
 }
