@@ -154,13 +154,17 @@ To put the Lab on a page of your own, see [`docs/embedding.md`](docs/embedding.m
 - `src/gpu.ts` picks the GPU, `src/store.ts` stores the downloaded models, `src/version.ts` shows the release the build was stamped with.
 - `src/events.ts`: the usage events the Lab fires for its host page. [`docs/events.md`](docs/events.md) lists them and their fields.
 
+## Making a change
+
+Changes reach `main` through pull requests. A ruleset on `main` blocks direct pushes, force pushes and deleting the branch. It also requires the `check` workflow (`.github/workflows/check.yml`, which runs `make check`) to pass on the pull request. No approving review is needed, so you can merge once `check` is green.
+
 ## Releasing
 
 ```sh
 make release VERSION=0.2.0
 ```
 
-It stops, changing nothing, unless you're on `main` with no uncommitted or untracked files, `main` is the same commit as `origin/main` (it fetches to check), `v0.2.0` is a new tag, and something is committed since the last release. Then it runs `make check`, tags `v0.2.0`, pushes the tag and creates a GitHub Release (with the `gh` CLI, signed in) whose notes list the commit subjects since the previous tag. Work lands as direct pushes to `main`, so GitHub's own generated notes, which list pull requests, would be empty.
+It stops, changing nothing, unless you're on `main` with no uncommitted or untracked files, `main` is the same commit as `origin/main` (it fetches to check), `v0.2.0` is a new tag, and something is committed since the last release. Then it runs `make check`, tags `v0.2.0`, pushes the tag and creates a GitHub Release (with the `gh` CLI, signed in) whose notes list the commit subjects since the previous tag.
 
 The blog runs a release by pinning its tag and building it from source.
 

@@ -4,7 +4,7 @@ The RAG in your browser Lab: retrieval-augmented generation run end to end in th
 
 ## Practices
 
-- Push straight to `main`: there is no ruleset and no pull request step. CI runs `make check` on each push.
+- Land every change through a pull request. A ruleset on `main` blocks direct pushes, force pushes and deleting `main`, and requires the `check` job (`make check` in CI) to pass. No approving review is required, so merge once `check` is green.
 - Run `make check` before each push.
 
 ## Agent skills

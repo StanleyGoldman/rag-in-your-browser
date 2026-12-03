@@ -11,4 +11,4 @@ This repo's issues live in **`StanleyGoldman/stanprogram`**, the blog the Lab is
 
 ## Closing an issue
 
-Work here lands as direct pushes to `main`, so no pull request carries `Closes #n`. Close a ticket from the commit that finishes it: write `Closes StanleyGoldman/stanprogram#<n>` in the commit message, in full, since a bare `#<n>` names an issue in this repo. GitHub closes it when the commit reaches `main`. A commit that only touches a ticket names it without the keyword (`Part of StanleyGoldman/stanprogram#<n>`), or the push closes it early.
+Work here lands through pull requests. Close a ticket from the pull request that finishes it: write `Closes StanleyGoldman/stanprogram#<n>` in the pull request description (or in a commit message), in full, since a bare `#<n>` names an issue in this repo. GitHub closes it when the pull request merges into `main`. A pull request that only touches a ticket names it without the keyword (`Part of StanleyGoldman/stanprogram#<n>`), or the merge closes it early.

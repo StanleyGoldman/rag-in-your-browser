@@ -1,6 +1,9 @@
-# Runs `make check` (type-check, tests, build) on every push to main.
+# Runs `make check` (type-check, tests, build) on every pull request and on
+# every push to main. The ruleset on main requires this `check` job to pass
+# before a pull request can merge.
 name: check
 on:
+  pull_request:
   push:
     branches: [main]
 permissions:
