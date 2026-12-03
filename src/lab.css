@@ -102,10 +102,32 @@
   column, at most 40% of the height, and scrolls on its own.
 */
 .lab-bar { padding: 10px 16px; border-bottom: 1px solid var(--lab-rule); background: var(--lab-surface); }
-.lab-bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+/* The right padding keeps the title and the pills clear of the About button in the corner. */
+.lab-bar-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-right: 40px; }
 .lab-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .lab-pill + .lab-pill { padding-left: 8px; }
 .lab-pill + .lab-pill::before { content: "→"; order: -1; margin: 0 2px 0 -2px; color: var(--lab-muted); }
+/*
+  The "i" in the row's top right corner opens the About card: the build's
+  version, a button that copies it, and a link to that build on GitHub. The
+  card is a popover, so a click outside it or Esc closes it. It hangs under
+  the button's right edge where the browser has anchor positioning, and sits
+  in the middle of the window (the browser's own place for a popover) where
+  it doesn't. The button is out of the row's flow, so it never takes a line
+  of its own when the pills wrap.
+*/
+.lab-about-btn { position: absolute; top: 0; right: 0; width: 28px; height: 28px; padding: 0; border: 1px solid var(--lab-rule); border-radius: 999px; background: var(--lab-paper); color: var(--lab-ink-soft); font-family: var(--lab-font-mono); font-size: 13px; font-style: italic; cursor: pointer; anchor-name: --lab-about-btn; }
+.lab-about-btn:hover { border-color: var(--lab-accent); background: var(--lab-accent-wash); color: var(--lab-accent-deep); }
+@media (pointer: coarse) { .lab-bar-row { padding-right: 56px; } .lab-about-btn { width: 44px; height: 44px; } }
+.lab-about { box-sizing: border-box; width: max-content; max-width: min(400px, calc(100vw - 32px)); padding: 12px 14px; border: 1px solid var(--lab-rule); border-radius: 10px; background: var(--lab-surface); color: var(--lab-ink); font-family: var(--lab-font-sans); font-size: var(--lab-size-small); line-height: 1.5; }
+.lab-about p { margin: 0 0 6px; }
+.lab-about p:last-child { margin: 0; }
+/* Two classes, to outrank .lab-btn further down; a finger still gets its 44px. */
+.lab-about .lab-about-copy { min-height: 26px; margin-left: 6px; padding: 0 10px; font-size: 13px; }
+@media (pointer: coarse) { .lab-about .lab-about-copy { min-height: 44px; } }
+@supports (top: anchor(bottom)) {
+  .lab-about { position-anchor: --lab-about-btn; inset: auto; top: anchor(bottom); right: anchor(right); margin: 6px 0 0; }
+}
 .lab-intro { margin-top: 8px; }
 .lab-intro summary { cursor: pointer; font-size: var(--lab-size-small); color: var(--lab-ink-soft); }
 .lab-intro[open] summary { margin-bottom: 6px; }

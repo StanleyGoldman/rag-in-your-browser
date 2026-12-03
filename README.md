@@ -152,7 +152,7 @@ To put the Lab on a page of your own, see [`docs/embedding.md`](docs/embedding.m
 - `src/map.ts`: stage 3's map, drawn with D3. `src/panels.ts`: stage 4's chunk panels.
 - `src/test-gists.ts`: made-up texts for the tests, and two gists holding them that the fake runtime serves in place of GitHub.
 - `src/gpu-memory.ts` counts the GPU memory the Lab is using, for stage 1's gauge.
-- `src/gpu.ts` picks the GPU, `src/store.ts` stores the downloaded models, `src/version.ts` shows the release the build was stamped with.
+- `src/gpu.ts` picks the GPU, `src/store.ts` stores the downloaded models, `src/version.ts` holds the release the build was stamped with.
 - `src/events.ts`: the usage events the Lab fires for its host page. [`docs/events.md`](docs/events.md) lists them and their fields.
 
 ## Making a change
@@ -189,7 +189,7 @@ gh api -X POST repos/StanleyGoldman/rag-in-your-browser/environments/github-page
 
 ## Which version a build is
 
-The build stamps a version into `lab.js`, which every usage event carries (the Lab no longer shows it on the page). It comes from `git describe`: `0.2.0` in a clean checkout of tag `v0.2.0`, `0.2.0-3-g<commit>` three commits after it, the commit alone before the first release, `-dirty` with uncommitted changes, and `unknown` outside a git checkout. Set `LAB_VERSION` to override it, for a build from a source archive: `LAB_VERSION=0.2.0 make build`.
+The build stamps a version into `lab.js`, which every usage event carries. On the page, the round "i" button at the right of the header opens a card with the version, a button that copies it, and a link to that build on GitHub. It comes from `git describe`: `0.2.0` in a clean checkout of tag `v0.2.0`, `0.2.0-3-g<commit>` three commits after it, the commit alone before the first release, `-dirty` with uncommitted changes, and `unknown` outside a git checkout. Set `LAB_VERSION` to override it, for a build from a source archive: `LAB_VERSION=0.2.0 make build`.
 
 ## License
 

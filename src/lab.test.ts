@@ -72,8 +72,34 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   expect(text(r.querySelector("header .lab-title")!)).toBe("RAG in your browser");
   expect(text(r.querySelector("header .lab-intro")!)).toContain("This Lab runs retrieval-augmented generation (RAG) end to end in this tab.");
   expect(text(r.querySelector(".lab-step")!)).toContain("WebGPU is ready");
-  // No version line at the foot: the release rides on usage events only (src/version.ts).
+  // No version line on the page: the header's "i" opens a card that names it (src/version.ts; "dev" unstamped).
   expect(r.querySelector(".lab-version")).toBeNull();
+  const about = r.querySelector<HTMLButtonElement>("header .lab-bar-row > button[aria-label='About this Lab']")!;
+  const card = r.querySelector(`#${about.getAttribute("popovertarget")}`)!;
+  expect(card.hasAttribute("popover")).toBe(true);
+  expect(text(card)).toContain("Version dev Copy");
+  expect(card.querySelector("a")!.getAttribute("href")).toBe("https://github.com/StanleyGoldman/rag-in-your-browser");
+});
+
+test("the About card's Copy button puts the version on the clipboard, and selects it where there is no clipboard", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const copy = button(r, /^Copy$/)[0];
+  const writeText = vi.fn(async (_: string) => {});
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  try {
+    copy.click();
+    await vi.waitFor(() => expect(text(copy)).toBe("Copied"));
+    expect(writeText).toHaveBeenCalledWith("dev");
+    // Opening the card again puts the label back.
+    r.querySelector("#lab-about")!.dispatchEvent(new Event("toggle"));
+    expect(text(copy)).toBe("Copy");
+    writeText.mockRejectedValue(new Error("refused"));
+    copy.click();
+    await vi.waitFor(() => expect(getSelection()!.toString()).toBe("dev"));
+    expect(text(copy)).toBe("Copy");
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 test("the drawn Lab has no inline styles and loads nothing by URL", async () => {
