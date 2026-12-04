@@ -139,6 +139,8 @@ Last, it runs the **pages** workflow on `main` and watches it until it deploys, 
 
 The blog runs a release by pinning its tag and building it from source.
 
+A second ruleset, **release tags**, keeps those pins steady: it blocks deleting a `v*` tag or moving it to another commit. Creating a new tag stays open, so `make release` works as before. To re-cut a release, turn the ruleset off in Settings → Rules → Rulesets, delete the Release and its tag (`gh release delete vx.y.z --cleanup-tag`), run `make release` again, then turn it back on.
+
 ## Publishing to GitHub Pages
 
 `.github/workflows/pages.yml` publishes the Lab to <https://stanleygoldman.github.io/rag-in-your-browser/> on every push to `main`, and when the **pages** workflow is run on `main`, by hand from the Actions tab or by `make release`. Its `build` job runs `make check` and uploads `dist/` only if that passes; its `deploy` job publishes the upload. The build fetches the full history and tags, so the published page shows its version: `1.1.0-3-g<commit>` after a push to `main` three commits past `v1.1.0`, and `1.1.0` once `v1.1.0` is released. The release publishes the same code that is already live, rebuilt so the page shows the release's version. The page always shows `main`'s version, so the next merge after a release makes it `1.1.0-1-g<commit>` again.
