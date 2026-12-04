@@ -300,11 +300,17 @@
 .lab-slider input[type="range"] { width: 100%; vertical-align: middle; }
 .lab-slider output { font-family: var(--lab-font-mono); }
 .lab h3.lab-first { margin-top: 0; }
-/* Under the map: the two sliders side by side, their notes across both. */
+/* Under the map: where the text is cut, then the two sliders side by side, their notes across both. */
 .lab-chunking { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
 .lab-chunking > :not(.lab-slider) { grid-column: 1 / -1; }
 .lab-chunking > h3 { margin-top: 0; }
 @container (max-width: 480px) { .lab-chunking { grid-template-columns: 1fr; } }
+.lab-cut { margin: 0; padding: 0; border: 0; min-width: 0; }
+.lab-cut legend { float: left; padding: 0; margin-right: 0.5rem; }
+.lab-cut label { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; }
+.lab-cut input[type="radio"] { margin: 0; accent-color: var(--lab-accent); }
+.lab-cut label:has(input:disabled) { color: var(--lab-muted); }
+.lab-topk-slider { max-width: 420px; }
 /*
   The map (map.ts), "Editorial": graph paper, contour lines where chunks
   crowd, coloured like a relief map (.lab-relief-0, sparse, to -8, crowded:
@@ -400,6 +406,7 @@
 .lab-panel-swatch { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 0; background: var(--lab-dot, var(--lab-ink-soft)); }
 .lab-panel-agree { color: var(--lab-good); }
 .lab-panel-disagree { color: var(--lab-accent-deep); }
+.lab-panel-heading { margin: 0; font-size: 12px; line-height: 1.4; font-weight: 600; color: var(--lab-ink-soft); overflow-wrap: anywhere; }
 .lab-panel-text { margin: 0; font-size: 13px; line-height: 1.45; color: var(--lab-ink); overflow-wrap: anywhere; }
 .lab-panels-rest .lab-panel-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; color: var(--lab-ink-soft); }
 .lab-panels-rest .lab-panel.lab-lit .lab-panel-text, .lab-panels-rest .lab-panel.lab-pinned .lab-panel-text { -webkit-line-clamp: unset; }

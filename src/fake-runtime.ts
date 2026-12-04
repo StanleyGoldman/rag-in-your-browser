@@ -23,7 +23,8 @@ export function fakeRuntime(over: Partial<Runtime> = {}) {
   /** Every URL the runtime was asked to fetch. */
   const fetched: string[] = [];
   const generator: Generator = {
-    promptText: () => "",
+    // The messages as plain text, so a test can read what the prompt held.
+    promptText: (messages) => messages.map((m) => m.content).join("\n\n"),
     countTokens: () => 0,
     generate: async (_messages, on) => {
       for (const piece of ["An", " answer", "."]) {

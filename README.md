@@ -15,7 +15,7 @@ The page is six numbered stages, side by side:
 1. **Models:** get the embedder (step 1a) and the generator (step 1b).
 2. **Your files:** add the text to search, or start from a sample.
 3. **Chunks:** the Lab cuts the text into chunks, embeds them and draws them on a map.
-4. **Ask and retrieve:** ask a question, and the embedder finds the 3 closest chunks.
+4. **Ask and retrieve:** ask a question, and the embedder finds the closest chunks: 3 to start with, and a slider sets how many.
 5. **With retrieval:** the generator answers from those chunks.
 6. **The model alone:** the same model answers the question alone.
 

@@ -9,7 +9,7 @@
 // chunk text, and no file or folder names. The types below allow nothing
 // else, and events.test.ts checks it across a whole run.
 
-import type { ModelId, ModelKind } from "./logic";
+import type { ChunkBy, ModelId, ModelKind } from "./logic";
 import { VERSION } from "./version";
 
 export const USAGE_EVENT = "rag-in-your-browser:usage";
@@ -32,8 +32,9 @@ export type Usage = {
   "download-done": { model: Model; choice: Choice; mb: number };
   "model-remove": { model: Model; choice: Choice };
   document: { source: "sample" | "paste" | "file" | "folder" | "gist"; files: number; chunks: number };
-  chunking: { size: number; overlap: number };
-  ask: { chunks: number; size: number; overlap: number };
+  chunking: { size: number; overlap: number; by: ChunkBy };
+  retrieval: { topK: number };
+  ask: { chunks: number; size: number; overlap: number; by: ChunkBy; topK: number };
   answer: { mode: "rag" | "alone"; firstTokenMs: number; tokPerSec: number };
   error: { stage: Stage };
 };

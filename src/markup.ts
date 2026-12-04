@@ -98,7 +98,7 @@ export const LAB_HTML = `<header class="lab-bar">
 <summary>What this is</summary>
 <div class="lab-intro-body">
 <p>This Lab runs retrieval-augmented generation (RAG) in your browser, on your GPU. It uses two small models: an embedder, which finds text by meaning, and a generator, which writes the answer.</p>
-<p>Get the models (step 1) and add some text (step 2). The Lab cuts the text into chunks (step 3). Ask a question, and the embedder finds the 3 closest chunks (step 4). The generator answers from those chunks (step 5), then again from the question alone (step 6), so you can compare.</p>
+<p>Get the models (step 1) and add some text (step 2). The Lab cuts the text into chunks (step 3). Ask a question, and the embedder finds the closest chunks, 3 to start with (step 4). The generator answers from those chunks (step 5), then again from the question alone (step 6), so you can compare.</p>
 <p class="lab-hint lab-desktop"><strong>Best on a desktop.</strong> The Lab needs WebGPU, which many phones lack.</p>
 </div>
 </details>
@@ -206,7 +206,7 @@ ${stage(
 <ul>
 <li><strong>Numbers:</strong> a dot's number is its chunk's number in step 4.</li>
 <li><strong>How it's made:</strong> the embedder turns each chunk into <span class="lab-dims">a list of</span> numbers. The map keeps only the two directions where the chunks differ most (PCA), so it's a rough sketch. The score uses all <span class="lab-dims">of the numbers</span>.</li>
-<li><strong>◆ Q:</strong> your question, with dashed lines to the 3 retrieved chunks. Their scores are in step 4.</li>
+<li><strong>◆ Q:</strong> your question, with dashed lines to the <span class="lab-topk">3 chunks</span> retrieved. Their scores are in step 4.</li>
 <li><strong>Contour lines:</strong> where chunks crowd. Teal where they're few, through mustard, to orange where they're most.</li>
 <li><strong>Names in capitals:</strong> where chunks crowd, named from the words they share. Hover over an area to outline it and see what it holds.</li>
 <li><strong>Colours:</strong> with more than one file, a dot's colour is its file, as in the key above and the list in step 2. Hover over a file in the key to light its dots.</li>
@@ -216,7 +216,13 @@ ${stage(
 </details>
 </figure>
 <div class="lab-chunking lab-well">
-<h3>Chunk size and overlap</h3>
+<h3>How the text is chunked</h3>
+<fieldset class="lab-cut" aria-describedby="lab-cut-hint">
+<legend class="lab-label">Cut at</legend>
+<label><input type="radio" name="lab-cut" id="lab-cut-paragraph" value="paragraph" checked> Blank lines</label>
+<label><input type="radio" name="lab-cut" id="lab-cut-heading" value="heading"> Markdown headings, then blank lines</label>
+</fieldset>
+<p id="lab-cut-hint" class="lab-hint" aria-live="polite">Every blank line starts a new chunk. A heading is a paragraph like any other: a short chunk of its own.</p>
 <p class="lab-slider"><label for="lab-size" class="lab-label">Chunk size</label> <input type="range" id="lab-size" min="10" max="200" step="10" value="120" aria-describedby="lab-slider-hint"> <output id="lab-size-out" for="lab-size">120 words</output></p>
 <p class="lab-slider"><label for="lab-overlap" class="lab-label">Overlap</label> <input type="range" id="lab-overlap" min="0" max="60" step="5" value="30" aria-describedby="lab-slider-hint"> <output id="lab-overlap-out" for="lab-overlap">30 words</output></p>
 <p id="lab-slider-hint" class="lab-hint" aria-live="polite">A paragraph longer than the chunk size is cut into several chunks. Each chunk repeats the last words of the one before it: that is the overlap. The overlap is at most half the size.</p>
@@ -231,7 +237,9 @@ ${stage(
 <p class="lab-ask-row"><input type="text" id="lab-question"> <button type="button" id="lab-ask" class="lab-btn lab-btn-primary" disabled>Ask</button> <button type="button" id="lab-clear-question" class="lab-btn" disabled>Clear</button></p>
 <p id="lab-ask-hint" class="lab-hint" aria-live="polite">Load both models first (step 1).</p>
 <p id="lab-embed-status" class="lab-note" aria-live="polite"></p>
-<h3>Retrieved: the 3 chunks closest in meaning to the question</h3>
+<p class="lab-slider lab-topk-slider"><label for="lab-topk" class="lab-label">Chunks retrieved</label> <input type="range" id="lab-topk" min="1" max="8" step="1" value="3" aria-describedby="lab-topk-hint"> <output id="lab-topk-out" for="lab-topk">3 chunks</output></p>
+<p id="lab-topk-hint" class="lab-hint" aria-live="polite">How many of the best-scored chunks go into the prompt (step 5). More gives the generator more to read, and more that may not fit the question.</p>
+<h3>Retrieved: the <span class="lab-topk">3 chunks</span> closest in meaning to the question</h3>
 <p class="lab-hint">The score is the cosine similarity of the chunk's embedding and the question's. 1 means the same meaning, 0 means unrelated. Each chunk's panel also says where the map in step 3 puts it, and hovering a panel lights its dot there.</p>
 <div id="lab-panels" class="lab-panels"></div>`,
   "lab-stage-wide",
@@ -240,8 +248,8 @@ ${stage(
 ${stage(
   5,
   `<div class="lab-side-intro">
-<p class="lab-hint">The generator (step 1b) reads an instruction to answer only from the context, then the 3 chunks from step 4, then your question. It runs with thinking off, a 256-token limit and greedy decoding (always the likeliest next token). The GPU writes this answer first, then step 6's.</p>
-<p id="lab-stale" class="lab-hint lab-stale-note" hidden>The chunks changed after this answer was written. The map in step 3 and the panels in step 4 show the new chunks. Ask again for an answer from them. The answer in step 6 still stands, since it never saw the chunks.</p>
+<p class="lab-hint">The generator (step 1b) reads an instruction to answer only from the context, then the <span class="lab-topk">3 chunks</span> from step 4, then your question. It runs with thinking off, a 256-token limit and greedy decoding (always the likeliest next token). The GPU writes this answer first, then step 6's.</p>
+<p id="lab-stale" class="lab-hint lab-stale-note" hidden>The chunks, or how many are retrieved, changed after this answer was written. The map in step 3 and the panels in step 4 show them as they are now. Ask again for an answer from them. The answer in step 6 still stands, since it never saw the chunks.</p>
 </div>
 <section class="lab-side lab-side-rag lab-well" aria-labelledby="lab-stage-5-title">
 <p id="lab-rag-status" class="lab-status" aria-live="polite">Not asked yet.</p>

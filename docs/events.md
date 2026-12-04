@@ -10,7 +10,7 @@ Each event is a `CustomEvent` named `rag-in-your-browser:usage`, fired on `windo
 
 ```js
 window.addEventListener("rag-in-your-browser:usage", (e) => {
-  const { name, data } = e.detail; // "ask", { chunks: 12, size: 120, overlap: 30, version: "1.0.0" }
+  const { name, data } = e.detail; // "ask", { chunks: 12, size: 120, overlap: 30, by: "paragraph", topK: 3, version: "1.1.0" }
 });
 ```
 
@@ -40,8 +40,9 @@ Every event's data also has `version`, the Lab release that fired it: `1.0.0` fr
 | `download-done` | a download finishes | `model`, `choice`, `mb` |
 | `model-remove` | the reader removes a stored model | `model`, `choice` |
 | `document` | text is ready to chunk | `source`, `files`, `chunks` |
-| `chunking` | the reader releases a chunking slider | `size`, `overlap` |
-| `ask` | the reader asks a question | `chunks`, `size`, `overlap` |
+| `chunking` | the reader releases a chunking slider or picks another Cut at | `size`, `overlap`, `by` |
+| `retrieval` | the reader releases the Chunks retrieved slider (new in 1.1.0) | `topK` |
+| `ask` | the reader asks a question | `chunks`, `size`, `overlap`, `by`, `topK` |
 | `answer` | one answer is written | `mode`, `firstTokenMs`, `tokPerSec` |
 | `error` | a stage fails | `stage` |
 
@@ -73,6 +74,10 @@ Every event's data also has `version`, the Lab release that fired it: `1.0.0` fr
 - `files` (number, new in 0.2.0): how many files the Lab holds after the change, counting empty ones.
 - `chunks` (number): how many chunks the text makes with the current sliders.
 - `size`, `overlap` (numbers): the chunking sliders' values, in words.
+- `by` (new in 1.1.0): where the text is cut first, stage 3's Cut at. Events from before 1.1.0 have no `by`, and their text was cut at blank lines.
+  - `paragraph`: at blank lines only (the default)
+  - `heading`: at Markdown headings too, each chunk carrying its headings
+- `topK` (number, new in 1.1.0): how many of the best-scored chunks go into the prompt, stage 4's Chunks retrieved, from 1 to 8. Events from before 1.1.0 have no `topK`, and it was always 3.
 - `mode` on `answer`: `rag` (the answer with retrieval) or `alone` (the model alone, no retrieval). When the reader asks the same question again, the Lab reuses the model alone's last answer and fires no `alone` event for it.
 - `firstTokenMs` (number): from the start of the answer to its first token, which includes reading the prompt.
 - `tokPerSec` (number): the writing speed after the first token, to one decimal place. It is 0 for an answer of one token.

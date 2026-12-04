@@ -264,8 +264,26 @@ test("chunking: a slider released, with both values", async () => {
   size.dispatchEvent(new Event("input"));
   expect(named("chunking")).toEqual([]);
   size.dispatchEvent(new Event("change"));
-  expect(named("chunking")).toEqual([{ name: "chunking", data: { size: 60, overlap: expect.any(Number), version: "dev" } }]);
+  expect(named("chunking")).toEqual([{ name: "chunking", data: { size: 60, overlap: expect.any(Number), by: "paragraph", version: "dev" } }]);
   expect(named("chunking")[0].data.overlap).toBe(Number(r.querySelector<HTMLInputElement>("#lab-overlap")!.value));
+});
+
+test("chunking: a new Cut at choice, with where it cuts", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const heading = r.querySelector<HTMLInputElement>("#lab-cut-heading")!;
+  heading.checked = true;
+  heading.dispatchEvent(new Event("change"));
+  expect(named("chunking")).toEqual([{ name: "chunking", data: { size: 120, overlap: 30, by: "heading", version: "dev" } }]);
+});
+
+test("retrieval: the chunk count released, and nothing while it's dragged", async () => {
+  const r = await mounted(fakeRuntime().runtime);
+  const topk = r.querySelector<HTMLInputElement>("#lab-topk")!;
+  topk.value = "5";
+  topk.dispatchEvent(new Event("input"));
+  expect(named("retrieval")).toEqual([]);
+  topk.dispatchEvent(new Event("change"));
+  expect(named("retrieval")).toEqual([{ name: "retrieval", data: { topK: 5, version: "dev" } }]);
 });
 
 /** Downloads and loads both models, then gives the Lab `doc` and asks `q`. */
@@ -281,12 +299,12 @@ async function askAbout(r: HTMLElement, doc: string, q: string): Promise<void> {
 }
 const answers = () => named("answer");
 
-test("ask: the chunk count and the sliders' values", async () => {
+test("ask: the chunk count, the chunking choices and how many are retrieved", async () => {
   const r = await mounted(fakeRuntime().runtime);
   await askAbout(r, THREE_PARAGRAPHS, "Which paragraph comes first?");
   const size = Number(r.querySelector<HTMLInputElement>("#lab-size")!.value);
   const overlap = Number(r.querySelector<HTMLInputElement>("#lab-overlap")!.value);
-  expect(named("ask")).toEqual([{ name: "ask", data: { chunks: 3, size, overlap, version: "dev" } }]);
+  expect(named("ask")).toEqual([{ name: "ask", data: { chunks: 3, size, overlap, by: "paragraph", topK: 3, version: "dev" } }]);
 });
 
 test("answer: one for each answer written, by mode, and none for a reused one", async () => {
