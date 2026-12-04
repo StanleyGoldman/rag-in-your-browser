@@ -168,9 +168,9 @@ test("checkFolder says when the other model's folder was picked", () => {
   const sized = (paths: string[]) => new Map(paths.map((p) => [p, { size: 1 }]));
   const minilm = sized(EMBEDDER.files.map((f) => f.path));
   expect(checkFolder(EMBEDDER, "all-minilm-l6-v2", minilm, GENERATOR).ok).toBe(true);
-  expect(checkFolder(GENERATOR, "all-minilm-l6-v2", minilm, EMBEDDER).hint).toBe(`That's the folder for the embedder (step 1b). For the generator, pick "qwen3-0.6b".`);
+  expect(checkFolder(GENERATOR, "all-minilm-l6-v2", minilm, EMBEDDER).hint).toBe(`That's the folder for the embedder (step 1a). For the generator, pick "qwen3-0.6b".`);
   const qwen = sized(GENERATOR.files.map((f) => f.path));
-  expect(checkFolder(EMBEDDER, "qwen3-0.6b", qwen, GENERATOR).hint).toBe(`That's the folder for the generator (step 1a). For the embedder, pick "all-minilm-l6-v2".`);
+  expect(checkFolder(EMBEDDER, "qwen3-0.6b", qwen, GENERATOR).hint).toBe(`That's the folder for the generator (step 1b). For the embedder, pick "all-minilm-l6-v2".`);
 });
 
 test("pca finds the most spread-out direction first and says how much of the spread each axis keeps", () => {
@@ -504,8 +504,8 @@ test("the curated lists: today's two models first, each entry pinned to a commit
     for (const f of ["config.json", "tokenizer.json", "tokenizer_config.json"]) expect(s.files.map((x) => x.path), s.id).toContain(f);
   }
   // The generators are q4f16 (the Lab needs shader-f16 anyway); every embedder says how it pools and what it puts before a text.
-  for (const s of GENERATORS) expect([s.role, s.step, s.dtype]).toEqual(["the generator", "1a", "q4f16"]);
-  for (const s of EMBEDDERS) expect([s.role, s.step, s.pooling !== undefined, s.prefix !== undefined]).toEqual(["the embedder", "1b", true, true]);
+  for (const s of GENERATORS) expect([s.role, s.step, s.dtype]).toEqual(["the generator", "1b", "q4f16"]);
+  for (const s of EMBEDDERS) expect([s.role, s.step, s.pooling !== undefined, s.prefix !== undefined]).toEqual(["the embedder", "1a", true, true]);
   // Today's folders keep their names, so what a reader already stored still loads.
   expect([storeFolder(GENERATOR), storeFolder(EMBEDDER)]).toEqual(["qwen3-0.6b@79346d3", "all-minilm-l6-v2@751bff3"]);
 });
@@ -559,7 +559,7 @@ test("folderModel: a folder holding a listed model is that model", () => {
 test("folderModel: any other generator folder loads at the first dtype it has, with its external data", () => {
   const files = disk({ "config.json": 1, "generation_config.json": 1, "tokenizer.json": 2, "tokenizer_config.json": 3, "onnx/model_q4.onnx": 4, "onnx/model_q4.onnx_data": 500, "onnx/model_q4.onnx_data_1": 300, "onnx/model.onnx": 9, "README.md": 1 });
   const got = folderModel(GENERATOR, "lfm2-700m", files, { tokenizerConfig: CHAT });
-  expect(got.spec).toMatchObject({ id: "other", name: '"lfm2-700m"', folder: "lfm2-700m", hub: null, dtype: "q4", role: "the generator", step: "1a" });
+  expect(got.spec).toMatchObject({ id: "other", name: '"lfm2-700m"', folder: "lfm2-700m", hub: null, dtype: "q4", role: "the generator", step: "1b" });
   expect(got.spec!.files.map((f) => [f.path, f.size])).toEqual([
     ["config.json", 1],
     ["generation_config.json", 1],

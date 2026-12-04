@@ -133,11 +133,11 @@ ${stage(
 </div>
 <div id="lab-mem" class="lab-mem lab-well" hidden>
 <p class="lab-mem-head"><span id="lab-mem-title" class="lab-label">GPU memory the Lab is using</span> <span id="lab-mem-total" class="lab-status lab-mono">0 B</span></p>
-<div class="lab-mem-bar"><svg id="lab-mem-bar" viewBox="0 0 1000 14" preserveAspectRatio="none" role="img" aria-labelledby="lab-mem-title lab-mem-total">${["generator", "embedder", "working"].map((p) => `<rect class="lab-mem-${p}" y="0" height="14" x="0" width="0"></rect>`).join("")}</svg></div>
+<div class="lab-mem-bar"><svg id="lab-mem-bar" viewBox="0 0 1000 14" preserveAspectRatio="none" role="img" aria-labelledby="lab-mem-title lab-mem-total">${["embedder", "generator", "working"].map((p) => `<rect class="lab-mem-${p}" y="0" height="14" x="0" width="0"></rect>`).join("")}</svg></div>
 <p class="lab-mem-scale"><span>0</span><span id="lab-mem-max"></span></p>
 <ul class="lab-mem-parts">
-<li id="lab-mem-row-generator"><span class="lab-mem-key lab-mem-generator" aria-hidden="true"></span>The generator (step 1a) <span class="lab-mono"></span></li>
-<li id="lab-mem-row-embedder"><span class="lab-mem-key lab-mem-embedder" aria-hidden="true"></span>The embedder (step 1b) <span class="lab-mono"></span></li>
+<li id="lab-mem-row-embedder"><span class="lab-mem-key lab-mem-embedder" aria-hidden="true"></span>The embedder (step 1a) <span class="lab-mono"></span></li>
+<li id="lab-mem-row-generator"><span class="lab-mem-key lab-mem-generator" aria-hidden="true"></span>The generator (step 1b) <span class="lab-mono"></span></li>
 <li id="lab-mem-row-working"><span class="lab-mem-key lab-mem-working" aria-hidden="true"></span>Working space for answers and embeddings <span class="lab-mono"></span></li>
 </ul>
 <p class="lab-hint">Peak so far <span id="lab-mem-peak" class="lab-mono">0 B</span>. WebGPU doesn't tell a page how much memory the GPU has, so this counts only what the Lab put there.</p>
@@ -145,15 +145,15 @@ ${stage(
 <div class="lab-models lab-well">
 <p class="lab-hint"><strong>Recommended: download both from Hugging Face,</strong> about <span class="lab-total">${DEFAULT_TOTAL}</span> in all. Nothing downloads until you press a button. A model stays in this browser until you press its Remove. <span id="lab-memory-warning"></span></p>
 <ol class="lab-checklist">
-${model("gen", GENERATORS, "The generator", "writes the answer")}
 ${model("emb", EMBEDDERS, "The embedder", "finds the chunks")}
+${model("gen", GENERATORS, "The generator", "writes the answer")}
 </ol>
 <details class="lab-folder">
 <summary>Already have the files? Pick their folders instead</summary>
 <p>Models you fetched with the <a href="https://huggingface.co/docs/huggingface_hub/guides/cli">Hugging Face CLI</a> load from disk, with no download. Pick each model's <strong>folder</strong>, not a file in it: open the folder in the dialog, then choose it. The Lab ignores other files there. Your browser may ask whether to "upload" the files. That's its word for any folder picker. The Lab reads them in this tab and sends nothing anywhere.</p>
 <p>Any Transformers.js model folder works here, not only the ones in the menus. After you pick a folder, the list under its picker shows each file the Lab looked for and the settings it used. Below are the commands for the models chosen in the menus.</p>
-${folder("gen", GENERATOR, "The generator")}
 ${folder("emb", EMBEDDER, "The embedder")}
+${folder("gen", GENERATOR, "The generator")}
 </details>
 </div>
 <p id="lab-storage" class="lab-hint" aria-live="polite"></p>
@@ -190,7 +190,7 @@ ${stage(
 ${stage(
   3,
   `<h3 class="lab-first">The map: every chunk, placed by meaning</h3>
-<p id="lab-map-status" class="lab-note" aria-live="polite">The map appears once the embedder is loaded (step 1b) and there's text (step 2).</p>
+<p id="lab-map-status" class="lab-note" aria-live="polite">The map appears once the embedder is loaded (step 1a) and there's text (step 2).</p>
 <figure class="lab-map lab-well">
 <div class="lab-map-tools" role="group" aria-label="Zoom the map"><button type="button" id="lab-zoom-in" class="lab-btn lab-btn-icon" aria-label="Zoom in" title="Zoom in">+</button><button type="button" id="lab-zoom-out" class="lab-btn lab-btn-icon" aria-label="Zoom out" title="Zoom out" disabled>−</button><button type="button" id="lab-zoom-reset" class="lab-btn" disabled>Reset view</button><span id="lab-zoom-level" class="lab-mono" aria-live="polite">1×</span></div>
 <svg id="lab-map" viewBox="0 0 400 300" role="img" aria-labelledby="lab-map-caption"></svg>
@@ -235,7 +235,7 @@ ${stage(
 ${stage(
   5,
   `<div class="lab-side-intro">
-<p class="lab-hint">The generator (step 1a) reads an instruction to answer only from the context, then the 3 chunks from step 4, then your question. It runs with thinking off, a 256-token limit and greedy decoding (always the likeliest next token). The GPU writes this answer first, then step 6's.</p>
+<p class="lab-hint">The generator (step 1b) reads an instruction to answer only from the context, then the 3 chunks from step 4, then your question. It runs with thinking off, a 256-token limit and greedy decoding (always the likeliest next token). The GPU writes this answer first, then step 6's.</p>
 <p id="lab-stale" class="lab-hint lab-stale-note" hidden>The chunks changed after this answer was written. The map in step 3 and the panels in step 4 show the new chunks. Ask again for an answer from them. The answer in step 6 still stands, since it never saw the chunks.</p>
 </div>
 <section class="lab-side lab-side-rag lab-well" aria-labelledby="lab-stage-5-title">

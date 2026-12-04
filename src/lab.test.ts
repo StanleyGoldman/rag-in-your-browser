@@ -121,9 +121,9 @@ test("stage 1 holds both models in one panel: the download first, said once, the
   const r = await mounted(fakeRuntime().runtime);
   await vi.waitFor(() => expect(button(r, /^Download · /)).toHaveLength(2));
   const downloads = button(r, /^Download · /);
-  expect(downloads.map(text)).toEqual(["Download · 578.9 MB", "Download · 91.1 MB"]);
+  expect(downloads.map(text)).toEqual(["Download · 91.1 MB", "Download · 578.9 MB"]);
   // Each button names its model, since both rows read "Download".
-  expect(downloads.map((b) => text(r.querySelector(`#${b.getAttribute("aria-describedby")}`)!))).toEqual(["1a. The generator", "1b. The embedder"]);
+  expect(downloads.map((b) => text(r.querySelector(`#${b.getAttribute("aria-describedby")}`)!))).toEqual(["1a. The embedder", "1b. The generator"]);
   // Where the files come from is said once for both.
   const panel = r.querySelector(".lab-models")!;
   expect(text(panel).match(/from Hugging Face/g)).toHaveLength(1);
@@ -240,16 +240,16 @@ test("the GPU memory gauge counts each model's buffers, and the working space, a
   scratch = make(device, 10_000_000);
   await vi.waitFor(() => expect(text(r.querySelector("#lab-mem-total")!)).toBe("700.0 MB"));
   const row = (p: string) => text(r.querySelector(`#lab-mem-row-${p}`)!);
-  expect(row("generator")).toBe("The generator (step 1a) 600.0 MB");
-  expect(row("embedder")).toBe("The embedder (step 1b) 90.0 MB");
+  expect(row("generator")).toBe("The generator (step 1b) 600.0 MB");
+  expect(row("embedder")).toBe("The embedder (step 1a) 90.0 MB");
   expect(row("working")).toBe("Working space for answers and embeddings 10.0 MB");
   scratch.destroy();
   await vi.waitFor(() => expect(text(r.querySelector("#lab-mem-total")!)).toBe("690.0 MB"));
   expect(text(r.querySelector("#lab-mem-peak")!)).toBe("700.0 MB");
-  // The bar: the generator's part first, then the embedder's, on a scale with room past the 1 GB the generator needs.
+  // The bar: the embedder's part first, then the generator's, on a scale with room past the 1 GB the generator needs.
   const rect = (p: string) => r.querySelector(`rect.lab-mem-${p}`)!;
-  expect([rect("generator").getAttribute("x"), rect("generator").getAttribute("width")]).toEqual(["0.0", "480.0"]);
-  expect([rect("embedder").getAttribute("x"), rect("embedder").getAttribute("width")]).toEqual(["480.0", "72.0"]);
+  expect([rect("generator").getAttribute("x"), rect("generator").getAttribute("width")]).toEqual(["72.0", "480.0"]);
+  expect([rect("embedder").getAttribute("x"), rect("embedder").getAttribute("width")]).toEqual(["0.0", "72.0"]);
   expect(text(r.querySelector("#lab-mem-max")!)).toBe("1.3 GB");
 });
 
@@ -266,7 +266,7 @@ test("models load in turn: the second one pressed waits for the first to finish 
   button(r, /^Download · 578/)[0].click();
   button(r, /^Download · 91/)[0].click();
   await vi.waitFor(() => expect(text(r.querySelector("#lab-gen-status")!)).toContain("Reading Qwen3 0.6B's weights"));
-  await vi.waitFor(() => expect(text(r.querySelector("#lab-emb-status")!)).toBe("Waiting for the generator (step 1a) to finish loading…"));
+  await vi.waitFor(() => expect(text(r.querySelector("#lab-emb-status")!)).toBe("Waiting for the generator (step 1b) to finish loading…"));
   expect(loaded).toEqual([]);
   finish();
   await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));

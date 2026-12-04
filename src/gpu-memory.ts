@@ -15,7 +15,7 @@
 
 /** What a buffer was made for: the model loading then, or the working space. */
 export type Part = "generator" | "embedder" | "working";
-export const PARTS: readonly Part[] = ["generator", "embedder", "working"];
+export const PARTS: readonly Part[] = ["embedder", "generator", "working"];
 
 export type GpuMeter = {
   /** The live bytes under each part. */
