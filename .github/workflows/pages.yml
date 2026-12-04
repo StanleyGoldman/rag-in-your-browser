@@ -1,16 +1,17 @@
 # Publishes the Lab to GitHub Pages, at
-# https://stanleygoldman.github.io/rag-in-your-browser/, on every push to main,
-# on every release tag (vx.y.z, pushed by `make release`) and when run by hand
-# from the Actions tab. It runs `make check` first, so a build that fails its
-# checks is never published.
+# https://stanleygoldman.github.io/rag-in-your-browser/, on every push to main
+# and when run on main by hand or by `make release`. It runs `make check`
+# first, so a build that fails its checks is never published.
+#
+# Only main deploys: the github-pages environment allows no other ref, so the
+# page never goes back to older code. A release tag names a commit already on
+# main, published before the tag existed; `make release` runs this workflow on
+# main once the tag is pushed, and that build is stamped with the release's
+# version, such as 1.0.0.
 name: pages
 on:
   push:
     branches: [main]
-    # A release tag points at a commit already on main and already published,
-    # but that build was stamped before the tag existed. Publishing again from
-    # the tag shows the release's own version, such as 0.2.0, on the page.
-    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read
