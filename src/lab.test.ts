@@ -77,29 +77,15 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   const about = r.querySelector<HTMLButtonElement>("header .lab-bar-row > button[aria-label='About this Lab']")!;
   const card = r.querySelector(`#${about.getAttribute("popovertarget")}`)!;
   expect(card.hasAttribute("popover")).toBe(true);
-  expect(text(card)).toContain("Version dev Copy");
-  expect(card.querySelector("a")!.getAttribute("href")).toBe("https://github.com/StanleyGoldman/rag-in-your-browser");
-});
-
-test("the About card's Copy button puts the version on the clipboard, and selects it where there is no clipboard", async () => {
-  const r = await mounted(fakeRuntime().runtime);
-  const copy = button(r, /^Copy$/)[0];
-  const writeText = vi.fn(async (_: string) => {});
-  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
-  try {
-    copy.click();
-    await vi.waitFor(() => expect(text(copy)).toBe("Copied"));
-    expect(writeText).toHaveBeenCalledWith("dev");
-    // Opening the card again puts the label back.
-    r.querySelector("#lab-about")!.dispatchEvent(new Event("toggle"));
-    expect(text(copy)).toBe("Copy");
-    writeText.mockRejectedValue(new Error("refused"));
-    copy.click();
-    await vi.waitFor(() => expect(getSelection()!.toString()).toBe("dev"));
-    expect(text(copy)).toBe("Copy");
-  } finally {
-    vi.unstubAllGlobals();
-  }
+  // Rows of links: the build, the repository and its issues; no Copy button.
+  const links = [...card.querySelectorAll("a")].map((a) => [text(a), a.getAttribute("href")]);
+  expect(links).toEqual([
+    ["dev", "https://github.com/StanleyGoldman/rag-in-your-browser"],
+    ["StanleyGoldman/rag-in-your-browser", "https://github.com/StanleyGoldman/rag-in-your-browser"],
+    ["Open an issue", "https://github.com/StanleyGoldman/rag-in-your-browser/issues"],
+  ]);
+  expect([...card.querySelectorAll("dt")].map(text)).toEqual(["Version", "Source", "Bugs"]);
+  expect(card.querySelector("button")).toBeNull();
 });
 
 test("the drawn Lab has no inline styles and loads nothing by URL", async () => {

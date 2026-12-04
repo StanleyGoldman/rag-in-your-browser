@@ -83,7 +83,6 @@ import { createMap, type MapItem } from "./map";
 import { createPanels, type PanelItem } from "./panels";
 import { LAB_HTML } from "./markup";
 import type { Embedder, Generator, LoadProgress, Runtime } from "./runtime";
-import { VERSION } from "./version";
 
 const LOCAL_MODEL_PATH = "/models/";
 
@@ -203,20 +202,6 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
   root.classList.add("lab");
   root.classList.remove("lab-ready");
   root.innerHTML = LAB_HTML;
-  // The About card's Copy button: the version onto the clipboard, for a bug
-  // report. Where the browser gives no clipboard (an insecure page, a refusal),
-  // it selects the version instead, ready for Ctrl+C. Opening the card again
-  // puts the button's label back.
-  const aboutCopy = el<HTMLButtonElement>(root, "lab-about-copy");
-  aboutCopy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(VERSION);
-      aboutCopy.textContent = "Copied";
-    } catch {
-      getSelection()?.selectAllChildren(el(root, "lab-about-version"));
-    }
-  });
-  el(root, "lab-about").addEventListener("toggle", () => (aboutCopy.textContent = "Copy"));
   // The "What this is" fold starts open; once the reader closes it, it stays closed on later visits, until they open it again.
   const intro = root.querySelector<HTMLDetailsElement>("details.lab-intro");
   if (intro) {

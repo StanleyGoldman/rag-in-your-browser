@@ -125,7 +125,7 @@ Run `make check` before each push. It is all that CI runs, and it needs no GPU: 
 
 ## Reporting a problem
 
-Open an issue on [this repository](https://github.com/StanleyGoldman/rag-in-your-browser/issues). Say which build it was: the round "i" button at the right of the Lab's header opens a card with the version and a Copy button. Add the browser and its version, the operating system, and the lines stage 1 shows under its WebGPU check, which say what GPU each request returned.
+Open an issue on [this repository](https://github.com/StanleyGoldman/rag-in-your-browser/issues). Say which build it was: the round "i" button at the right of the Lab's header opens a card with the version, and its Bugs row links here. Add the browser and its version, the operating system, and the lines stage 1 shows under its WebGPU check, which say what GPU each request returned.
 
 ## Releasing
 
@@ -155,7 +155,7 @@ gh api -X POST repos/StanleyGoldman/rag-in-your-browser/pages -f build_type=work
 
 ## Which version a build is
 
-The build stamps a version into `lab.js`, which every usage event carries. On the page, the round "i" button at the right of the header opens a card with the version, a button that copies it, and a link to that build on GitHub: the release's page for a release, the commit's page for a build between releases. The version comes from `git describe`: `1.0.0` in a clean checkout of tag `v1.0.0`, `1.0.0-3-g<commit>` three commits after it, the commit alone before the first release, `-dirty` with uncommitted changes, and `unknown` outside a git checkout. Set `LAB_VERSION` to override it, for a build from a source archive: `LAB_VERSION=1.0.0 make build`.
+The build stamps a version into `lab.js`, which every usage event carries. On the page, the round "i" button at the right of the header opens a card with the version, linked to that build on GitHub (the release's page for a release, the commit's page for a build between releases), the repository and its issues. The version comes from `git describe`: `1.0.0` in a clean checkout of tag `v1.0.0`, `1.0.0-3-g<commit>` three commits after it, the commit alone before the first release, `-dirty` with uncommitted changes, and `unknown` outside a git checkout. Set `LAB_VERSION` to override it, for a build from a source archive: `LAB_VERSION=1.0.0 make build`.
 
 ## License
 
