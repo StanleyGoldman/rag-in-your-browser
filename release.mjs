@@ -1,9 +1,15 @@
 // `make release VERSION=x.y.z`: `node release.mjs x.y.z`. Refuses unless the
 // checkout is a clean main in step with origin/main and vx.y.z is a new tag;
 // then runs `make check`, tags vx.y.z (annotated), pushes the tag and creates
-// a GitHub Release with gh. The Release's notes are the commit subjects since
-// the previous version tag: work lands as direct pushes to main, so GitHub's
-// generated notes, which list pull requests, would be empty.
+// a GitHub Release with gh. The Release's notes are the subject of every
+// commit since the previous version tag, one "- subject" line each, newest
+// first. Work lands through pull requests, so the list holds each pull
+// request's merge commit ("Merge pull request #N from …") as well as the
+// commits it brought in.
+//
+// Pushing the tag also starts .github/workflows/pages.yml, which publishes
+// the Lab again stamped with the release's version; that file says when the
+// tag's run is allowed to deploy.
 //
 // build.mjs imports labVersion() to stamp the version into lab.js.
 
@@ -41,7 +47,7 @@ function previousTag(cwd) {
   }
 }
 
-/** The Release's notes: one "- subject" line per commit since the previous version tag, newest first. */
+/** The Release's notes: one "- subject" line per commit since the previous version tag, merge commits included, newest first. */
 export function releaseNotes(cwd) {
   const from = previousTag(cwd);
   const subjects = git(cwd, "log", "--format=%s", from ? `${from}..HEAD` : "HEAD");

@@ -6,12 +6,15 @@
 //
 // A topic with no content/wikipedia/<slug>/gist.json gets a new gist; one
 // with it has that gist updated in place, so its id and URL stay the same.
-// Either way gist.json then holds the gist's id, URL and newest revision,
-// which the Lab pins in SAMPLE_GISTS (src/logic.ts).
+// Either way gist.json then holds the gist's id, URL, newest revision and
+// title. The Lab pins the id, revision and title in SAMPLE_GISTS
+// (src/logic.ts), which is edited by hand; tools/wikipedia/samples.test.mjs
+// fails until the two agree.
 //
 // The description is the lead line and the sample questions the Lab reads:
 // "<Title> — N sections summarized from Wikipedia (revision R), CC BY-SA 4.0. Try: q1 | q2 | q3"
-// Run check.mjs first: this publishes whatever is in gist/.
+// Run check.mjs first: this publishes whatever is in gist/. It needs `gh`
+// logged in with the gist scope, and the gist belongs to that account.
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";

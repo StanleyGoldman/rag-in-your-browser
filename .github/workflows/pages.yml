@@ -1,15 +1,25 @@
 # Publishes the Lab to GitHub Pages, at
-# https://stanleygoldman.github.io/rag-in-your-browser/, on every push to main,
-# on every release tag (vx.y.z, pushed by `make release`) and when run by hand
-# from the Actions tab. It runs `make check` first, so a build that fails its
-# checks is never published.
+# https://stanleygoldman.github.io/rag-in-your-browser/, on every push to main
+# and when run by hand from the Actions tab. It also runs on every release tag
+# (vx.y.z, pushed by `make release`), but that run deploys only if the
+# github-pages environment lets `v*` tags deploy (see below). It runs
+# `make check` first, so a build that fails its checks is never published.
 name: pages
 on:
   push:
     branches: [main]
     # A release tag points at a commit already on main and already published,
     # but that build was stamped before the tag existed. Publishing again from
-    # the tag shows the release's own version, such as 0.2.0, on the page.
+    # the tag shows the release's own version, such as 1.0.0, on the page.
+    #
+    # The deploy job runs in the github-pages environment, which by default
+    # lets only the default branch deploy. A tag's run deploys only once that
+    # environment has a deployment rule for tags named `v*` (Settings >
+    # Environments > github-pages > Deployment branches and tags). Without
+    # it the build job passes and the deploy job fails with 'Tag "vx.y.z" is
+    # not allowed to deploy to github-pages due to environment protection
+    # rules', and the page keeps the version stamped by the last push to
+    # main, such as 0.2.0-62-g<commit>.
     tags: ['v*']
   workflow_dispatch:
 permissions:

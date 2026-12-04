@@ -69,11 +69,12 @@ ${body}
  * The Lab as six numbered stages on one sideways strip, the models first,
  * under a header that never scrolls: the title, a pill for each stage and an
  * "i" button whose card names the build's version (version.ts), then
- * what the Lab is (the RAG overview, the download's size, the desktop note) in
- * a fold that starts open, so a reader can close it to give the stages the
- * height. Stage 1 holds both models in one panel,
- * a row each, with one folder section for both; stage 3 is twice as wide as
- * the others, the map first and the chunking controls under it. Stages 5 and 6
+ * what the Lab is (the RAG overview, the desktop note) in a fold that starts
+ * open, so a reader can close it to give the stages the height; lab.ts keeps
+ * it closed on later visits. Stage 1 holds both models in one panel, the
+ * embedder's row (1a) above the generator's (1b), with one folder section for
+ * both; stages 3 and 4 are wider than the others (lab.css), stage 3 the
+ * widest, with the map first and the chunking controls under it. Stages 5 and 6
  * share one grid (.lab-pair), so their intros, answers and prompts line up row
  * for row. The strip fills the element and scrolls sideways; each stage scrolls
  * on its own, but 5 and 6 scroll together (lab.css).

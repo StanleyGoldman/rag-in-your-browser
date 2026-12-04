@@ -1,6 +1,8 @@
 # Issue tracker: GitHub, in stanprogram
 
-This repo's issues live in **`StanleyGoldman/stanprogram`**, the blog the Lab is written for, beside the spec that moved the Lab here (stanprogram#194). Pass `-R StanleyGoldman/stanprogram` to every `gh issue` command; without it `gh` targets this repo, whose Issues are unused. The issues can move here later with `gh issue transfer`.
+This repo's issues live in **`StanleyGoldman/stanprogram`**, the blog the Lab is written for, beside the spec that moved the Lab here (stanprogram#194). Pass `-R StanleyGoldman/stanprogram` to every `gh issue` command; without it `gh` targets this repo, whose Issues are for reports from outside readers (see below).
+
+stanprogram is private and this repo is public. A reader outside can't see stanprogram, so a report from one can only arrive in this repo's Issues: look there too (`gh issue list -R StanleyGoldman/rag-in-your-browser`). Such a report can move to stanprogram with `gh issue transfer <number> StanleyGoldman/stanprogram -R StanleyGoldman/rag-in-your-browser`, but its reporter then can't see it, so ask the user first. GitHub doesn't transfer an issue from a private repo to a public one, so stanprogram's issues can't move here that way.
 
 ## Conventions
 

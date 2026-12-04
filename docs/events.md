@@ -10,7 +10,7 @@ Each event is a `CustomEvent` named `rag-in-your-browser:usage`, fired on `windo
 
 ```js
 window.addEventListener("rag-in-your-browser:usage", (e) => {
-  const { name, data } = e.detail; // "ask", { chunks: 12, size: 120, overlap: 30, version: "0.2.0" }
+  const { name, data } = e.detail; // "ask", { chunks: 12, size: 120, overlap: 30, version: "1.0.0" }
 });
 ```
 
@@ -27,7 +27,7 @@ Every field is one of these:
 
 The data never holds anything the reader typed or picked: no question, no document or chunk text, and no file or folder names. `src/events.ts` types each event's fields so that nothing else fits, and `src/events.test.ts` checks a whole run with marker strings in a file name, a folder name, a pasted document and a question: no marker reaches an event.
 
-Every event's data also has `version`, the Lab release that fired it (`0.2.0`; `dev` in the tests). With it, numbers from before and after a release can be told apart.
+Every event's data also has `version`, the Lab release that fired it: `1.0.0` from a build of the tag `v1.0.0`, `1.0.0-3-g<commit>` from a build three commits after it, and `dev` in the tests. With it, numbers from before and after a release can be told apart.
 
 ## The events
 
@@ -49,8 +49,8 @@ Every event's data also has `version`, the Lab release that fired it (`0.2.0`; `
 
 - `ready` (boolean): the Lab has a GPU device to run on. False when the browser has no WebGPU, gives no adapter, has no adapter with `shader-f16`, or the device fails to open.
 - `f16` (boolean): the Lab found a real GPU (not a CPU fallback) with `shader-f16`. It is true with `ready` false only when that GPU's device failed to open.
-- `model`: `generator` (the model that writes the answers) or `embedder` (the model that embeds the text). Before the model menus, these were always Qwen3 0.6B and all-MiniLM-L6-v2; now `choice` says which.
-- `choice` (new after 0.1.0): which model, from a fixed list. A host that reads only `model` keeps working; to tell the models apart, read `choice` too. Events from before it have no `choice`, and their model is the default.
+- `model`: `generator` (the model that writes the answers) or `embedder` (the model that embeds the text). In 0.1.0, before the model menus, these were always Qwen3 0.6B and all-MiniLM-L6-v2; since 0.2.0 `choice` says which.
+- `choice` (new in 0.2.0): which model, from a fixed list. A host that reads only `model` keeps working; to tell the models apart, read `choice` too. Events from 0.1.0 have no `choice`, and their model is the default.
   - generators: `qwen3-0.6b` (the default), `smollm2-360m`, `lfm2-1.2b`, `gemma3-1b`
   - embedders: `all-minilm-l6-v2` (the default), `bge-small-en-v1.5`, `arctic-embed-xs`, `multilingual-e5-small`, `all-mpnet-base-v2`, `nomic-embed-v1.5`
   - `other`: a model folder the reader picked that doesn't hold one of the listed models file for file. Its folder name and files never go in the event.
@@ -63,14 +63,14 @@ Every event's data also has `version`, the Lab release that fired it (`0.2.0`; `
 - `ms` (number): how long the load took, from reading the files until the model is ready on the GPU.
 - `mb` (number): how many megabytes (10⁶ bytes, rounded down) of the model the browser has so far. On `download-start` this is what an earlier, unfinished download left (0 for a fresh one). On `download-cancel` it is what had arrived when the reader cancelled; a resume may keep slightly less, since the part being written is dropped. On `download-done` it is the model's whole size.
 - `source` on `document`:
-  - `sample`: the reader used a sample from the Start from a sample menu, each a gist (before, the One file and Several files buttons)
+  - `sample`: the reader used a sample from the Start from a sample menu, each a gist (before 1.0.0, a made-up text from a button: Use the sample in 0.1.0, One file and Several files in 0.2.0)
   - `file`: the reader added one or more files
-  - `folder`: the reader added a folder (new after 0.1.0, as is `files`; a host that lists the sources should expect it)
-  - `gist`: the reader added a GitHub gist's files (new after the last release; a host that lists the sources should expect it)
-  - `paste`: the reader pasted or typed text into a file. This fires once the reader stops typing for a second, not on each key, and not when the file is emptied.
+  - `folder`: the reader added a folder (new in 0.2.0; a host that lists the sources should expect it)
+  - `gist`: the reader added a GitHub gist's files (new in 1.0.0; a host that lists the sources should expect it)
+  - `paste`: the reader pasted or typed text into a file. This fires once the reader stops typing for a second, not on each key, and not when no file has any text left.
 
   Removing or renaming a file fires nothing.
-- `files` (number): how many files the Lab holds after the change, counting empty ones.
+- `files` (number, new in 0.2.0): how many files the Lab holds after the change, counting empty ones.
 - `chunks` (number): how many chunks the text makes with the current sliders.
 - `size`, `overlap` (numbers): the chunking sliders' values, in words.
 - `mode` on `answer`: `rag` (the answer with retrieval) or `alone` (the model alone, no retrieval). When the reader asks the same question again, the Lab reuses the model alone's last answer and fires no `alone` event for it.

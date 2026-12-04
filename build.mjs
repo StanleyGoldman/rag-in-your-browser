@@ -1,13 +1,14 @@
 // Builds the Lab into dist/: `node build.mjs` once, `node build.mjs --serve`
 // to serve dist/ on http://localhost:8000, rebuilding when a file under src/
 // that lab.js or lab.css imports changes (index.html and shell.css are copied
-// on each rebuild, not watched).
+// on each rebuild, not watched). The port is fixed: if something else holds
+// 8000, --serve fails.
 //
 // dist/
 //   lab.js     src/index.ts bundled with Transformers.js (esbuild, ESM, minified)
 //   lab.css    src/lab.css
 //   fonts/     the IBM Plex faces lab.css names (src/fonts/), with their OFL licence
-//   index.html the page for `make serve`, with shell.css (the blog's site.css, in part)
+//   index.html the page for `make serve`, with shell.css (which only removes the body's margin)
 //   ort/       ONNX Runtime's WebAssembly: the .asyncify factory and its .wasm
 //
 // Transformers.js imports "onnxruntime-web/webgpu" and "onnxruntime-common".
@@ -75,7 +76,7 @@ const options = {
   loader: { ".woff2": "file" },
   assetNames: "fonts/[name]",
   logLevel: "info",
-  // src/version.ts reads it: "1.2.3" in a build of tag v1.2.3 (release.mjs says the rest).
+  // src/version.ts reads it: "1.2.3" in a build of tag v1.2.3 (labVersion in release.mjs says the rest).
   define: { __LAB_VERSION__: JSON.stringify(labVersion(at("."), process.env)) },
   plugins: [onnxRuntime, copies],
 };

@@ -1,4 +1,4 @@
-// Picking the WebGPU adapter the model runs on. The q4f16 model needs
+// Picking the WebGPU adapter both models run on. The q4f16 generator needs
 // `shader-f16`. Left to itself, ONNX Runtime opens a device on the
 // high-performance adapter, which on a laptop with two GPUs can be one
 // without it (legion's NVIDIA on Mesa, stanprogram's docs/research/in-browser-rag.md):

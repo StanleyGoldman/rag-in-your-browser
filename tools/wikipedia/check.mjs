@@ -5,9 +5,10 @@
 //   node tools/wikipedia/check.mjs wordle     one topic by slug
 //
 // Each file in topics.json must exist and have the "# <Topic> — <Section>"
-// title, paragraphs under 120 words (one chunk each), 120–350 words in all,
-// and the topic's credit line last. Prints each file's word count and every
-// problem; exits 1 if there was any.
+// title, paragraphs under 120 words (one chunk each) with no "|" in them,
+// 120–350 words in all (the title and the credit line not counted), and the
+// topic's credit line last. Prints each file's word count and every problem;
+// exits 1 if there was any.
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
