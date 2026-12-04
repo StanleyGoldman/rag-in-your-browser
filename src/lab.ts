@@ -67,6 +67,7 @@ import {
   type SampleGist,
   type GistFile,
   modelPath,
+  modelResource,
   mapRanks,
   pca,
   project,
@@ -475,8 +476,12 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
     },
   });
 
-  // Everything else the page loads from here on (ORT's .wasm and its factory) is a network request; list those too.
-  runtime.watchResources((url, bytes) => line(requests, `${url} → network, ${formatBytes(bytes)}`, "lab-net"));
+  // What the models load past the fetch hook (ORT's .wasm and its factory, Hub downloads) is a network request; list those too.
+  // The page's fonts, gists and the hosting page's own files are not the models', so they stay out.
+  const ortDir = new URL("./ort/", import.meta.url).href;
+  runtime.watchResources((url, bytes) => {
+    if (modelResource(url, ortDir, LOCAL_MODEL_PATH)) line(requests, `${url} → network, ${formatBytes(bytes)}`, "lab-net");
+  });
 
   let generator: Generator | null = null;
   let embedder: Embedder | null = null;

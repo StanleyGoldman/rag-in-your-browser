@@ -55,7 +55,7 @@ A `Runtime` gives the Lab:
 - `loadGenerator` and `loadEmbedder`: a model from a set of files, as a `Generator` (chat template, token count, streamed greedy generation) or an `Embedder` (normalized vectors).
 - `store`: the downloaded models in OPFS (`src/store.ts`).
 - `configure`: Transformers.js's settings, among them the `fetch` every model file request goes through.
-- `fetch` and `watchResources`: the network, and a list of what the page loads.
+- `fetch` and `watchResources`: the network, and a list of what the page loads, which the Lab filters to the models' files (`modelResource`).
 
 Pure logic stays in `src/logic.ts` and `src/areas.ts`, tested on their own in `src/logic.test.ts` and `src/areas.test.ts`.
 

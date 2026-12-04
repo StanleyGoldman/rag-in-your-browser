@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, fitBounds, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapHeight, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, gistFiles, gistId, gistProblem, gistQuestions, sampleFolder, gistApiUrl, SAMPLE_GISTS, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, helpTab, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
+import { aloneReusable, modelResource, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, fitBounds, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapHeight, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, gistFiles, gistId, gistProblem, gistQuestions, sampleFolder, gistApiUrl, SAMPLE_GISTS, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, helpTab, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
 import { GARDEN, SAMPLE } from "./test-gists";
 
 test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs", () => {
@@ -126,6 +126,17 @@ test("modelPath maps the URLs Transformers.js asks for to paths in the folder", 
   expect(modelPath("my model/onnx/model.onnx", "/models/", "my model")).toBe("onnx/model.onnx");
   expect(modelPath("/models/other/config.json", "/models/", "qwen3-0.6b")).toBeNull();
   expect(modelPath("https://huggingface.co/x/resolve/main/config.json", "/models/", "qwen3-0.6b")).toBeNull();
+});
+
+test("modelResource keeps what the models load and drops the page's own files", () => {
+  const ort = "https://lab.example.test/rag/ort/";
+  expect(modelResource("https://lab.example.test/rag/ort/ort-wasm-simd-threaded.asyncify.wasm", ort, "/models/")).toBe(true);
+  expect(modelResource("https://lab.example.test/models/qwen3-0.6b/config.json", ort, "/models/")).toBe(true);
+  expect(modelResource("https://huggingface.co/x/resolve/abc/onnx/model.onnx", ort, "/models/")).toBe(true);
+  expect(modelResource("https://lab.example.test/rag/fonts/IBMPlexMono-Regular-Latin1.woff2", ort, "/models/")).toBe(false);
+  expect(modelResource("https://api.github.com/gists/abc", ort, "/models/")).toBe(false);
+  expect(modelResource("https://gist.githubusercontent.com/u/abc/raw/x.txt", ort, "/models/")).toBe(false);
+  expect(modelResource("not a url", ort, "/models/")).toBe(false);
 });
 
 test("formatBytes and tokensPerSecond", () => {

@@ -16,7 +16,7 @@ Stage 1 checks for WebGPU, then holds both models in one panel: the embedder (st
 
 The map in stage 3 needs only the embedder. Ask in stage 4 needs both models.
 
-Under the panel, a line says how much the site stores in this browser and how much it may use. The fold "Every file the models asked for" lists each file request and where it was answered from: a folder you picked or the browser's storage, a miss, or the network.
+Under the panel, a line says how much the site stores in this browser and how much it may use. The fold "Every file the models asked for" lists each file request and where it was answered from: a folder you picked or the browser's storage, a miss, or the network. The page's own fonts and the gists you load are not the models', so they aren't listed.
 
 ### The WebGPU check
 
