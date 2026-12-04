@@ -50,6 +50,7 @@ import {
   hubOffer,
   joinParts,
   LOADING_MARKER,
+  helpTab,
   memoryWarning,
   modelSize,
   storageSummary,
@@ -135,6 +136,35 @@ function line(list: HTMLElement, text: string, cls?: string): HTMLLIElement {
   if (cls) li.className = cls;
   list.append(li);
   return li;
+}
+
+/**
+ * The WebGPU help's browser tabs: opens on `first`, then a click or the arrow
+ * keys pick another. Only the picked tab is in the Tab order, as the ARIA tabs
+ * pattern has it.
+ */
+function gpuHelpTabs(root: HTMLElement, first: string): void {
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('#lab-gpu-help [role="tab"]')];
+  const pick = (tab: HTMLButtonElement, focus = false) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      root.querySelector<HTMLElement>(`#${t.getAttribute("aria-controls")}`)!.hidden = !on;
+    }
+    if (focus) tab.focus();
+  };
+  for (const [i, t] of tabs.entries()) {
+    t.addEventListener("click", () => pick(t));
+    t.addEventListener("keydown", (e) => {
+      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (step === 0) return;
+      e.preventDefault();
+      pick(tabs[(i + step + tabs.length) % tabs.length], true);
+    });
+  }
+  const start = tabs.find((t) => t.id === `lab-gpu-tab-${first}`);
+  if (start) pick(start);
 }
 
 /** A step's status line: its text, and lab-good, lab-bad or lab-waiting. */
@@ -386,6 +416,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
           ? "This browser has WebGPU, but it gave the Lab no GPU to use. The GPU is turned off or blocklisted, which is usual on Linux. See How to turn WebGPU on below."
           : "This browser has WebGPU, but no GPU it offers can run the generator. The generator needs a real GPU with the shader-f16 feature, which many phones and older GPUs lack. In Chrome on Linux, turning Vulkan on can fix this. See How to turn WebGPU on below.";
     (root.querySelector("#lab-gpu-help") as HTMLDetailsElement | null)?.setAttribute("open", "");
+    gpuHelpTabs(root, helpTab(runtime.userAgent));
     gpuStatus.classList.add("lab-bad");
     root.classList.add("lab-stopped");
     for (const s of root.querySelectorAll(".lab-step .lab-status")) if (s !== gpuStatus) s.textContent = "";

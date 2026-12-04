@@ -57,6 +57,8 @@ export type Runtime = {
   gpu: GPU | undefined;
   /** navigator.deviceMemory in GB (Chrome only). */
   deviceMemory: number | undefined;
+  /** navigator.userAgent, to open the WebGPU help on this browser's tab. */
+  userAgent: string;
   storageEstimate(): Promise<{ usage?: number; quota?: number }>;
   configure(settings: Settings): void;
   /** Load `spec` (its weights at its dtype; an embedder with its pooling) from the files under `name`. */
@@ -104,6 +106,7 @@ export function realRuntime(): Runtime {
   return {
     gpu: nav.gpu,
     deviceMemory: nav.deviceMemory,
+    userAgent: nav.userAgent,
     storageEstimate: () => navigator.storage.estimate(),
     configure(s) {
       env.backends.onnx.wasm!.wasmPaths = s.wasmPaths;

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, fitBounds, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapHeight, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, gistFiles, gistId, gistProblem, gistQuestions, sampleFolder, gistApiUrl, SAMPLE_GISTS, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
+import { aloneReusable, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, fitBounds, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapHeight, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, gistFiles, gistId, gistProblem, gistQuestions, sampleFolder, gistApiUrl, SAMPLE_GISTS, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, helpTab, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
 import { GARDEN, SAMPLE } from "./test-gists";
 
 test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs", () => {
@@ -761,4 +761,12 @@ test("each sample gist is pinned to a full revision, and their folders are disti
   expect(new Set(SAMPLE_GISTS.map((g) => sampleFolder(g.title))).size).toBe(SAMPLE_GISTS.length);
   expect(sampleFolder("Spider-Man: Brand New Day")).toBe("spider-man-brand-new-day");
   expect(sampleFolder("The Odyssey (2026 film)")).toBe("the-odyssey-2026-film");
+});
+
+test("helpTab opens the WebGPU help on the tab for this browser", () => {
+  expect(helpTab("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36")).toBe("chrome");
+  expect(helpTab("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0")).toBe("chrome");
+  expect(helpTab("Mozilla/5.0 (X11; Linux x86_64; rv:161.0) Gecko/20100101 Firefox/161.0")).toBe("firefox");
+  expect(helpTab("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Safari/605.1.15")).toBe("other");
+  expect(helpTab("")).toBe("other");
 });

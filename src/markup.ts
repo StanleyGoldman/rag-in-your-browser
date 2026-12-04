@@ -106,12 +106,29 @@ ${stage(
 <ul id="lab-gpu-tried" class="lab-log"></ul>
 <details id="lab-gpu-help" class="lab-help">
 <summary>How to turn WebGPU on</summary>
-<p>Chrome and Edge on Windows and macOS have WebGPU on already. On Linux it's behind settings, and a browser can report WebGPU as on while giving pages no GPU. This is what got the Lab running on my Linux laptop with an Intel GPU:</p>
-<ul>
-<li><strong>Chrome on Linux:</strong> open <code>chrome://flags</code>, set both <strong>Unsafe WebGPU Support</strong> (<code>#enable-unsafe-webgpu</code>) and <strong>Vulkan</strong> (<code>#enable-vulkan</code>) to Enabled, and press Relaunch.</li>
-<li><strong>Firefox on Linux:</strong> open <code>about:config</code>, set <code>dom.webgpu.enabled</code> to <code>true</code>, then quit Firefox fully and start it again.</li>
-</ul>
+<p>Chrome and Edge on Windows and macOS have WebGPU on already. On Linux it's behind settings, and a browser can report WebGPU as on while giving pages no GPU. This is what got the Lab running on my Linux laptops:</p>
+<div class="lab-tabs" role="tablist" aria-label="Browser">
+<button type="button" role="tab" id="lab-gpu-tab-chrome" aria-controls="lab-gpu-panel-chrome" aria-selected="true">Chrome and Edge</button><button type="button" role="tab" id="lab-gpu-tab-firefox" aria-controls="lab-gpu-panel-firefox" aria-selected="false" tabindex="-1">Firefox</button><button type="button" role="tab" id="lab-gpu-tab-other" aria-controls="lab-gpu-panel-other" aria-selected="false" tabindex="-1">Something else</button>
+</div>
+<div role="tabpanel" id="lab-gpu-panel-chrome" aria-labelledby="lab-gpu-tab-chrome">
+<ol>
+<li>In <code>chrome://settings/system</code>, turn on <strong>Use graphics acceleration when available</strong> and press Relaunch.</li>
+<li>On Linux, open <code>chrome://flags</code>, set <strong>Vulkan</strong> (<code>#enable-vulkan</code>) to Enabled, and press Relaunch. If the Lab still finds no GPU, set <strong>Unsafe WebGPU Support</strong> (<code>#enable-unsafe-webgpu</code>) to Enabled too.</li>
+<li><code>chrome://gpu</code> lists, under Dawn Info, each GPU WebGPU can use and whether it has <code>shader-f16</code>.</li>
+</ol>
+<p class="lab-hint">On a laptop with two GPUs, the Lab uses whichever one offers <code>shader-f16</code>. Chrome on Linux can leave it off for an Nvidia card, so the Lab runs on the built-in GPU instead.</p>
+</div>
+<div role="tabpanel" id="lab-gpu-panel-firefox" aria-labelledby="lab-gpu-tab-firefox" hidden>
+<ol>
+<li>Open <code>about:config</code>, set <code>dom.webgpu.enabled</code> to <code>true</code>, then quit Firefox fully and start it again.</li>
+<li>In Settings, under Performance, leave <strong>Use hardware acceleration when available</strong> on.</li>
+</ol>
+</div>
+<div role="tabpanel" id="lab-gpu-panel-other" aria-labelledby="lab-gpu-tab-other" hidden>
+<p>Safari, phones and other browsers each have their own steps. <a href="https://enablegpu.com/" target="_blank" rel="noopener">enablegpu.com</a> has a guide for each.</p>
+</div>
 <p>After a change, reload this page. The line above should say WebGPU is ready, and list a GPU with shader-f16.</p>
+<p class="lab-help-more">Still stuck? <a href="https://enablegpu.com/" target="_blank" rel="noopener">enablegpu.com</a> tests WebGPU in this browser and has a guide for each browser, and one for Linux.</p>
 </details>
 </div>
 <div id="lab-mem" class="lab-mem lab-well" hidden>
