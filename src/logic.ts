@@ -13,8 +13,10 @@ import type { Message } from "@huggingface/transformers";
 /** The system message, word for word. */
 export const SYSTEM_PROMPT = "Answer only from the context. If the answer isn't there, say you don't know.";
 
-/** How many chunks go into the prompt. */
+/** How many chunks go into the prompt, until the reader moves stage 4's slider. */
 export const TOP_K = 3;
+/** Stage 4's slider: how many of the ranked chunks the prompt can hold. */
+export const TOP_K_RANGE = { min: 1, max: 8 };
 
 /** Paragraphs are separated by one or more blank lines; each is trimmed, and empty ones are dropped. */
 export function splitParagraphs(text: string): string[] {
@@ -25,41 +27,118 @@ export function splitParagraphs(text: string): string[] {
     .filter((p) => p.length > 0);
 }
 
-/** How text is cut into chunks, in words. Stage 3's sliders set both. */
-export type ChunkOptions = { size: number; overlap: number };
+/**
+ * Where the text is cut before the size applies. `paragraph`: at blank lines
+ * only, a heading being one more paragraph. `heading`: at Markdown headings
+ * too, each chunk carrying the headings it sits under (splitSections).
+ */
+export type ChunkBy = "paragraph" | "heading";
+
+/** How text is cut into chunks: the size and overlap in words, and where it's cut first. Stage 3's sliders and its "Cut at" choice set them. */
+export type ChunkOptions = { size: number; overlap: number; by?: ChunkBy };
 
 /**
  * About 160 of MiniLM's tokens for 120 English words, under the 256 it
  * reads (it truncates the rest) and close to the 128 it was trained on.
  */
-export const CHUNK_DEFAULTS: ChunkOptions = { size: 120, overlap: 30 };
+export const CHUNK_DEFAULTS: Required<ChunkOptions> = { size: 120, overlap: 30, by: "paragraph" };
 
-/** A chunk: its place in the list, the file it came from, the paragraph of that file (0-based), its text and its length in words. */
-export type Chunk = { index: number; source: string; paragraph: number; text: string; words: number };
+/**
+ * A chunk: its place in the list, the file it came from, the paragraph of
+ * that file (0-based, headings not counted), the headings it sits under
+ * ("" when cut by paragraph, or above the first heading), its text and its
+ * length in words. The headings aren't in `text` or `words`: chunkInput
+ * puts them in front of the text for the embedder and the prompt.
+ */
+export type Chunk = { index: number; source: string; paragraph: number; heading: string; text: string; words: number };
 
 /** One of the reader's files: its name (a path, for a file from a folder) and its text. */
 export type Doc = { name: string; text: string };
 
+/** A Markdown ATX heading line: 1 to 6 #s, a space or tab, its text, and optional closing #s. */
+const HEADING_LINE = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
+/** The line that opens a fenced code block: 3 or more backticks or tildes. */
+const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})/;
+/** Between the headings of a path: "Wordle › Reception". */
+export const HEADING_JOIN = " › ";
+
 /**
- * The text's chunks. A chunk never crosses a blank line: a paragraph of up
- * to `size` words is one chunk, kept as written. A longer one becomes
- * windows of `size` words, each starting `size - overlap` words after the
- * last, and the last ending on the paragraph's last word. `size` is at
- * least 1 and `overlap` from 0 to `size - 1`. Each chunk names `source`.
+ * The text's paragraphs, each with the Markdown headings it sits under,
+ * outermost first and joined by HEADING_JOIN. A heading line ends the
+ * paragraph before it and isn't one itself; a deeper heading adds to the
+ * path, and one at the same level or above replaces from its level down. A
+ * fenced code block is one paragraph, blank lines and all, and a # inside it
+ * is not a heading. Paragraphs are trimmed and empty ones dropped.
  */
-export function chunkText(text: string, { size, overlap }: ChunkOptions, source = ""): Chunk[] {
+export function splitSections(text: string): { heading: string; text: string }[] {
+  const out: { heading: string; text: string }[] = [];
+  const path: string[] = [];
+  let lines: string[] = [];
+  let fence: string | null = null;
+  const flush = () => {
+    const p = lines.join("\n").trim();
+    lines = [];
+    if (p !== "") out.push({ heading: path.filter((h) => h !== "").join(HEADING_JOIN), text: p });
+  };
+  for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
+    if (fence !== null) {
+      lines.push(line);
+      const close = FENCE_LINE.exec(line);
+      if (close && close[1][0] === fence[0] && close[1].length >= fence.length && line.trim() === close[1]) fence = null;
+      continue;
+    }
+    const open = FENCE_LINE.exec(line);
+    if (open) {
+      fence = open[1];
+      lines.push(line);
+      continue;
+    }
+    if (line.trim() === "") {
+      flush();
+      continue;
+    }
+    const h = HEADING_LINE.exec(line);
+    if (h) {
+      flush();
+      const level = h[1].length;
+      path.length = level;
+      path[level - 1] = (h[2] ?? "").trim();
+      for (let k = 0; k < level - 1; k++) path[k] ??= "";
+      continue;
+    }
+    lines.push(line);
+  }
+  flush();
+  return out;
+}
+
+/** The text the embedder reads and the prompt holds for a chunk: its headings, if any, on a line before its text. */
+export function chunkInput(c: Pick<Chunk, "heading" | "text">): string {
+  return c.heading ? `${c.heading}\n${c.text}` : c.text;
+}
+
+/**
+ * The text's chunks. A chunk never crosses a blank line, nor, cut by
+ * heading, a heading: a paragraph of up to `size` words is one chunk, kept
+ * as written. A longer one becomes windows of `size` words, each starting
+ * `size - overlap` words after the last, and the last ending on the
+ * paragraph's last word. `size` is at least 1 and `overlap` from 0 to
+ * `size - 1`. Each chunk names `source`.
+ */
+export function chunkText(text: string, { size, overlap, by = "paragraph" }: ChunkOptions, source = ""): Chunk[] {
   const n = Math.max(1, Math.floor(size));
   const step = n - Math.min(Math.max(0, Math.floor(overlap)), n - 1);
   const chunks: Chunk[] = [];
-  splitParagraphs(text).forEach((p, paragraph) => {
+  const pieces = by === "heading" ? splitSections(text) : splitParagraphs(text).map((p) => ({ heading: "", text: p }));
+  pieces.forEach(({ heading, text: p }, paragraph) => {
     const words = p.split(/\s+/);
     if (words.length <= n) {
-      chunks.push({ index: chunks.length, source, paragraph, text: p, words: words.length });
+      chunks.push({ index: chunks.length, source, paragraph, heading, text: p, words: words.length });
       return;
     }
     for (let start = 0; ; start += step) {
       const window = words.slice(start, start + n);
-      chunks.push({ index: chunks.length, source, paragraph, text: window.join(" "), words: window.length });
+      chunks.push({ index: chunks.length, source, paragraph, heading, text: window.join(" "), words: window.length });
       if (start + n >= words.length) break;
     }
   });

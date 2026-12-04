@@ -1,7 +1,7 @@
 // The map in stage 3: every chunk placed by meaning (PCA of its embedding,
 // worked out in logic.ts), drawn with D3 as SVG in the "Editorial" look:
 // fine graph paper, contour lines where chunks crowd, coloured like a relief
-// map, the question as a ◆ with dashed lines to the 3 retrieved chunks.
+// map, the question as a ◆ with dashed lines to the retrieved chunks (the top `topK`).
 //
 // The map owns its zoom (d3-zoom: the wheel, a drag, a pinch, and the Lab's
 // zoom buttons) and its motion: dots glide to new places when the chunks
@@ -28,7 +28,7 @@ import { timer, type Timer } from "d3-timer";
 import "d3-transition";
 import { zoom as d3zoom, zoomIdentity, type D3ZoomEvent, type ZoomTransform } from "d3-zoom";
 import { areaAt, crowding, insideRing, namedAreas, wordIndex, type ContourLevel, type MapArea, type WordIndex } from "./areas";
-import { fitBounds, MAP_MAX_ZOOM, mapHeight, placeLabels, plotScale, reliefStep, RELIEF_STEPS, TOP_K, type MapFit } from "./logic";
+import { fitBounds, MAP_MAX_ZOOM, mapHeight, placeLabels, plotScale, reliefStep, RELIEF_STEPS, type MapFit } from "./logic";
 
 /** One chunk on the map. `key` stays the same across a re-chunk while the chunk's text does, so its dot glides. */
 export type MapItem = {
@@ -50,8 +50,10 @@ export type MapScene = {
   /** The question's place, once there is one. */
   q: [number, number] | null;
   qTitle: string;
-  /** Chunks above this many get a number only when in the top 3. */
+  /** Chunks above this many get a number only when retrieved. */
   labelAll: number;
+  /** How many of the best-ranked chunks are retrieved: they get the dashed lines. */
+  topK: number;
 };
 
 export type MapParts = {
@@ -370,7 +372,7 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
       .sort((a, b) => a.d - b.d)
       .slice(0, 3)
       .map((o) => o.i + 1);
-    const top = scene!.q !== null && it.rank !== null && it.rank <= TOP_K;
+    const top = scene!.q !== null && it.rank !== null && it.rank <= scene!.topK;
     card.append(
       head,
       html("span", "lab-map-card-gist", `${said.slice(0, 12).join(" ")}${said.length > 12 ? " …" : ""}`),
@@ -500,7 +502,7 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
     // The hovered area's outline sits on the contours, in the same zoom-1 coordinates (drawHover).
     layer("lab-map-area");
 
-    const top = items.filter((d) => d.rank !== null && d.rank <= TOP_K).sort((a, b) => a.rank! - b.rank!);
+    const top = items.filter((d) => d.rank !== null && d.rank <= scene!.topK).sort((a, b) => a.rank! - b.rank!);
     layer("lab-map-links")
       .selectAll<SVGLineElement, Placed>("line")
       .data(q ? top : [], (d) => d.key)
@@ -512,8 +514,8 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
       .attr("x2", (d) => along(q!, d, links).x)
       .attr("y2", (d) => along(q!, d, links).y);
 
-    // Dots, the top 3 last so they sit on the rest. Each carries crosshairs to the frame, shown when lit.
-    const isTop = (d: Placed) => q !== null && d.rank !== null && d.rank <= TOP_K;
+    // Dots, the retrieved ones last so they sit on the rest. Each carries crosshairs to the frame, shown when lit.
+    const isTop = (d: Placed) => q !== null && d.rank !== null && d.rank <= scene!.topK;
     const dots = layer("lab-map-dots")
       .selectAll<SVGGElement, Placed>("g")
       .data([...items].sort((a, b) => Number(isTop(a)) - Number(isTop(b))), (d) => d.key)
@@ -560,7 +562,7 @@ export function createMap(parts: MapParts, onHover: (i: number | null) => void, 
       .attr("opacity", (d) => +d.a.toFixed(3));
     qs.select("title").text(scene!.qTitle);
 
-    // Numbers beside the dots in sight, placed so none overlaps another: every dot when there are few, else the top 3.
+    // Numbers beside the dots in sight, placed so none overlaps another: every dot when there are few, else the retrieved ones.
     const inView = (d: Placed) => d.x >= 0 && d.x <= W && d.y >= 0 && d.y <= H;
     const numbered = (items.length <= scene!.labelAll ? [...top, ...items.filter((d) => !isTop(d))] : top).filter(inView);
     const spots = placeLabels(

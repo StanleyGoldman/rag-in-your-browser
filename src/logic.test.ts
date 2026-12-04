@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { aloneReusable, modelResource, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, fitBounds, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkPlace, chunkText, commonFolder, mapAgreement, mapHeight, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, gistFiles, gistId, gistProblem, gistQuestions, sampleFolder, gistApiUrl, SAMPLE_GISTS, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, helpTab, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
+import { aloneReusable, modelResource, aloneSaved, buildAloneMessages, buildMessages, checkFolder, clampOverlap, fitBounds, pca, placeLabels, plotScale, project, CHUNK_DEFAULTS, chunkDocs, chunkInput, chunkPlace, chunkText, splitSections, commonFolder, mapAgreement, mapHeight, mapRanks, markWords, ordinal, questionWords, reliefStep, RELIEF_STEPS, cosine, freeName, EMBEDDER, folderFiles, formatBytes, gistFiles, gistId, gistProblem, gistQuestions, sampleFolder, gistApiUrl, SAMPLE_GISTS, formatScore, GENERATOR, isTextFile, joinParts, partPath, PART_SIZE, helpTab, hubOffer, memoryWarning, storageSummary, COMPLETE_MARKER, LOADING_MARKER, resumePlan, storedState, hubUrl, modelPath, modelSize, storeFolder, rank, rows, splitParagraphs, SYSTEM_PROMPT, tokensPerSecond } from "./logic";
 import { GARDEN, SAMPLE } from "./test-gists";
 
 test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs", () => {
@@ -9,8 +9,8 @@ test("splitParagraphs splits on blank lines, trims, and drops empty paragraphs",
 
 test("chunkText keeps a short paragraph whole, as written", () => {
   expect(chunkText("one two\nthree\n\nfour", { size: 3, overlap: 1 })).toEqual([
-    { index: 0, source: "", paragraph: 0, text: "one two\nthree", words: 3 },
-    { index: 1, source: "", paragraph: 1, text: "four", words: 1 },
+    { index: 0, source: "", paragraph: 0, heading: "", text: "one two\nthree", words: 3 },
+    { index: 1, source: "", paragraph: 1, heading: "", text: "four", words: 1 },
   ]);
 });
 
@@ -39,6 +39,43 @@ test("the sample is one chunk per paragraph by default but the last, which is cu
   const [a, b] = chunks.slice(-2).map((c) => c.text.split(/\s+/));
   expect(a.slice(-CHUNK_DEFAULTS.overlap)).toEqual(b.slice(0, CHUNK_DEFAULTS.overlap));
   expect(chunks.filter((c) => /boathouse|hurricane/.test(c.text)).map((c) => c.paragraph)).toEqual([3]);
+});
+
+test("splitSections drops heading lines and gives each paragraph the headings it sits under", () => {
+  const md = "Before any heading.\n\n# Wordle\n\nLead.\n\n## Reception\nPraised.\n\nSecond.\n\n### Awards ###\n\nWon.\n\n## History\n\nMade in 2021.";
+  expect(splitSections(md)).toEqual([
+    { heading: "", text: "Before any heading." },
+    { heading: "Wordle", text: "Lead." },
+    { heading: "Wordle › Reception", text: "Praised." },
+    { heading: "Wordle › Reception", text: "Second." },
+    { heading: "Wordle › Reception › Awards", text: "Won." },
+    { heading: "Wordle › History", text: "Made in 2021." },
+  ]);
+});
+
+test("splitSections skips a missing level, and isn't fooled by #tags or a # in a code fence", () => {
+  expect(splitSections("## Deep\n\n#tag line\n\n```sh\n# not a heading\n\nstill code\n```\n\n#######  seven")).toEqual([
+    { heading: "Deep", text: "#tag line" },
+    { heading: "Deep", text: "```sh\n# not a heading\n\nstill code\n```" },
+    { heading: "Deep", text: "#######  seven" },
+  ]);
+});
+
+test("chunkText cut by heading keeps the words of the paragraph only, and chunkInput puts the headings first", () => {
+  const got = chunkText("# Topic\n\na b c d e", { size: 3, overlap: 0, by: "heading" }, "t.md");
+  expect(got.map((c) => [c.paragraph, c.heading, c.text, c.words])).toEqual([
+    [0, "Topic", "a b c", 3],
+    [0, "Topic", "d e", 2],
+  ]);
+  expect(chunkInput(got[1])).toBe("Topic\nd e");
+  // Cut by paragraph, the heading is a chunk of its own and nothing carries it.
+  const plain = chunkText("# Topic\n\na b c d e", { size: 3, overlap: 0 });
+  expect(plain.map((c) => [c.heading, c.text])).toEqual([
+    ["", "# Topic"],
+    ["", "a b c"],
+    ["", "d e"],
+  ]);
+  expect(chunkInput(plain[0])).toBe("# Topic");
 });
 
 test("cosine is 1 for the same direction, 0 at right angles, -1 opposite, and 0 against all zeros", () => {

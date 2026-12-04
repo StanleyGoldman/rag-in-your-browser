@@ -54,15 +54,17 @@ The questions come from the gist's description. They follow ` Try: `, split by `
 
 ## Stage 3: Chunks and the map
 
-### Chunk size and overlap
+### How the text is chunked
 
-Two sliders set how the text is cut. **Chunk size** runs from 10 to 200 words in steps of 10, and starts at 120. **Overlap** runs from 0 to half the chunk size in steps of 5, and starts at 30. A paragraph of up to the chunk size is one chunk, kept as written. A longer one is cut into several chunks, and each repeats the last words of the one before it: that is the overlap. A chunk never crosses a blank line or goes from one file into the next. Lowering the size lowers the overlap with it when the overlap would pass half the size.
+**Cut at** says where the text is cut before the sliders apply. **Blank lines**, the default, starts a new chunk at every blank line, so a Markdown heading is a paragraph like any other: a short chunk of its own. **Markdown headings, then blank lines** also cuts at every heading (a line starting with `#` to `######`, then a space), and the heading lines are not chunks. Instead each chunk carries the headings it sits under, outermost first, as in `Wordle › Reception`. The embedder reads them on a line before the chunk's text, the prompt in stage 5 holds them the same way, and the chunk's panel in stage 4 shows them above its text. A chunk's word count is its own text's, headings not counted. A fenced code block (between ```` ``` ```` or `~~~` lines) stays one paragraph, and a `#` inside it is not a heading. Changing it embeds the text again and redraws the map at once.
 
-While you drag a slider, the line under it counts the new chunks. On release, the Lab embeds them and redraws the map. Text you type is embedded once you stop for a second. The sliders wait while the model writes its answers. With all-MiniLM-L6-v2 and a size above about 190 words, the hint says the model reads only the start of a chunk: it stops at 256 tokens.
+Then two sliders set the chunks' length. **Chunk size** runs from 10 to 200 words in steps of 10, and starts at 120. **Overlap** runs from 0 to half the chunk size in steps of 5, and starts at 30. A paragraph of up to the chunk size is one chunk, kept as written. A longer one is cut into several chunks, and each repeats the last words of the one before it: that is the overlap. A chunk never crosses a blank line or goes from one file into the next. Lowering the size lowers the overlap with it when the overlap would pass half the size.
+
+While you drag a slider, the line under it counts the new chunks. On release, the Lab embeds them and redraws the map. Text you type is embedded once you stop for a second. The sliders and Cut at wait while the model writes its answers. With all-MiniLM-L6-v2 and a size above about 190 words, the hint says the model reads only the start of a chunk: it stops at 256 tokens.
 
 ### The map
 
-The map appears once the embedder is loaded and the text makes at least 3 chunks. Each dot is a chunk, and its number is its chunk's number in stage 4. The embedder turns each chunk into a list of numbers, and the map keeps only the two directions where the chunks differ most (PCA), so it is a rough sketch: the line above it says what share of the chunks' differences the map keeps. Distance on the map isn't the score, so the nearest dot isn't always the best match. With more than 40 chunks, only the top 3 are numbered; hover over a dot for the rest. The fold "How to read the map" under it has a short key.
+The map appears once the embedder is loaded and the text makes at least 3 chunks. Each dot is a chunk, and its number is its chunk's number in stage 4. The embedder turns each chunk into a list of numbers, and the map keeps only the two directions where the chunks differ most (PCA), so it is a rough sketch: the line above it says what share of the chunks' differences the map keeps. Distance on the map isn't the score, so the nearest dot isn't always the best match. With more than 40 chunks, only the retrieved ones are numbered; hover over a dot for the rest. The fold "How to read the map" under it has a short key.
 
 The map is drawn with [D3](https://d3js.org/): contour lines show where chunks crowd, teal where they're few, through mustard, to orange where they're most. It zooms with its + and − buttons, the mouse wheel or a pinch, and a drag moves around it; **Reset view** goes back to the whole map, whose edges keep a margin around the outermost contour rings rather than stopping at the farthest dots. The dots and labels keep their size as you zoom, so close dots spread apart. The contour lines are worked out from the whole map's view, so zooming only makes the same rings larger; fitting them inside the frame scales the rings with the dots and never works them out again, so their size doesn't feed back into the fit.
 
@@ -74,18 +76,19 @@ The map has no axes, since the two directions PCA keeps mean nothing a reader ca
 
 **Clicking a dot** (not dragging the map) pins it and its panel: the dot turns blue with a pulse and the other dots fade, the panel gets a blue outline and a "Picked on the map" badge, and stage 4's own list scrolls to the panel if it's out of sight, while the strip stays where it is. The pin holds while you hover elsewhere; a second click on the dot, a click on the empty map or Esc removes it.
 
-After a question, the map shows it as a ◆ marked Q, with dashed lines to the 3 chunks it retrieved.
+After a question, the map shows it as a ◆ marked Q, with dashed lines to the chunks it retrieved.
 
 ## Stage 4: Ask and retrieve
 
 Type a question and press **Ask**, or Enter. Ask waits until both models are loaded, there is text and there is a question; the hint under it says which one is missing. **Clear** empties the question and takes it off the map and the panels. The answers in stages 5 and 6 stay until the next Ask.
 
-The Lab embeds the question and scores every chunk against it. The score is the cosine similarity of the chunk's embedding and the question's: 1 means the same meaning, 0 means unrelated. The 3 chunks with the best scores are retrieved, and only they go into the prompt in stage 5.
+The Lab embeds the question and scores every chunk against it. The score is the cosine similarity of the chunk's embedding and the question's: 1 means the same meaning, 0 means unrelated. The chunks with the best scores are retrieved, and only they go into the prompt in stage 5. **Chunks retrieved**, the slider above the panels, sets how many: 1 to 8, starting at 3. More gives the generator more to read, and more that may not fit the question. Moving it after a question redraws the panels and the map's lines at once, from the same scores. It waits while the model writes its answers.
 
-Stage 4 shows a panel for every chunk. Before a question, they are in file order. After one, the 3 retrieved are large, then every other chunk follows by score. Each panel has:
+Stage 4 shows a panel for every chunk. Before a question, they are in file order. After one, the retrieved chunks are large, then every other chunk follows by score. Each panel has:
 
 - its rank and its chunk number, with its score and a bar that is full for the best score;
 - its file, its paragraph in that file and its length in words;
+- cut at Markdown headings, the headings it sits under;
 - how its place on the map compares with its score: `Score: 1st. Map: 13th nearest Q · the map puts it 12 places further`. Within one place, it says the map agrees;
 - its text with the question's words marked. A word counts when it has 3 letters or more and isn't a common word such as "the" or "what", and it marks the words that start with it, so "wreck" marks "wrecked".
 
@@ -93,13 +96,13 @@ Stage 4 shows a panel for every chunk. Before a question, they are in file order
 
 Each Ask writes two answers with the generator, one after the other: the GPU writes one answer at a time, and stage 5's comes first. Both run with thinking off, a 256-token limit and greedy decoding, which always takes the likeliest next token. While they are written, Ask, the sliders and the model controls in stage 1 wait.
 
-**Stage 5, with retrieval.** The generator reads an instruction to answer only from the context and to say so when the answer isn't there, then the 3 chunks from stage 4, then your question. The stage shows the answer as it is written and, under it, the prompt the model sees, word for word. A line gives the count of tokens, the time to the first token and the speed after it in tokens a second. The first answer on a page takes longest, while the GPU compiles its shaders.
+**Stage 5, with retrieval.** The generator reads an instruction to answer only from the context and to say so when the answer isn't there, then the chunks retrieved in stage 4, then your question. The stage shows the answer as it is written and, under it, the prompt the model sees, word for word. A line gives the count of tokens, the time to the first token and the speed after it in tokens a second. The first answer on a page takes longest, while the GPU compiles its shaders.
 
 **Stage 6, the model alone.** The same model gets only your question, as you would ask a chatbot: no chunks and no instruction. Its settings match stage 5's, so the prompt is the only difference. A line says what skipping retrieval saved: the time retrieval took, how many fewer prompt tokens it read and how much sooner, or later, its first token came.
 
 Your text and the sliders don't change stage 6's answer, and greedy decoding gives the same answer to the same prompt. So when you ask the same question again, the Lab reuses stage 6's last answer and says so, and writes only stage 5's. Loading another generator ends that: the next Ask writes both.
 
-**When the chunks change after an answer.** If you edit the files or move a slider after an answer was written, and the question is still there, the map and the panels are ranked again against it, from the new chunks. Stage 5's answer came from the old ones, so it dims, its status reads "Stale. Ask again." and a note says why. Stage 6's answer still stands, since it never saw the chunks.
+**When the chunks change after an answer.** If you edit the files, move a slider or change Cut at after an answer was written, and the question is still there, the map and the panels are ranked again against it, from the new chunks. Stage 5's answer came from the old ones, so it dims, its status reads "Stale. Ask again." and a note says why. Stage 6's answer still stands, since it never saw the chunks. Moving **Chunks retrieved** off the count the answer was written with dims it the same way; moving it back, with the same chunks, makes it stand again.
 
 ## What the Lab keeps in your browser
 

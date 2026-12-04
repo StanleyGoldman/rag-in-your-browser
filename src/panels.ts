@@ -1,5 +1,5 @@
-// The chunk panels in stage 4, one per chunk: after a question, the 3
-// retrieved ones large, then every other chunk by score; before one, every
+// The chunk panels in stage 4, one per chunk: after a question, the
+// retrieved ones large (the top `topK`), then every other chunk by score; before one, every
 // chunk in file order. Each panel says its rank and score (with a bar to the
 // best score), its file and paragraph, its words, how its place on the map
 // compares with its score's, and its text with the question's words marked.
@@ -7,13 +7,15 @@
 // outside (a hovered dot on the map); pin() marks one as picked on the map,
 // with a badge, until it's unpinned. Nothing here scrolls: lab.ts brings a
 // pinned panel into view (showPanel).
-import { formatScore, mapAgreement, markWords, ordinal, questionWords, TOP_K } from "./logic";
+import { formatScore, mapAgreement, markWords, ordinal, questionWords } from "./logic";
 
 export type PanelItem = {
   i: number;
   /** The file, without the folder every file shares; "" for text with no file. */
   file: string;
   paragraph: number;
+  /** The headings the chunk sits under, "" for none. */
+  heading: string;
   words: number;
   text: string;
   /** The file's colour class, when there's more than one file. */
@@ -95,6 +97,7 @@ export function createPanels(box: HTMLElement, onHover: (i: number | null) => vo
       p.append(m);
     }
 
+    if (it.heading) p.append(el("p", "lab-panel-heading", it.heading));
     const text = el("p", "lab-panel-text");
     for (const piece of markWords(it.text, words)) {
       if (piece.marked) text.append(el("mark", "", piece.text));
@@ -105,8 +108,8 @@ export function createPanels(box: HTMLElement, onHover: (i: number | null) => vo
   }
 
   return {
-    /** Shows `items`: by rank when they have one (after a question), else in chunk order. */
-    show(items: PanelItem[], question: string | null) {
+    /** Shows `items`: by rank when they have one (after a question), the best `topK` large, else in chunk order. */
+    show(items: PanelItem[], question: string | null, topK: number) {
       byIndex.clear();
       lit = null;
       box.replaceChildren();
@@ -116,8 +119,8 @@ export function createPanels(box: HTMLElement, onHover: (i: number | null) => vo
       const sorted = ranked ? [...items].sort((a, b) => a.rank! - b.rank!) : items;
       const words = ranked && question ? questionWords(question) : [];
       const best = sorted[0].score ?? 1;
-      const top = ranked ? sorted.slice(0, TOP_K) : [];
-      const rest = ranked ? sorted.slice(TOP_K) : sorted;
+      const top = ranked ? sorted.slice(0, topK) : [];
+      const rest = ranked ? sorted.slice(topK) : sorted;
       if (top.length > 0) {
         const grid = el("div", "lab-panels-top");
         for (const it of top) grid.append(panel(it, words, best, true));

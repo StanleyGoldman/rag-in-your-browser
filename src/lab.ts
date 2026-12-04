@@ -14,6 +14,7 @@
 
 import type { Message } from "@huggingface/transformers";
 import { usage, wholeMB, type LoadSource, type Model, type Stage } from "./events";
+import type { ChunkBy } from "./logic";
 import { deviceDescriptor, pickAdapter } from "./gpu";
 import { gaugeScale, gpuMeter, PARTS, watchBuffers } from "./gpu-memory";
 import {
@@ -24,6 +25,7 @@ import {
   checkFolder,
   embedderSettings,
   chunkDocs,
+  chunkInput,
   commonFolder,
   freeName,
   clampOverlap,
@@ -73,6 +75,7 @@ import {
   project,
   rank,
   TOP_K,
+
   tokensPerSecond,
   type Chunk,
   type Doc,
@@ -314,6 +317,10 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
   const sizeOut = el<HTMLOutputElement>(root, "lab-size-out");
   const overlapOut = el<HTMLOutputElement>(root, "lab-overlap-out");
   const sliderHint = el<HTMLElement>(root, "lab-slider-hint");
+  const cuts = [el<HTMLInputElement>(root, "lab-cut-paragraph"), el<HTMLInputElement>(root, "lab-cut-heading")];
+  const cutHint = el<HTMLElement>(root, "lab-cut-hint");
+  const topk = el<HTMLInputElement>(root, "lab-topk");
+  const topkOut = el<HTMLOutputElement>(root, "lab-topk-out");
   const embedText = el<HTMLElement>(root, "lab-embed-text");
   const mapStatus = el<HTMLElement>(root, "lab-map-status");
   const map = el<HTMLElement>(root, "lab-map") as unknown as SVGSVGElement;
@@ -531,6 +538,9 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
     askHint.textContent = why;
     // Re-chunking mid-answer would re-embed on the GPU the generator is using.
     size.disabled = overlap.disabled = busy;
+    for (const c of cuts) c.disabled = busy;
+    // The answer being written uses the chunks it retrieved: the count waits for it too.
+    topk.disabled = busy;
     if (busy) sliderHint.textContent = SLIDERS_WAIT;
     else if (sliderHint.textContent === SLIDERS_WAIT) updateSliders("overlap");
   };
@@ -914,7 +924,12 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
   /** The embedder runs one call at a time: the map's run and Ask's question take turns. */
   let embedQueue: Promise<unknown> = Promise.resolve();
   let mapTimer = 0;
-  const options = () => ({ size: Number(size.value), overlap: Number(overlap.value) });
+  const cutBy = (): ChunkBy => (cuts[1].checked ? "heading" : "paragraph");
+  const options = () => ({ size: Number(size.value), overlap: Number(overlap.value), by: cutBy() });
+  /** How many of the ranked chunks go into the prompt: stage 4's slider. */
+  const topK = () => Number(topk.value);
+  /** The chunk count the last answer was written from, so moving the slider marks it stale. */
+  let askedTopK = TOP_K;
 
   const describeChunks = () => {
     const paragraphs = new Set(chunks.map((c) => `${c.source}\n${c.paragraph}`)).size;
@@ -940,7 +955,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
     for (let i = 0; i < cs.length; i += 16) {
       if (chunks !== cs || !embedder) return null;
       embedText.textContent = `Embedding the text: ${i} of ${cs.length} chunks…`;
-      const vs = await embed(embedInputs(embedderSpec, cs.slice(i, i + 16).map((c) => c.text), "passage"));
+      const vs = await embed(embedInputs(embedderSpec, cs.slice(i, i + 16).map(chunkInput), "passage"));
       out.push(...vs);
     }
     const ms = performance.now() - started;
@@ -993,7 +1008,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
     if (!vectors || chunks !== cs) return; // a newer run took over
     const all = lastQuestion ? rank(cs, vectors, lastQuestion.vector) : null;
     if (all) {
-      if (answer.textContent !== "" && stale.hidden && askedWith !== cs) markStale(true);
+      if (answer.textContent !== "" && stale.hidden && (askedWith !== cs || askedTopK !== topK())) markStale(true);
     }
     drawMap(cs, vectors, all, lastQuestion?.vector ?? null);
   }
@@ -1009,7 +1024,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
   // Hovering a dot lights its panel, and a panel its dot. Clicking a dot pins it and its panel (pinChunk).
   /** Room left between a panel scrolled into view and its stage's sticky heading. */
   const PANEL_ROOM = 12;
-  /** Above this many chunks only the top 3 get numbers; the rest have theirs in the tooltip. */
+  /** Above this many chunks only the retrieved ones get numbers; the rest have theirs in the tooltip. */
   const LABEL_ALL = 40;
   const percent = (f: number) => `${Math.round(f * 100)}%`;
   /** Each chunk's file colour, while the map shows more than one file: a hovered dot lights its file in the key. */
@@ -1098,6 +1113,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
         i: c.index,
         file: c.source.slice(shared.length),
         paragraph: c.paragraph,
+        heading: c.heading,
         words: c.words,
         text: c.text,
         cls: byFile ? fileClass(c.source) : "",
@@ -1112,7 +1128,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
       chunkMap.clear();
       legend.replaceChildren();
       mapStatus.textContent = `A map needs at least 3 chunks; this text has ${cs.length}. The scores below still work.`;
-      panels.show(panelItems(null), asked);
+      panels.show(panelItems(null), asked, topK());
       return;
     }
     const started = performance.now();
@@ -1148,13 +1164,13 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
         rank: r?.rank ?? null,
       };
     });
-    chunkMap.draw({ items, q: qPoint, qTitle: `the question: ${lastQuestion?.text ?? ""}`, labelAll: LABEL_ALL }, viewFor !== cs);
+    chunkMap.draw({ items, q: qPoint, qTitle: `the question: ${lastQuestion?.text ?? ""}`, labelAll: LABEL_ALL, topK: topK() }, viewFor !== cs);
     viewFor = cs;
-    panels.show(panelItems(qPoint ? mapRanks(fit.points, qPoint) : null), asked);
+    panels.show(panelItems(qPoint ? mapRanks(fit.points, qPoint) : null), asked, topK());
     const kept = fit.explained[0] + fit.explained[1];
     mapStatus.textContent =
       `Mapped ${cs.length} chunks in ${ms.toFixed(0)} ms. The map keeps ${percent(kept)} of how the chunks differ; the other ${percent(1 - kept)} doesn't show here.` +
-      (cs.length > LABEL_ALL ? ` With this many, only the top 3 are numbered; hover over a dot for the rest.` : "") +
+      (cs.length > LABEL_ALL ? ` With this many, only the ${topK() === 1 ? "retrieved chunk is" : `${topK()} retrieved are`} numbered; hover over a dot for the rest.` : "") +
       (qPoint ? "" : " Ask a question to place it on the map.");
   }
 
@@ -1187,6 +1203,42 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
       scheduleMap(0);
     });
   }
+
+  // Where the text is cut: a new choice re-chunks, embeds and maps at once, like a released slider.
+  const CUT_HINTS: Record<ChunkBy, string> = {
+    paragraph: "Every blank line starts a new chunk. A heading is a paragraph like any other: a short chunk of its own.",
+    heading:
+      "Every blank line and every Markdown heading (a line starting with #) starts a new chunk. The heading lines aren't chunks: each chunk carries the headings it sits under, and the embedder and the prompt read them before its text.",
+  };
+  for (const cut of cuts)
+    cut.addEventListener("change", () => {
+      cutHint.textContent = CUT_HINTS[cutBy()];
+      rechunk();
+      usage("chunking", options());
+      scheduleMap(0);
+    });
+
+  // ---- stage 4's count: how many of the ranked chunks are retrieved into the prompt ----
+  const chunkCount = (n: number) => `${n} chunk${n === 1 ? "" : "s"}`;
+  const showTopK = () => {
+    topkOut.textContent = chunkCount(topK());
+    for (const t of root.querySelectorAll(".lab-topk")) t.textContent = chunkCount(topK());
+  };
+  topk.addEventListener("input", () => {
+    showTopK();
+    // Only the ranks' cut moves: the same chunks and the same question, drawn again.
+    if (lastDraw && lastQuestion) {
+      drawMap(lastDraw.cs, lastDraw.vectors, rank(lastDraw.cs, lastDraw.vectors, lastQuestion.vector), lastQuestion.vector);
+      if (answer.textContent !== "" && askedWith === lastDraw.cs) {
+        const was = !stale.hidden;
+        const now = askedTopK !== topK();
+        markStale(now);
+        // Back at the count it was written with: the answer stands again.
+        if (was && !now) setStatus(ragStatus, "Written.", "lab-good");
+      }
+    }
+  });
+  topk.addEventListener("change", () => usage("retrieval", { topK: topK() }));
 
   // ---- stage 2: the reader's files, a list to open them from, and one editor ----
   const wordCount = (t: string) => (t.trim() === "" ? 0 : t.trim().split(/\s+/).length);
@@ -1535,7 +1587,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
     busy = true;
     ready();
     const qText = question.value.trim();
-    usage("ask", { chunks: chunks.length, ...options() });
+    usage("ask", { chunks: chunks.length, ...options(), topK: topK() });
     const reuse = aloneReusable(aloneLast, qText);
     prompt.textContent = "";
     answer.textContent = "";
@@ -1571,17 +1623,18 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
       embedStatus.textContent = `The question took ${embedMs.toFixed(0)} ms to embed; the ${cs.length} chunks' embeddings are from step 3.`;
       lastQuestion = { text: qText, vector: q };
       askedWith = cs;
+      askedTopK = topK();
 
       const all = rank(cs, vectors, q);
       const retrievalMs = performance.now() - qStarted;
       drawMap(cs, vectors, all, q);
-      const top = all.slice(0, TOP_K);
+      const top = all.slice(0, askedTopK);
 
       setStatus(ragStatus, "Writing this answer now.");
       stage = "generate";
       const rag = await write(
         buildMessages(
-          top.map((r) => r.text),
+          top.map(chunkInput),
           qText,
         ),
         prompt,
@@ -1617,6 +1670,8 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
   });
   // A reload can bring back the sliders' last values: start from what's on the page.
   updateSliders("overlap");
+  cutHint.textContent = CUT_HINTS[cutBy()];
+  showTopK();
   drawDocs();
   rechunk();
   ready();

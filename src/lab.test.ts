@@ -65,7 +65,7 @@ test("the Lab draws every stage and the help that lived in the blog's page", asy
   expect([...r.querySelectorAll("#lab-sample-choice option")].map(text)).toEqual(["Harbor Point lighthouse", "Alder Street garden"]);
   button(r, /^Use the sample$/);
   expect(r.querySelector("textarea")).not.toBeNull();
-  expect([...r.querySelectorAll("input[type=range]")]).toHaveLength(2);
+  expect([...r.querySelectorAll("input[type=range]")]).toHaveLength(3);
   expect(r.querySelector("svg")).not.toBeNull();
   expect(r.querySelector("#lab-panels")).not.toBeNull();
   // The header says what the whole Lab does, above every stage, in a fold that starts open.
@@ -561,6 +561,70 @@ test("stage 4 has a panel per chunk: in file order before a question, then the t
   const marks = [...r.querySelectorAll(".lab-panel-text mark")].map((m) => text(m).toLowerCase());
   expect(marks.length).toBeGreaterThan(0);
   for (const m of marks) expect(m).toMatch(/^(storm|wreck|boat|shed)/);
+});
+
+test("stage 4's count sets how many chunks are retrieved: the large panels, the map's lines and the prompt follow it", async () => {
+  const r = await withSample();
+  await askIt(r, "When did the storm wreck the boat shed?");
+  const topk = r.querySelector<HTMLInputElement>("#lab-topk")!;
+  const stale = r.querySelector<HTMLElement>("#lab-stale")!;
+  const slide = (n: number) => {
+    topk.value = String(n);
+    topk.dispatchEvent(new Event("input"));
+  };
+  expect(r.querySelectorAll("#lab-map .lab-map-link")).toHaveLength(3);
+  // Moving it redraws the same ranking with more retrieved, and the answer from 3 goes stale.
+  slide(5);
+  expect(r.querySelectorAll(".lab-panel-top")).toHaveLength(5);
+  expect(r.querySelectorAll("#lab-map .lab-map-link")).toHaveLength(5);
+  expect([...r.querySelectorAll(".lab-topk")].map(text)).toEqual(["5 chunks", "5 chunks", "5 chunks"]);
+  expect(text(r.querySelector("#lab-topk-out")!)).toBe("5 chunks");
+  expect(stale.hidden).toBe(false);
+  // Back at 3, the answer stands again.
+  slide(3);
+  expect(stale.hidden).toBe(true);
+  expect(text(r.querySelector("#lab-rag-status")!)).toBe("Written.");
+  // Asked with 1, the prompt holds the best chunk alone.
+  slide(1);
+  expect(text(r.querySelector("#lab-topk-out")!)).toBe("1 chunk");
+  r.querySelector<HTMLButtonElement>("#lab-ask")!.click();
+  await vi.waitFor(() => expect(r.querySelector("#lab-prompt")!.textContent).not.toBe(""));
+  await vi.waitFor(() => expect(r.querySelector<HTMLButtonElement>("#lab-ask")!.disabled).toBe(false));
+  expect(stale.hidden).toBe(true);
+  const best = r.querySelector(".lab-panel-top .lab-panel-text")!.textContent!;
+  const second = r.querySelector(".lab-panels-rest .lab-panel-text")!.textContent!;
+  const prompt = r.querySelector("#lab-prompt")!.textContent!;
+  expect(prompt).toContain(best);
+  expect(prompt).not.toContain(second);
+});
+
+test("Cut at headings: heading lines leave the chunks, and each chunk carries its headings to the embedder, its panel and the prompt", async () => {
+  const { runtime } = fakeRuntime();
+  const seen: string[] = [];
+  runtime.loadEmbedder = async () => ({ embed: async (ts) => (seen.push(...ts), ts.map((t) => new Float32Array([t.length % 7, t.length % 5, t.length % 3, 1]))), dispose: async () => {} });
+  const r = await mounted(runtime);
+  await vi.waitFor(() => expect(button(r, /^Download · 91/)).toHaveLength(1));
+  button(r, /^Download · 91/)[0].click();
+  await vi.waitFor(() => expect(text(r)).toContain("Loaded all-MiniLM-L6-v2"));
+  button(r, /^Download · 578/)[0].click();
+  await vi.waitFor(() => expect(r.classList.contains("lab-ready")).toBe(true));
+  button(r, /^New file$/)[0].click();
+  typeInto(r.querySelector<HTMLTextAreaElement>("#lab-text")!, "# Harbor Point\n\n## Keepers\n\nAbigail Thorne kept the light.\n\n## The storm\n\nA storm wrecked the boat shed.\n\nIt was rebuilt in stone.");
+  const chunks = r.querySelector("#lab-chunks")!;
+  // Cut at blank lines, the two headings are chunks of their own.
+  expect(text(chunks)).toContain("6 chunks from 6 paragraphs");
+  const heading = r.querySelector<HTMLInputElement>("#lab-cut-heading")!;
+  heading.checked = true;
+  heading.dispatchEvent(new Event("change"));
+  expect(text(chunks)).toContain("3 chunks from 3 paragraphs");
+  expect(text(r.querySelector("#lab-cut-hint")!)).toContain("each chunk carries the headings it sits under");
+  await vi.waitFor(() => expect(seen).toContain("Harbor Point › The storm\nIt was rebuilt in stone."));
+  expect(seen).toContain("Harbor Point › Keepers\nAbigail Thorne kept the light.");
+  await vi.waitFor(() => expect([...r.querySelectorAll(".lab-panel-heading")].map(text)).toEqual(["Harbor Point › Keepers", "Harbor Point › The storm", "Harbor Point › The storm"]));
+  typeInto(r.querySelector<HTMLInputElement>("#lab-question")!, "Who kept the light?");
+  r.querySelector<HTMLButtonElement>("#lab-ask")!.click();
+  await vi.waitFor(() => expect(r.querySelector("#lab-prompt")!.textContent).toContain("Harbor Point › Keepers\nAbigail Thorne kept the light."));
+  await vi.waitFor(() => expect(r.querySelector<HTMLButtonElement>("#lab-ask")!.disabled).toBe(false));
 });
 
 test("hovering a dot lights its panel, and hovering a panel lights its dot", async () => {
