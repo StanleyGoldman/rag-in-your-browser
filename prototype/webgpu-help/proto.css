@@ -1,0 +1,22 @@
+/* PROTOTYPE, throw away: the WebGPU-help variants (main.ts) over the Lab's own styles. */
+@import "../../src/lab.css";
+
+/* Shared: small group headings, and the closing enablegpu.com line. */
+.lab .proto-h { margin: 0.75rem 0 0.25rem; font-weight: 600; }
+.lab .lab-help ul, .lab .lab-help ol { margin: 0 0 0.5rem; padding-left: 1.2em; }
+.lab .lab-help li { margin: 0 0 4px; }
+.lab .proto-stuck { margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--lab-rule); }
+
+/* B: tabs. */
+.proto-tabbar { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 8px; border-bottom: 1px solid var(--lab-rule); }
+.proto-tabbar button { border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; padding: 6px 12px; background: none; color: var(--lab-ink-soft); font: inherit; cursor: pointer; margin-bottom: -1px; }
+.proto-tabbar button[aria-selected="true"] { border-color: var(--lab-rule); background: var(--lab-surface); color: var(--lab-ink); font-weight: 600; }
+
+/* C: the button first. */
+.proto-linkfirst .proto-go { text-decoration: none; }
+.proto-linkfirst .proto-sub { margin-top: 0.5rem; }
+.proto-linkfirst .proto-sub summary { cursor: pointer; color: var(--lab-ink-soft); }
+
+/* The switcher: not part of the design. */
+.proto-switch { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 10; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 6px 10px; border-radius: 999px; background: var(--lab-ink); color: var(--lab-surface); font-family: var(--lab-font-mono); font-size: 12px; }
+.proto-switch button { border: 0; border-radius: 999px; width: 26px; height: 26px; flex: none; background: var(--lab-ink-soft); color: var(--lab-surface); cursor: pointer; }
