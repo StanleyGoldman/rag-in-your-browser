@@ -135,19 +135,15 @@ make release VERSION=1.1.0
 
 It stops, changing nothing, unless you're on `main` with no uncommitted or untracked files, `main` is the same commit as `origin/main` (it fetches to check), `v1.1.0` is a new tag, and something is committed since the last release. Then it runs `make check`, tags `v1.1.0`, pushes the tag and creates a GitHub Release (with the `gh` CLI, signed in) whose notes list the commit subjects since the previous tag, merge commits among them.
 
-Pushing the tag starts a `pages` run. Check it afterwards:
-
-```sh
-gh run list --workflow pages.yml --limit 3
-```
-
-If the tag's run failed at its `deploy` job, the live page still shows the build from the last push to `main`, not the release's version. [Publishing to GitHub Pages](#publishing-to-github-pages) says why and how to fix it.
+Last, it runs the **pages** workflow on `main` and watches it until it deploys, so the live page shows `1.1.0`. It fails, saying so, if that run fails; the release itself stands, and `gh workflow run pages.yml --ref main` retries the deploy. If a merge lands on `main` in the minute between the tag and the deploy, the page is built from that newer commit and shows a version after `1.1.0`; the release says which commit it deployed.
 
 The blog runs a release by pinning its tag and building it from source.
 
 ## Publishing to GitHub Pages
 
-`.github/workflows/pages.yml` publishes the Lab to <https://stanleygoldman.github.io/rag-in-your-browser/>. It runs on every push to `main`, on every release tag that `make release` pushes, and when you run the **pages** workflow by hand from the Actions tab. Its `build` job runs `make check` and uploads `dist/` only if that passes; its `deploy` job publishes the upload. The build fetches the full history and tags, so the published page shows its version: `1.0.0-3-g<commit>` when `main` is three commits past `v1.0.0`.
+`.github/workflows/pages.yml` publishes the Lab to <https://stanleygoldman.github.io/rag-in-your-browser/> on every push to `main`, and when the **pages** workflow is run on `main`, by hand from the Actions tab or by `make release`. Its `build` job runs `make check` and uploads `dist/` only if that passes; its `deploy` job publishes the upload. The build fetches the full history and tags, so the published page shows its version: `1.1.0-3-g<commit>` after a push to `main` three commits past `v1.1.0`, and `1.1.0` once `v1.1.0` is released. The release publishes the same code that is already live, rebuilt so the page shows the release's version. The page always shows `main`'s version, so the next merge after a release makes it `1.1.0-1-g<commit>` again.
+
+Only `main` deploys. The `github-pages` environment that GitHub makes allows no other branch or tag, and that's kept on purpose: a deploy from a tag would publish that tag's commit, which could be older than what `main` already published, and roll the page back. Releases reach the page through the run on `main` that `make release` starts.
 
 Every URL in a build is relative, so the Lab runs under the `/rag-in-your-browser/` path as it does at the root. GitHub Pages serves over HTTPS, which WebGPU needs.
 
@@ -156,20 +152,6 @@ The repository's Pages source must be set to **GitHub Actions** once (Settings â
 ```sh
 gh api -X POST repos/StanleyGoldman/rag-in-your-browser/pages -f build_type=workflow
 ```
-
-**A release tag deploys only with one more rule.** The `github-pages` environment that GitHub makes lets only `main` deploy. Without a rule for tags, the run a release tag starts passes its `build` job and fails at its `deploy` job, and the live page keeps the build from the last push to `main`. That build was stamped before the tag existed, so it shows the release before, with a commit count (`1.0.0-12-g<commit>`), not the new release's version. To let release tags deploy, add a rule for them once:
-
-```sh
-gh api -X POST repos/StanleyGoldman/rag-in-your-browser/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag
-```
-
-This lists the rules the environment has:
-
-```sh
-gh api repos/StanleyGoldman/rag-in-your-browser/environments/github-pages/deployment-branch-policies
-```
-
-With the rule in place, a release publishes the same code that is already live, rebuilt so the page shows the release's version (`1.1.0`). For a release whose tag run failed before the rule was added, run that run again (`gh run rerun <run id>`), or run the **pages** workflow by hand on `main` while `main` is still the tag's commit: either build is stamped with the release's version.
 
 ## Which version a build is
 
