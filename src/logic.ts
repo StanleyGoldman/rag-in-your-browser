@@ -440,7 +440,7 @@ function generator(id: ModelId, name: string, repo: string, revision: string, si
     id,
     name,
     role: "the generator",
-    step: "1a",
+    step: "1b",
     folder: id,
     files: [
       { ...SHAPE, size: config },
@@ -476,7 +476,7 @@ function embedder(
     id,
     name,
     role: "the embedder",
-    step: "1b",
+    step: "1a",
     folder: id,
     files: [{ ...SHAPE, size: config }, { ...TOKENS, size: tokens }, { ...CAPS, size: caps }, weightsFile(dtype, weights)],
     hub: { repo, revision },

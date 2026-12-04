@@ -485,7 +485,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
   const named = (k: Model) => `${STEPS[k].role} (step ${STEPS[k].step})`;
   const ready = () => {
     const wait = [...loading].map(named);
-    const missing = (["generator", "embedder"] as const).filter((k) => (k === "generator" ? !generator : !embedder) && !loading.has(k));
+    const missing = (["embedder", "generator"] as const).filter((k) => (k === "generator" ? !generator : !embedder) && !loading.has(k));
     const why =
       wait.length > 0
         ? `Loading ${wait.join(" and ")}.`
@@ -881,7 +881,7 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
       embedding = null;
       lastQuestion = null;
       if (p) scheduleMap(0);
-      else clearMap("Waiting for the embedder (step 1b) to load…");
+      else clearMap("Waiting for the embedder (step 1a) to load…");
     },
   );
 
@@ -951,8 +951,8 @@ export async function mount(root: HTMLElement, runtime: Runtime, samples: readon
       return;
     }
     if (!embedder) {
-      embedText.textContent = `Load the embedder (step 1b) to embed these ${chunks.length} chunks and map them.`;
-      clearMap("The map appears once the embedder is loaded (step 1b).");
+      embedText.textContent = `Load the embedder (step 1a) to embed these ${chunks.length} chunks and map them.`;
+      clearMap("The map appears once the embedder is loaded (step 1a).");
       return;
     }
     mapTimer = window.setTimeout(() => void refresh(), delay);
