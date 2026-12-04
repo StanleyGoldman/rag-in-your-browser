@@ -1,8 +1,7 @@
 /*
   The Lab's own styles, complete: they need none of the host page's classes or
   custom properties. Every colour comes from a --lab-* custom property set on
-  .lab below: the blog's colours, copied once from its site.css (stanprogram,
-  assets/css/site.css). A host re-themes the Lab by setting them on the mount
+  .lab below: the blog's colours, copied once from its stylesheet. A host re-themes the Lab by setting them on the mount
   element, e.g. `#lab { --lab-accent: #0f766e; }`; the defaults sit in
   :where(.lab), which any host rule outranks. Light only, like the blog.
   `make check` fails a build whose lab.css has a colour from anywhere else

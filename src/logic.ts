@@ -1,7 +1,12 @@
-// The Lab's pure logic, with no DOM and no model, so it tests on its own:
-// splitting text into chunks, cosine similarity and ranking, the prompt's
-// messages, and mapping the model URLs Transformers.js asks for to the files
-// of a picked folder.
+// The Lab's pure logic, with no DOM and no model, so it tests on its own
+// (logic.test.ts). In the file's order: splitting text into chunks, cosine
+// similarity and ranking, reading a gist link and the API's answer, the
+// sample gists' pins, the prompts' messages, mapping the model URLs
+// Transformers.js asks for to the files of a picked folder, the model list
+// and what a picked folder holds, PCA and the map's helpers (its scale,
+// height, ranks, contour colours and labels), the chunking sliders' limits,
+// the question's words, and the download's storage layout with what its
+// buttons offer. docs/architecture.md says which stage uses each.
 
 import type { Message } from "@huggingface/transformers";
 
@@ -20,7 +25,7 @@ export function splitParagraphs(text: string): string[] {
     .filter((p) => p.length > 0);
 }
 
-/** How text is cut into chunks, in words. Milestone 3 puts both on sliders. */
+/** How text is cut into chunks, in words. Stage 3's sliders set both. */
 export type ChunkOptions = { size: number; overlap: number };
 
 /**

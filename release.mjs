@@ -3,7 +3,10 @@
 // then runs `make check`, tags vx.y.z (annotated), pushes the tag, creates a
 // GitHub Release with gh, and runs the pages workflow on main so the live
 // page is rebuilt with the release's version, watching it until it deploys.
-// The Release's notes are the commit subjects since the previous version tag.
+// The Release's notes are the subject of every commit since the previous
+// version tag, newest first. Work lands through pull requests, so the list
+// holds each pull request's merge commit ("Merge pull request #N from …") as
+// well as the commits it brought in.
 //
 // build.mjs imports labVersion() to stamp the version into lab.js.
 
@@ -41,7 +44,7 @@ function previousTag(cwd) {
   }
 }
 
-/** The Release's notes: one "- subject" line per commit since the previous version tag, newest first. */
+/** The Release's notes: one "- subject" line per commit since the previous version tag, merge commits included, newest first. */
 export function releaseNotes(cwd) {
   const from = previousTag(cwd);
   const subjects = git(cwd, "log", "--format=%s", from ? `${from}..HEAD` : "HEAD");

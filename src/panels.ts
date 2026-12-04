@@ -5,7 +5,8 @@
 // compares with its score's, and its text with the question's words marked.
 // Hovering a panel calls onHover with its chunk; light() lights a panel from
 // outside (a hovered dot on the map); pin() marks one as picked on the map,
-// with a badge, until it's unpinned. Nothing scrolls.
+// with a badge, until it's unpinned. Nothing here scrolls: lab.ts brings a
+// pinned panel into view (showPanel).
 import { formatScore, mapAgreement, markWords, ordinal, questionWords, TOP_K } from "./logic";
 
 export type PanelItem = {

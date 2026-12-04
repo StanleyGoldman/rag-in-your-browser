@@ -1,5 +1,6 @@
-# The Lab's workflow. `make` alone lists the targets. Each one installs the
-# npm dependencies first when package-lock.json is newer than node_modules.
+# The Lab's workflow. `make` alone lists the targets. Each one that runs node
+# (build, serve, check, release) installs the npm dependencies first when
+# package.json or package-lock.json is newer than node_modules.
 
 .DEFAULT_GOAL := help
 .PHONY: help build serve check clean release
