@@ -1,7 +1,7 @@
 // Picking the WebGPU adapter both models run on. The q4f16 generator needs
 // `shader-f16`. Left to itself, ONNX Runtime opens a device on the
 // high-performance adapter, which on a laptop with two GPUs can be one
-// without it (legion's NVIDIA on Mesa, stanprogram's docs/research/in-browser-rag.md):
+// without it (an NVIDIA GPU on Linux, for one):
 // the session loads, then the first run fails with "Program Gather requires
 // f16 but the device does not support it". So the Lab asks for both kinds
 // itself, opens a device on the first that fits, and hands ORT that device.

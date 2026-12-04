@@ -13,4 +13,4 @@ The RAG in your browser Lab: retrieval-augmented generation run end to end in th
 
 ### Issue tracker
 
-The maintainer's issues for this repo live in GitHub Issues on `StanleyGoldman/stanprogram` (private). Outside readers report problems in this repo's own Issues, as `README.md` says. See `docs/agents/issue-tracker.md`.
+Issues live in this repo's GitHub Issues. See `docs/agents/issue-tracker.md`.
