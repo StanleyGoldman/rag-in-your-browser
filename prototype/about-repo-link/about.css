@@ -1,0 +1,12 @@
+/* PROTOTYPE, throw away: styles for the About card variants and the switcher bar. */
+.proto-gh { flex: none; vertical-align: -3px; }
+.proto-repo { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
+.proto-gh-btn { display: grid; place-items: center; text-decoration: none; font-style: normal; }
+.proto-rows { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+.proto-rows dt { color: var(--lab-ink-soft); }
+.proto-rows dd { margin: 0; }
+
+.proto-bar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 9999; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; max-width: calc(100vw - 32px); padding: 8px 12px; border-radius: 10px; background: #1d1d1f; color: #eee; font: 13px/1.4 system-ui, sans-serif; box-shadow: 0 4px 16px rgb(0 0 0 / 0.3); }
+.proto-bar a { padding: 3px 8px; border-radius: 6px; color: #ccc; text-decoration: none; }
+.proto-bar a.on { background: #f5c542; color: #1d1d1f; }
+.proto-note { flex-basis: 100%; color: #aaa; }
