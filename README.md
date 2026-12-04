@@ -171,11 +171,15 @@ make release VERSION=0.2.0
 
 It stops, changing nothing, unless you're on `main` with no uncommitted or untracked files, `main` is the same commit as `origin/main` (it fetches to check), `v0.2.0` is a new tag, and something is committed since the last release. Then it runs `make check`, tags `v0.2.0`, pushes the tag and creates a GitHub Release (with the `gh` CLI, signed in) whose notes list the commit subjects since the previous tag.
 
+Last, it runs the **pages** workflow on `main` and watches it until it deploys, so the live page shows `0.2.0`. It fails, saying so, if that run fails; the release itself stands, and `gh workflow run pages.yml --ref main` retries the deploy. If a merge lands on `main` in the minute between the tag and the deploy, the page is built from that newer commit and shows a version after `0.2.0`; the release says which commit it deployed.
+
 The blog runs a release by pinning its tag and building it from source.
 
 ## Publishing to GitHub Pages
 
-`.github/workflows/pages.yml` publishes the Lab to <https://stanleygoldman.github.io/rag-in-your-browser/> on every push to `main`, on every release tag that `make release` pushes, and when you run the **pages** workflow by hand from the Actions tab. It runs `make check` and publishes `dist/` only if that passes. It fetches the full history and tags, so the published build shows its version: `0.2.0-3-g<commit>` after a push to `main`, and `0.2.0` once `v0.2.0` is released. The release publishes the same code that is already live, rebuilt so the page shows the release's version.
+`.github/workflows/pages.yml` publishes the Lab to <https://stanleygoldman.github.io/rag-in-your-browser/> on every push to `main`, and when the **pages** workflow is run on `main`, by hand from the Actions tab or by `make release`. It runs `make check` and publishes `dist/` only if that passes. It fetches the full history and tags, so the published build shows its version: `0.2.0-3-g<commit>` after a push to `main`, and `0.2.0` once `v0.2.0` is released. The release publishes the same code that is already live, rebuilt so the page shows the release's version. The page always shows `main`'s version, so the next merge after a release makes it `0.2.0-1-g<commit>` again.
+
+Only `main` deploys. The `github-pages` environment that GitHub makes allows no other branch or tag, and that's kept on purpose: a deploy from a tag would publish that tag's commit, which could be older than what `main` already published, and roll the page back. Releases reach the page through the run on `main` that `make release` starts.
 
 Every URL in a build is relative, so the Lab runs under the `/rag-in-your-browser/` path as it does at the root. GitHub Pages serves over HTTPS, which WebGPU needs.
 
@@ -183,12 +187,6 @@ The repository's Pages source must be set to **GitHub Actions** once (Settings â
 
 ```sh
 gh api -X POST repos/StanleyGoldman/rag-in-your-browser/pages -f build_type=workflow
-```
-
-The `github-pages` environment that GitHub makes lets only `main` deploy, so the run a release tag starts fails at its deploy job, and the page keeps the version it had. To let release tags deploy, add a rule for them:
-
-```sh
-gh api -X POST repos/StanleyGoldman/rag-in-your-browser/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag
 ```
 
 ## Which version a build is

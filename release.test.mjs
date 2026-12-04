@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { labVersion, preflight, releaseNotes } from "./release.mjs";
+import { deployedNote, labVersion, newRun, preflight, releaseNotes } from "./release.mjs";
 
 let dir = "";
 let repo = "";
@@ -142,4 +142,17 @@ test("labVersion is LAB_VERSION when it's set", () => {
 
 test("labVersion is unknown outside a git checkout", () => {
   expect(labVersion(dir, {})).toBe("unknown");
+});
+
+test("newRun picks the pages run that wasn't listed before the release started it", () => {
+  const runs = [{ databaseId: 9 }, { databaseId: 8 }, { databaseId: 7 }];
+  expect(newRun([8, 7], runs)).toEqual({ databaseId: 9 });
+  expect(newRun([9, 8, 7], runs)).toBeNull();
+  expect(newRun([], [])).toBeNull();
+});
+
+test("deployedNote says whether the page was built from the release's commit", () => {
+  const tagCommit = "41249c6aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  expect(deployedNote("v1.0.0", tagCommit, tagCommit)).toBe("The page shows 1.0.0: it was built from 41249c6, the release's commit.");
+  expect(deployedNote("v1.0.0", tagCommit, "9b8acbfbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")).toBe("main moved on before the deploy: the page was built from 9b8acbf, not v1.0.0's 41249c6, so it shows a version after 1.0.0.");
 });
