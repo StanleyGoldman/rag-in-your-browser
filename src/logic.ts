@@ -331,6 +331,23 @@ export function modelPath(url: string, localModelPath: string, folder: string): 
   return null;
 }
 
+/**
+ * Whether a resource the page loaded is one the models asked for: ONNX
+ * Runtime's files under `ortDir`, a model file under `localModelPath`, or a
+ * download from the Hugging Face Hub. The page's fonts, gists and anything
+ * the hosting page loads are not.
+ */
+export function modelResource(url: string, ortDir: string, localModelPath: string): boolean {
+  if (url.startsWith(ortDir)) return true;
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  return u.hostname === HUB_HOST || u.pathname.startsWith(localModelPath.replace(/\/*$/, "/"));
+}
+
 /** A byte count for people: "569.8 MB". Decimal units, like `hf download` and `ls -h --si`. */
 export function formatBytes(n: number): string {
   if (n < 1000) return `${n} B`;
