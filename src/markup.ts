@@ -5,7 +5,7 @@
 // a build ships, so lab.test.ts checks this markup once it's drawn. lab.ts
 // finds each control by its id.
 
-import { VERSION, versionUrl } from "./version";
+import { REPO, VERSION, versionUrl } from "./version";
 import { aboutSize, EMBEDDER, EMBEDDERS, folderTree, formatBytes, GENERATOR, GENERATORS, hfCommand, modelBlurb, modelSize, type ModelSpec } from "./logic";
 
 /** A menu entry: the model's name and its download's size. */
@@ -68,7 +68,8 @@ ${body}
 /**
  * The Lab as six numbered stages on one sideways strip, the models first,
  * under a header that never scrolls: the title, a pill for each stage and an
- * "i" button whose card names the build's version (version.ts), then
+ * "i" button whose card lists the build's version, the code on GitHub and
+ * where to report a bug, each a link (version.ts), then
  * what the Lab is (the RAG overview, the desktop note) in a fold that starts
  * open, so a reader can close it to give the stages the height; lab.ts keeps
  * it closed on later visits. Stage 1 holds both models in one panel, the
@@ -86,8 +87,11 @@ export const LAB_HTML = `<header class="lab-bar">
 <button type="button" id="lab-about-btn" class="lab-about-btn" popovertarget="lab-about" aria-label="About this Lab">i</button>
 <div id="lab-about" class="lab-about" popover>
 <p><strong>RAG in your browser</strong></p>
-<p class="lab-hint">Version <span id="lab-about-version" class="lab-mono">${VERSION}</span> <button type="button" id="lab-about-copy" class="lab-btn lab-about-copy">Copy</button></p>
-<p class="lab-hint"><a href="${versionUrl(VERSION)}" target="_blank" rel="noopener">This build on GitHub</a></p>
+<dl class="lab-about-rows">
+<dt>Version</dt><dd><a class="lab-mono" href="${versionUrl(VERSION)}" target="_blank" rel="noopener">${VERSION}</a></dd>
+<dt>Source</dt><dd><a href="${REPO}" target="_blank" rel="noopener">${REPO.replace("https://github.com/", "")}</a></dd>
+<dt>Bugs</dt><dd><a href="${REPO}/issues" target="_blank" rel="noopener">Open an issue</a></dd>
+</dl>
 </div>
 </div>
 <details class="lab-intro" open>

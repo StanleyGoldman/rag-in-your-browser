@@ -2,14 +2,15 @@
 // release.mjs's labVersion): "1.2.3" in a build of tag v1.2.3. Every usage
 // event carries it (events.ts), so the page's numbers say which release ran.
 // The page shows it only in the header's About card (markup.ts), for a bug
-// report to quote.
+// report to quote, linked to that build on GitHub (versionUrl).
 
 declare const __LAB_VERSION__: string;
 
 /** The release this build was made from; "dev" when nothing stamped it (the tests). */
 export const VERSION: string = typeof __LAB_VERSION__ === "string" ? __LAB_VERSION__ : "dev";
 
-const REPO = "https://github.com/StanleyGoldman/rag-in-your-browser";
+/** The Lab's repository on GitHub: the About card links its code and its issues. */
+export const REPO = "https://github.com/StanleyGoldman/rag-in-your-browser";
 
 /**
  * Where GitHub shows a build's code: the release's page for "1.2.3", the

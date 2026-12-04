@@ -4,7 +4,7 @@ A tour of the Lab's page, stage by stage: what each control does, what the Lab k
 
 ## The page
 
-The header never scrolls. It holds the title, a pill for each of the six stages, the "What this is" fold and a round "i" button, which opens a card with the build's version, a Copy button and a link to that build on GitHub.
+The header never scrolls. It holds the title, a pill for each of the six stages, the "What this is" fold and a round "i" button, which opens a card of links: the build's version (to that build on GitHub), the repository, and its issues for reporting a bug.
 
 Under the header, the six stages sit side by side on one strip that scrolls sideways. A click on a pill moves the strip to its stage. The pills turn green up to the stage you're on: the one you clicked or, as the strip scrolls, the one that shows most. Each stage scrolls up and down on its own. Stages 5 and 6 scroll together, so the two answers stay level.
 
