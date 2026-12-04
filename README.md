@@ -49,11 +49,15 @@ The container works in your checkout, so `dist/` and `node_modules/` land beside
 The Lab needs WebGPU and a real GPU with the `shader-f16` feature. It checks both first, lists every GPU the browser offered, and stops with a message if none fits.
 
 - **Chrome and Edge on Windows and macOS** have WebGPU on already.
-- **Chrome on Linux:** open `chrome://flags`, set both **Unsafe WebGPU Support** (`#enable-unsafe-webgpu`) and **Vulkan** (`#enable-vulkan`) to Enabled, and press Relaunch.
-- **Firefox on Linux:** open `about:config`, set `dom.webgpu.enabled` to `true`, then quit Firefox fully and start it again.
+- **Chrome on Linux:** keep **Use graphics acceleration when available** on in `chrome://settings/system`. Open `chrome://flags`, set **Vulkan** (`#enable-vulkan`) to Enabled, and press Relaunch. If the Lab still finds no GPU, set **Unsafe WebGPU Support** (`#enable-unsafe-webgpu`) to Enabled too. `chrome://gpu` lists, under Dawn Info, each GPU WebGPU can use and whether it has `shader-f16`.
+- **Firefox on Linux:** open `about:config`, set `dom.webgpu.enabled` to `true`, then quit Firefox fully and start it again. Keep **Use hardware acceleration when available** on, under Performance in Settings.
+- **Laptops with two GPUs:** the Lab uses whichever one offers `shader-f16`. Chrome 158 on Linux leaves it off for an Nvidia RTX 5090 Laptop GPU (its Vulkan driver has 16-bit maths, but Dawn doesn't expose the feature), so the Lab runs on the built-in Intel GPU.
 - **Phones:** best effort. The download works there, but the generator needs a GPU with `shader-f16` and about 1 GB of free memory, which many phones lack.
+- **Anything else:** [enablegpu.com](https://enablegpu.com/) tests WebGPU in the browser and has a guide for each browser, and one for Linux.
 
-The same help is on the Lab's page, in stage 1, Models.
+The same help is on the Lab's page, in stage 1, Models, with a tab for each browser. It opens on the tab for the browser reading it (`helpTab` in `src/logic.ts`, from the user agent).
+
+**To try the Lab with no GPU:** in Chrome, turn off **Use graphics acceleration when available** and relaunch: stage 1 lists `none` for both GPUs. With **Unsafe WebGPU Support** on as well, Chrome offers SwiftShader instead, a CPU stand-in without `shader-f16`, and the Lab refuses it. In Firefox, set `dom.webgpu.enabled` to `false` and restart.
 
 Once WebGPU is ready, stage 1 shows a gauge of the GPU memory the Lab is using: the total, a part for each model and one for the working space a run needs (the KV cache and scratch), and the peak so far, on a scale with room past what the chosen generator needs. WebGPU doesn't tell a page how much memory the GPU has or has free, so the gauge can't show that. It counts only the Lab's own buffers: both models run on the one device the Lab opens, and the Lab wraps that device's `createBuffer` to count each buffer until it's destroyed or collected. The models load in turn, so a buffer counts under the model that was loading when it was made, or under the working space when none was. ONNX Runtime pools and reuses freed buffers, so the split is a sketch; the total is exact.
 

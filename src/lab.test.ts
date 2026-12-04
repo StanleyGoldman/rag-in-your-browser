@@ -178,7 +178,22 @@ test("a browser without WebGPU gets the message, the open help and nothing loade
   expect(all).toContain("#enable-unsafe-webgpu");
   expect(all).toContain("#enable-vulkan");
   expect(all).toContain("dom.webgpu.enabled");
+  expect(r.querySelector('#lab-gpu-help a[href="https://enablegpu.com/"]')).not.toBeNull();
   expect(configured).toHaveLength(0);
+});
+
+test("the WebGPU help opens on this browser's tab, and a click or an arrow key picks another", async () => {
+  const firefox = "Mozilla/5.0 (X11; Linux x86_64; rv:161.0) Gecko/20100101 Firefox/161.0";
+  const r = await mounted(fakeRuntime({ gpu: undefined, userAgent: firefox }).runtime);
+  const shown = () => [...r.querySelectorAll<HTMLElement>('#lab-gpu-help [role="tabpanel"]')].filter((p) => !p.hidden).map((p) => p.id);
+  const tab = (name: string) => r.querySelector<HTMLButtonElement>(`#lab-gpu-tab-${name}`)!;
+  expect(shown()).toEqual(["lab-gpu-panel-firefox"]);
+  expect(tab("firefox").getAttribute("aria-selected")).toBe("true");
+  expect([tab("chrome").tabIndex, tab("firefox").tabIndex, tab("other").tabIndex]).toEqual([-1, 0, -1]);
+  tab("chrome").click();
+  expect(shown()).toEqual(["lab-gpu-panel-chrome"]);
+  tab("chrome").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+  expect(shown()).toEqual(["lab-gpu-panel-other"]);
 });
 
 test("pressing Download stores the generator and loads it from the browser's storage", async () => {

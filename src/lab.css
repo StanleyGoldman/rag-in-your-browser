@@ -259,6 +259,14 @@
 .lab [hidden] { display: none; }
 
 .lab-help { margin: 0.5rem 0 1rem; }
+.lab-help ol { margin: 0 0 0.5rem; padding-left: 1.4em; }
+.lab-help li { margin: 0 0 4px; }
+/* The WebGPU help's browser tabs: the picked one joins the panel below it. */
+.lab-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0.5rem 0; border-bottom: 1px solid var(--lab-rule); }
+.lab-tabs [role="tab"] { margin-bottom: -1px; padding: 6px 12px; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; background: none; color: var(--lab-ink-soft); font: inherit; cursor: pointer; }
+.lab-tabs [role="tab"]:hover { color: var(--lab-ink); }
+.lab-tabs [role="tab"][aria-selected="true"] { border-color: var(--lab-rule); background: var(--lab-surface); color: var(--lab-ink); font-weight: 600; }
+.lab-help-more { margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--lab-rule); }
 .lab-folder { margin: 0.75rem 0 0; }
 .lab-map-help { margin: 0.5rem 0 0; font-size: var(--lab-size-small); color: var(--lab-ink-soft); }
 .lab-map-help ul { margin: 6px 0 0; padding-left: 1.2em; }

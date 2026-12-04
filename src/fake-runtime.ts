@@ -36,6 +36,7 @@ export function fakeRuntime(over: Partial<Runtime> = {}) {
   const runtime: Runtime = {
     gpu: { requestAdapter: async () => F16 },
     deviceMemory: undefined,
+    userAgent: "",
     storageEstimate: async () => ({ usage: 0, quota: 10 * 2 ** 30 }),
     configure: (s) => void configured.push(s),
     loadGenerator: async (name, spec) => (loaded.push(name), loadedSpecs.push(spec), generator),

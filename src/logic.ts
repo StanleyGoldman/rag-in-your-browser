@@ -1039,6 +1039,13 @@ export function formatPart(part: number, whole: number): string {
   return unit(p) === unit(w) ? `${p.slice(0, p.indexOf(" "))} of ${w}` : `${p} of ${w}`;
 }
 
+/** Which tab of the WebGPU help fits this browser: Edge says Edg/ and Chrome/, Firefox says Firefox/, Safari neither. */
+export function helpTab(userAgent: string): "chrome" | "firefox" | "other" {
+  if (/Firefox\//.test(userAgent)) return "firefox";
+  if (/Chrome\/|Chromium\/|Edg\//.test(userAgent)) return "chrome";
+  return "other";
+}
+
 /** The storage line in step 1, from navigator.storage.estimate(). */
 export function storageSummary(estimate: { usage?: number; quota?: number }): string {
   const { usage, quota } = estimate;
