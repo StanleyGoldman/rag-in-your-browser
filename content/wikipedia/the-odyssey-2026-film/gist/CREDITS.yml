@@ -1,0 +1,24 @@
+# The Markdown files in this gist summarize sections of a Wikipedia article.
+# They are adaptations, so they carry the article's licence.
+article: "The Odyssey (2026 film)"
+url: "https://en.wikipedia.org/w/index.php?title=The_Odyssey_(2026_film)&oldid=1389413968"
+revision: 1389413968
+revision_time: "2026-12-03T15:24:45Z"
+license: "CC BY-SA 4.0"
+license_url: "https://creativecommons.org/licenses/by-sa/4.0/"
+adapted_by: "Claude Fable 5.2, one summary per section from the section's text, 2026-12-14"
+files:
+  - file: "plot.md"
+    headings: ["Plot"]
+  - file: "cast.md"
+    headings: ["Cast"]
+  - file: "development.md"
+    headings: ["Development and writing"]
+  - file: "filming.md"
+    headings: ["Filming"]
+  - file: "effects.md"
+    headings: ["Design and special effects", "Editing and visual effects"]
+  - file: "marketing.md"
+    headings: ["Marketing"]
+  - file: "box-office.md"
+    headings: ["Pre-sale ticket records", "Performance"]

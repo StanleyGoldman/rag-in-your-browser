@@ -253,23 +253,24 @@ export type SampleGist = { id: string; revision: string; title: string };
  * default. Each is a public gist under
  * StanleyGoldman: 6 or 7 flat .md files, each a section of a Wikipedia
  * article on a subject the default generator doesn't know (mostly from 2025
- * and 2026), summarized, with a CC BY-SA 4.0 credit line. Its description
+ * and 2026), summarized, plus a CREDITS.yml with the CC BY-SA 4.0 credit,
+ * which the Lab doesn't read (isTextFile). Its description
  * gives the sample questions (gistQuestions). To bump a pin, take the newest
  * revision from https://api.github.com/gists/<id> ("history"[0].version).
  */
 export const SAMPLE_GISTS: readonly SampleGist[] = [
-  { id: "370b892bbc4227b370433443d6ddf7d7", revision: "56efbadcdf385abc907c312d7dd0e63a004c3743", title: "Grand Theft Auto VI" },
-  { id: "9965a80c00dd927b6ccd567d13d65023", revision: "e5b2057bf6ef04a2a7068bff3a3e266b16516f87", title: "Artemis II" },
-  { id: "6f3a716c466e346fbce6ba83345e3baf", revision: "1ab30fe2acfed1b952b31efa33a5aca226264dce", title: "2026 FIFA World Cup" },
-  { id: "95713764baab59cf21adecf08f91fd2b", revision: "55172ca4f032983dfabd6da1eebb0c0067db9107", title: "2026 Winter Olympics" },
-  { id: "209e763c1bc860efea8cbe6af4fa4fab", revision: "b70519e91a76f5e2e976157d9f85e52a3b3eb9fc", title: "2026 Formula One World Championship" },
-  { id: "0a45909671cc9882d937e3d4c3db1671", revision: "d03204320e293d95be6919d1ebafcc69da829c46", title: "The Odyssey (2026 film)" },
-  { id: "e019f17415d750d77f5511d61f6b1cad", revision: "c0b13fcef67e0517a15ebe27f9f8d7519cf754fe", title: "Project Hail Mary (film)" },
-  { id: "8907cd8b38abf133e268d6c3096a9ff7", revision: "781e7b433184d620e7ad4ca4438abe2666b288ba", title: "Spider-Man: Brand New Day" },
-  { id: "60a54dddf81ea8a9d42f287b4503467d", revision: "c21269c0494345ab1949679a95e214676698c299", title: "Toy Story 5" },
-  { id: "a5eacd940fb956ca21f40dc87395a680", revision: "24996226ad6b5e3e5e4530c934014e207d2766e1", title: "Dolly Parton" },
-  { id: "a16c4fb6de828d3654dce3556742f850", revision: "22e6bb2a004dbed89a349654c0f47cddc43a4c78", title: "Cleopatra" },
-  { id: "7e16a2baac8f0a6414576077daf31139", revision: "53e63a49da1264e833cddfde914fe6a8a4c7b857", title: "Wordle" },
+  { id: "370b892bbc4227b370433443d6ddf7d7", revision: "4b8850aac2afe55a33b5e70c1eca1c4d5c742677", title: "Grand Theft Auto VI" },
+  { id: "9965a80c00dd927b6ccd567d13d65023", revision: "aad52a56e7a01bbf9e7aa463177c0b8385b495fa", title: "Artemis II" },
+  { id: "6f3a716c466e346fbce6ba83345e3baf", revision: "78f0e278ea1774e3dc2aee4ad3995955b7cca337", title: "2026 FIFA World Cup" },
+  { id: "95713764baab59cf21adecf08f91fd2b", revision: "7e353fe4f958537418a506e8fddf74bc6d68e78d", title: "2026 Winter Olympics" },
+  { id: "209e763c1bc860efea8cbe6af4fa4fab", revision: "0e7846905a59e35a6ae90dacee1c1ff73c0b443d", title: "2026 Formula One World Championship" },
+  { id: "0a45909671cc9882d937e3d4c3db1671", revision: "9e9bfd74f098ba691f89829df0a5f250f3ac0975", title: "The Odyssey (2026 film)" },
+  { id: "e019f17415d750d77f5511d61f6b1cad", revision: "07ceb6b38c4a92cb50e71396d2edc6b5d4466918", title: "Project Hail Mary (film)" },
+  { id: "8907cd8b38abf133e268d6c3096a9ff7", revision: "ae1408e7f57348261d497f6a3a66c30ff9bc5b4b", title: "Spider-Man: Brand New Day" },
+  { id: "60a54dddf81ea8a9d42f287b4503467d", revision: "1b2bc2d5c951eaedc5aa05d589be9e1dd2feaca7", title: "Toy Story 5" },
+  { id: "a5eacd940fb956ca21f40dc87395a680", revision: "360c4df82860e486a1e675045f1e18b0db59430c", title: "Dolly Parton" },
+  { id: "a16c4fb6de828d3654dce3556742f850", revision: "83c39cde441b6253566f04d4552b3534b829f122", title: "Cleopatra" },
+  { id: "7e16a2baac8f0a6414576077daf31139", revision: "b1a77e26155806b8ef928eb95bcd9719d85e27c4", title: "Wordle" },
 ];
 
 /** A sample's folder in the file list: its title, lower case, with a dash for each run of other characters. */

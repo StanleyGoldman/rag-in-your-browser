@@ -1,0 +1,24 @@
+# The Markdown files in this gist summarize sections of a Wikipedia article.
+# They are adaptations, so they carry the article's licence.
+article: "Artemis II"
+url: "https://en.wikipedia.org/w/index.php?title=Artemis_II&oldid=1389294753"
+revision: 1389294753
+revision_time: "2026-12-02T22:46:12Z"
+license: "CC BY-SA 4.0"
+license_url: "https://creativecommons.org/licenses/by-sa/4.0/"
+adapted_by: "Claude Fable 5.2, one summary per section from the section's text, 2026-12-14"
+files:
+  - file: "crew.md"
+    headings: ["Crew"]
+  - file: "launch.md"
+    headings: ["Launch"]
+  - file: "lunar-flyby.md"
+    headings: ["Lunar flyby"]
+  - file: "splashdown.md"
+    headings: ["Re-entry and splashdown"]
+  - file: "heat-shield.md"
+    headings: ["Heat shield concerns"]
+  - file: "delays.md"
+    headings: ["Mission delays", "Launch scheduling"]
+  - file: "experiments.md"
+    headings: ["Deep space technology for humans", "Optical communications", "CubeSat secondary payloads"]

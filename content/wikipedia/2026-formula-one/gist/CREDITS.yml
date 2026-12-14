@@ -1,0 +1,24 @@
+# The Markdown files in this gist summarize sections of a Wikipedia article.
+# They are adaptations, so they carry the article's licence.
+article: "2026 Formula One World Championship"
+url: "https://en.wikipedia.org/w/index.php?title=2026_Formula_One_World_Championship&oldid=1389367119"
+revision: 1389367119
+revision_time: "2026-12-03T07:58:29Z"
+license: "CC BY-SA 4.0"
+license_url: "https://creativecommons.org/licenses/by-sa/4.0/"
+adapted_by: "Claude Fable 5.2, one summary per section from the section's text, 2026-12-14"
+files:
+  - file: "team-changes.md"
+    headings: ["Team changes"]
+  - file: "power-units.md"
+    headings: ["Power units"]
+  - file: "car-design.md"
+    headings: ["Car size and aerodynamics"]
+  - file: "sporting-rules.md"
+    headings: ["Sporting regulations", "Safety features"]
+  - file: "opening-rounds.md"
+    headings: ["Opening rounds"]
+  - file: "mid-season.md"
+    headings: ["Mid-season rounds"]
+  - file: "closing-rounds.md"
+    headings: ["Closing rounds"]
