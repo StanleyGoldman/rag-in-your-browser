@@ -13,6 +13,10 @@
 //
 // The description is the lead line and the sample questions the Lab reads:
 // "<Title> — N sections summarized from Wikipedia (revision R), CC BY-SA 4.0. Try: q1 | q2 | q3"
+// Each gist also gets CREDITS.yml, the credit for its summaries: the
+// article, its revision and link, the licence, and who adapted it. The Lab
+// reads only .txt and .md files, so the credit is never chunked. The same
+// file is written to gist/CREDITS.yml, so gist/ holds what was published.
 // Run check.mjs first: this publishes whatever is in gist/. It needs `gh`
 // logged in with the gist scope, and the gist belongs to that account.
 import { execFileSync } from "node:child_process";
@@ -25,6 +29,27 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../content/wikipe
 const topics = JSON.parse(await readFile(join(ROOT, "topics.json"), "utf8"));
 const only = process.argv[2];
 
+// Who wrote the summaries, and when: change it when they are written again.
+const ADAPTED_BY = "Claude Fable 5.2, one summary per section from the section's text, 2026-12-14";
+
+/** The gist's credit file, in YAML. */
+function credits(t, source) {
+  const q = (s) => JSON.stringify(s); // a JSON string is a YAML string
+  return [
+    "# The Markdown files in this gist summarize sections of a Wikipedia article.",
+    "# They are adaptations, so they carry the article's licence.",
+    `article: ${q(source.title)}`,
+    `url: ${q(source.url)}`,
+    `revision: ${source.revision}`,
+    `revision_time: ${q(source.timestamp)}`,
+    `license: ${q(source.license)}`,
+    `license_url: "https://creativecommons.org/licenses/by-sa/4.0/"`,
+    `adapted_by: ${q(ADAPTED_BY)}`,
+    "files:",
+    ...t.sections.flatMap((s) => [`  - file: ${q(s.file)}`, `    headings: [${s.headings.map(q).join(", ")}]`]),
+  ].join("\n") + "\n";
+}
+
 for (const t of topics.filter((t) => !only || t.slug === only)) {
   const source = JSON.parse(await readFile(join(ROOT, t.slug, "source.json"), "utf8"));
   if (t.questions.some((q) => q.includes("|"))) throw new Error(`${t.slug}: a question holds "|"`);
@@ -33,6 +58,8 @@ for (const t of topics.filter((t) => !only || t.slug === only)) {
     ` Try: ${t.questions.join(" | ")}`;
   const files = {};
   for (const s of t.sections) files[s.file] = { content: await readFile(join(ROOT, t.slug, "gist", s.file), "utf8") };
+  files["CREDITS.yml"] = { content: credits(t, source) };
+  await writeFile(join(ROOT, t.slug, "gist", "CREDITS.yml"), files["CREDITS.yml"].content);
 
   const recordPath = join(ROOT, t.slug, "gist.json");
   const record = existsSync(recordPath) ? JSON.parse(await readFile(recordPath, "utf8")) : null;

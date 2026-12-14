@@ -1,0 +1,24 @@
+# The Markdown files in this gist summarize sections of a Wikipedia article.
+# They are adaptations, so they carry the article's licence.
+article: "2026 Winter Olympics"
+url: "https://en.wikipedia.org/w/index.php?title=2026_Winter_Olympics&oldid=1388993342"
+revision: 1388993342
+revision_time: "2026-12-01T06:58:55Z"
+license: "CC BY-SA 4.0"
+license_url: "https://creativecommons.org/licenses/by-sa/4.0/"
+adapted_by: "Claude Fable 5.2, one summary per section from the section's text, 2026-12-14"
+files:
+  - file: "overview.md"
+    headings: ["Lead"]
+  - file: "venues.md"
+    headings: ["Venues", "Speed skating venue selection"]
+  - file: "torch.md"
+    headings: ["Olympic torch"]
+  - file: "sports-and-medals.md"
+    headings: ["Medals", "Sports"]
+  - file: "ceremonies.md"
+    headings: ["Opening ceremony", "Closing ceremony"]
+  - file: "mascots.md"
+    headings: ["Marketing", "Mascot"]
+  - file: "broadcasting.md"
+    headings: ["Broadcasting"]

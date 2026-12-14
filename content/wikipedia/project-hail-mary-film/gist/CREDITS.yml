@@ -1,0 +1,24 @@
+# The Markdown files in this gist summarize sections of a Wikipedia article.
+# They are adaptations, so they carry the article's licence.
+article: "Project Hail Mary (film)"
+url: "https://en.wikipedia.org/w/index.php?title=Project_Hail_Mary_(film)&oldid=1389413335"
+revision: 1389413335
+revision_time: "2026-12-03T15:18:27Z"
+license: "CC BY-SA 4.0"
+license_url: "https://creativecommons.org/licenses/by-sa/4.0/"
+adapted_by: "Claude Fable 5.2, one summary per section from the section's text, 2026-12-14"
+files:
+  - file: "plot.md"
+    headings: ["Plot"]
+  - file: "cast.md"
+    headings: ["Cast"]
+  - file: "development.md"
+    headings: ["Development"]
+  - file: "filming.md"
+    headings: ["Filming", "Post-production"]
+  - file: "marketing.md"
+    headings: ["Marketing"]
+  - file: "box-office.md"
+    headings: ["Box office"]
+  - file: "critical-response.md"
+    headings: ["Critical response"]
